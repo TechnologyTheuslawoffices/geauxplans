@@ -34,6 +34,13 @@ interface CartContextType {
   removeReferral: () => Promise<boolean>;
   refreshCart: () => Promise<void>;
   clearError: () => void;
+  /**
+   * True once auth has settled and, for a logged-in visitor, the account cart
+   * has been merged in. Anything that must have the last word on the cart (a
+   * buy link replacing it) waits for this, or the merge would bring old items
+   * back on top of it.
+   */
+  isCartSettled: boolean;
 }
 
 const emptyCart: Cart = {
@@ -54,6 +61,7 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
   const [cart, setCart] = useState<Cart>(emptyCart);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isCartSettled, setIsCartSettled] = useState(false);
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   // Remembers the previous auth state so the effect below can tell a login
   // (false -> true) from a logout (true -> false) from a mere re-render.
@@ -88,6 +96,14 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
     const prev = prevAuthRef.current;
     prevAuthRef.current = isAuthenticated;
     if (prev === isAuthenticated) return;
+    // First settled state for a guest: nothing to merge or clear. Treating it
+    // as a logout wiped the guest's cart on every full page load (a reload, or
+    // the return from Stripe's cancel page).
+    if (prev === null && !isAuthenticated) {
+      setIsCartSettled(true);
+      return;
+    }
+    setIsCartSettled(false);
 
     let cancelled = false;
 
@@ -98,13 +114,19 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
         cartService.setServerSyncEnabled(false);
         const merged = await cartService.mergeServerCart();
         cartService.setServerSyncEnabled(true);
-        if (!cancelled) setCart(merged);
+        if (!cancelled) {
+          setCart(merged);
+          setIsCartSettled(true);
+        }
       } else {
         // Logged out: stop syncing and clear this browser's cart so the next
         // user does not inherit the previous account's items.
         cartService.setServerSyncEnabled(false);
         const empty = cartService.resetLocalCart();
-        if (!cancelled) setCart(empty);
+        if (!cancelled) {
+          setCart(empty);
+          setIsCartSettled(true);
+        }
       }
     })();
 
@@ -353,6 +375,7 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
     removeReferral,
     refreshCart,
     clearError,
+    isCartSettled,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

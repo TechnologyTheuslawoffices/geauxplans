@@ -29,7 +29,7 @@ const Checkout: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { cart, addEstatePlan, applyReferral, removeReferral, applyCoupon } = useCart();
+  const { cart, addEstatePlan, applyReferral, removeReferral, applyCoupon, isCartSettled } = useCart();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [testMode, setTestMode] = useState(false);
@@ -56,9 +56,10 @@ const Checkout: React.FC = () => {
   // ClickFunnels buy links). A buy link replaces whatever was in the cart: the
   // visitor clicked "Buy now" on one plan, and a plan left over from an earlier
   // visit would otherwise be what they pay for. With no product to fall back
-  // on, an empty cart bounces to the shop.
+  // on, an empty cart bounces to the shop. Waits for a logged-in visitor's
+  // account cart to be merged in first, so the link has the last word.
   useEffect(() => {
-    if (addAttempted.current || cartIsProduct) return;
+    if (!isCartSettled || addAttempted.current || cartIsProduct) return;
 
     if (hasValidProduct) {
       addAttempted.current = true;
@@ -69,7 +70,7 @@ const Checkout: React.FC = () => {
     } else if (!hasItems) {
       navigate('/shop');
     }
-  }, [hasItems, cartIsProduct, hasValidProduct, productParam, addEstatePlan, navigate]);
+  }, [isCartSettled, hasItems, cartIsProduct, hasValidProduct, productParam, addEstatePlan, navigate]);
 
   // Auto-apply a referral code from the URL (?ref=CODE) — the link an attorney
   // shares with a client. Waits until the cart has items, runs once.
@@ -87,12 +88,12 @@ const Checkout: React.FC = () => {
   // end date is refused by the backend, and the visitor sees the regular
   // price with a note rather than an error.
   useEffect(() => {
-    if (couponApplied.current || !couponParam || searchParams.get('ref')) return;
+    if (!isCartSettled || couponApplied.current || !couponParam || searchParams.get('ref')) return;
     if (!hasItems || (hasValidProduct && !cartIsProduct)) return;
     couponApplied.current = true;
     if (cart.coupon?.code === couponParam.trim().toLowerCase()) return;
     applyCoupon(couponParam).then(applied => setOfferEnded(!applied));
-  }, [couponParam, searchParams, hasItems, hasValidProduct, cartIsProduct, cart.coupon, applyCoupon]);
+  }, [isCartSettled, couponParam, searchParams, hasItems, hasValidProduct, cartIsProduct, cart.coupon, applyCoupon]);
 
   // Easter egg: Listen for key sequence "geaux" to enable test mode
   const handleKeyPress = useCallback((event: KeyboardEvent) => {
