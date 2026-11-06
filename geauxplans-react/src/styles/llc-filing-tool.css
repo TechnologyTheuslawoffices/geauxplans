@@ -539,3 +539,11 @@
   line-height: 1.45;
   color: #444;
 }
+
+.lf-switch-row {
+  margin: 4px 0 16px;
+}
+
+.lf-switch-row .lf-switch-label {
+  font-weight: 600;
+}

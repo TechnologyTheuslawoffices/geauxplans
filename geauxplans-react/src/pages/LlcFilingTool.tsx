@@ -89,16 +89,25 @@ const FormSheet: React.FC<{ page: FormPageKey; items: PlacedText[] }> = ({ page,
   );
 };
 
+/** An on/off switch. */
+const Switch: React.FC<{ checked: boolean; onChange: (on: boolean) => void; children: React.ReactNode }> = ({
+  checked,
+  onChange,
+  children,
+}) => (
+  <label className="lf-switch">
+    <input type="checkbox" role="switch" checked={checked} onChange={e => onChange(e.target.checked)} />
+    <span className="lf-switch-track" aria-hidden="true"><span className="lf-switch-thumb" /></span>
+    <span className="lf-switch-label">{children}</span>
+  </label>
+);
+
 /** "Protect your privacy. Hire us to file for you." switch with a ? explanation. */
 const PrivacyToggle: React.FC<{ checked: boolean; onChange: (on: boolean) => void }> = ({ checked, onChange }) => {
   const [showHelp, setShowHelp] = useState(false);
   return (
     <div className="lf-privacy">
-      <label className="lf-switch">
-        <input type="checkbox" role="switch" checked={checked} onChange={e => onChange(e.target.checked)} />
-        <span className="lf-switch-track" aria-hidden="true"><span className="lf-switch-thumb" /></span>
-        <span className="lf-switch-label">Protect your privacy. Hire us to file for you.</span>
-      </label>
+      <Switch checked={checked} onChange={onChange}>Protect your privacy. Hire us to file for you.</Switch>
       <button
         type="button"
         className="lf-help"
@@ -130,7 +139,6 @@ const LlcFilingTool: React.FC = () => {
   const [previewPage, setPreviewPage] = useState<FormPageKey>(STEP_PAGES[0]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [nameNote, setNameNote] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(false);
   const [website, setWebsite] = useState(''); // honeypot
   const leadSent = useRef(false);
@@ -234,17 +242,13 @@ const LlcFilingTool: React.FC = () => {
 
     if (step === 0) {
       // Check the name with the Secretary of State. A taken name stops here;
-      // an unreachable lookup is noted but never blocks the free tool.
+      // an unreachable lookup never blocks the free tool and shows nothing.
       setBusy(true);
-      setNameNote(null);
       const response = await checkLLCAvailability(bareName(data.llcName));
       setBusy(false);
       if (response.success && response.data?.available === false) {
         setError(response.data.message || 'An LLC with this name is already registered in Louisiana. Try another name.');
         return;
-      }
-      if (!response.success || response.data?.available !== true) {
-        setNameNote('We couldn’t confirm this name with the Secretary of State right now. Search it on geauxBIZ before you file.');
       }
     }
 
@@ -309,10 +313,12 @@ const LlcFilingTool: React.FC = () => {
               <span>LLC name</span>
               <input
                 name="llcName"
+                // A new company's name; the browser's list of past entries only
+                // suggests names typed before (or by someone else on this computer).
+                autoComplete="off"
                 value={data.llcName}
                 onChange={onText}
                 placeholder="Bayou Coffee Roasters, L.L.C."
-                autoComplete="organization"
               />
             </label>
             {data.llcName.trim() && !SUFFIX_PATTERN.test(data.llcName) && (
@@ -437,10 +443,11 @@ const LlcFilingTool: React.FC = () => {
                 <input name="officeZip" value={data.officeZip} onChange={onText} inputMode="numeric" maxLength={10} />
               </label>
             </div>
-            <label className="lf-check">
-              <input type="checkbox" checked={data.agentIsMe} onChange={e => set('agentIsMe', e.target.checked)} />
-              <span>I&rsquo;ll be the registered agent, at the registered office</span>
-            </label>
+            <div className="lf-switch-row">
+              <Switch checked={data.agentIsMe} onChange={on => set('agentIsMe', on)}>
+                I&rsquo;ll be the registered agent, at the registered office
+              </Switch>
+            </div>
             {!data.agentIsMe && (
               <>
                 <label className="lf-field"><span>Agent&rsquo;s full name</span>
@@ -585,7 +592,6 @@ const LlcFilingTool: React.FC = () => {
 
             <div className="lf-card">
               {renderStep()}
-              {nameNote && step === 1 && <div className="lf-tip">{nameNote}</div>}
               {error && <div className="lf-error" role="alert">{error}</div>}
               <div className="lf-actions">
                 {step > 0 && <button type="button" className="lf-btn lf-btn-ghost" onClick={back}>Back</button>}
