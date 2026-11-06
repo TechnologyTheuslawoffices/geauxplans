@@ -51,6 +51,13 @@ export interface LlcFilingData {
   officeCity: string;
   officeZip: string;
   agentIsMe: boolean;
+  /**
+   * "Protect your privacy. Hire us to file for you." GeauxPlans files the LLC
+   * and serves as registered agent, so its Louisiana office goes on public
+   * record instead of the visitor's address. The preview shows GeauxPlans in
+   * those spots; the real address is added when GeauxPlans files.
+   */
+  hireUs: boolean;
   agentName: string;
   agentAddress: string;
   /** First members (member-managed) or managers (manager-managed). The form has room for three. */
@@ -76,6 +83,7 @@ export const EMPTY_FILING: LlcFilingData = {
   officeCity: '',
   officeZip: '',
   agentIsMe: true,
+  hireUs: false,
   agentName: '',
   agentAddress: '',
   people: [{ name: '', address: '' }],
@@ -102,6 +110,7 @@ export function filerName(d: LlcFilingData): string {
 }
 
 export function officeAddress(d: LlcFilingData): string {
+  if (d.hireUs) return 'GeauxPlans registered office, Louisiana';
   const cityZip = [d.officeCity.trim(), ['LA', d.officeZip.trim()].filter(Boolean).join(' ')]
     .filter(Boolean)
     .join(', ');
@@ -111,6 +120,7 @@ export function officeAddress(d: LlcFilingData): string {
 }
 
 export function agentLine(d: LlcFilingData): string {
+  if (d.hireUs) return 'GeauxPlans, as registered agent';
   const name = d.agentIsMe ? filerName(d) : d.agentName.trim();
   const address = d.agentIsMe ? officeAddress(d) : d.agentAddress.trim();
   return [name, address].filter(Boolean).join(', ');

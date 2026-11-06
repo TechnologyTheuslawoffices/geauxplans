@@ -89,6 +89,37 @@ const FormSheet: React.FC<{ page: FormPageKey; items: PlacedText[] }> = ({ page,
   );
 };
 
+/** "Protect your privacy. Hire us to file for you." switch with a ? explanation. */
+const PrivacyToggle: React.FC<{ checked: boolean; onChange: (on: boolean) => void }> = ({ checked, onChange }) => {
+  const [showHelp, setShowHelp] = useState(false);
+  return (
+    <div className="lf-privacy">
+      <label className="lf-switch">
+        <input type="checkbox" role="switch" checked={checked} onChange={e => onChange(e.target.checked)} />
+        <span className="lf-switch-track" aria-hidden="true"><span className="lf-switch-thumb" /></span>
+        <span className="lf-switch-label">Protect your privacy. Hire us to file for you.</span>
+      </label>
+      <button
+        type="button"
+        className="lf-help"
+        aria-label="What does this mean?"
+        aria-expanded={showHelp}
+        aria-controls="lf-privacy-help"
+        onClick={() => setShowHelp(v => !v)}
+      >
+        ?
+      </button>
+      {showHelp && (
+        <p id="lf-privacy-help" className="lf-help-text" role="note">
+          The registered agent&rsquo;s name and address are public record on the Secretary of State&rsquo;s website.
+          Turn this on and GeauxPlans files your LLC and serves as your registered agent, so our Louisiana office is
+          listed instead of your home.
+        </p>
+      )}
+    </div>
+  );
+};
+
 const LlcFilingTool: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -152,6 +183,7 @@ const LlcFilingTool: React.FC = () => {
         }
         return null;
       case 2:
+        if (data.hireUs) return null;
         if (!data.officeStreet.trim() || !data.officeCity.trim() || !data.officeZip.trim()) {
           return 'Enter the registered office address in Louisiana.';
         }
@@ -386,6 +418,14 @@ const LlcFilingTool: React.FC = () => {
               Every Louisiana LLC needs a street address in Louisiana (not a P.O. box) and a registered agent there
               to receive legal papers.
             </p>
+            <PrivacyToggle checked={data.hireUs} onChange={on => set('hireUs', on)} />
+            {data.hireUs ? (
+              <div className="lf-tip">
+                GeauxPlans will file your LLC and serve as its registered agent. Our Louisiana office goes on the
+                public record instead of your address. You&rsquo;ll pick a filing package at the end.
+              </div>
+            ) : (
+            <>
             <label className="lf-field"><span>Registered office street address</span>
               <input name="officeStreet" value={data.officeStreet} onChange={onText} />
             </label>
@@ -411,10 +451,8 @@ const LlcFilingTool: React.FC = () => {
                 </label>
               </>
             )}
-            <div className="lf-tip">
-              Don&rsquo;t want your home address on public record? <Link to={fileForMeUrl}>GeauxPlans can be your
-              registered agent</Link> when we file for you.
-            </div>
+            </>
+            )}
           </>
         );
       case 3: {
@@ -457,6 +495,27 @@ const LlcFilingTool: React.FC = () => {
         );
       }
       default:
+        if (data.hireUs) {
+          return (
+            <>
+              <h2>Your forms are ready for us to file</h2>
+              <p className="lf-sub">
+                Choose a filing package and GeauxPlans files your LLC with the Secretary of State, with GeauxPlans as
+                your registered agent so your address stays off the public record.
+              </p>
+              <Link to={fileForMeUrl} className="lf-btn lf-btn-block">Choose my filing package</Link>
+              <h3>What happens next</h3>
+              <ol className="lf-next">
+                <li>Pick a package. The state filing fee is included in the price.</li>
+                <li>We prepare and file your Articles of Organization and Initial Report.</li>
+                <li>We serve as your registered agent and forward any legal papers to you.</li>
+              </ol>
+              <button type="button" className="lf-link-btn" onClick={() => { set('hireUs', false); setStep(2); }}>
+                I&rsquo;d rather file it myself
+              </button>
+            </>
+          );
+        }
         return (
           <>
             <h2>Your filing packet is ready</h2>
