@@ -90,6 +90,8 @@ async function main() {
     console.log(`  ${plan.name} ($${plan.price} -> $${(plan.price - off).toFixed(2)})`);
     console.log(`    ${SITE}/checkout?product=${plan.id}&coupon=${encodeURIComponent(code.toUpperCase())}`);
   }
+  console.log('\nCouple plans: add &type=2person to any link above, e.g.');
+  console.log(`    ${SITE}/checkout?product=673&type=2person&coupon=${encodeURIComponent(code.toUpperCase())}`);
   console.log('\nFull-price page buy links: the same links without &coupon=..., e.g.');
   console.log(`    ${SITE}/checkout?product=673`);
 }

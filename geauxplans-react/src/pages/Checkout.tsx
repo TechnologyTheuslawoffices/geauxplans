@@ -47,10 +47,14 @@ const Checkout: React.FC = () => {
   const productParam = searchParams.get('product');
   const hasValidProduct = !!productParam && !!PRODUCTS[productParam];
   const couponParam = searchParams.get('coupon');
+  // Solo or couple, chosen up front (the quiz sends ?type=2person for married
+  // visitors). Anything else is the solo plan.
+  const typeParam: 'solo' | '2person' = searchParams.get('type') === '2person' ? '2person' : 'solo';
 
   // The cart already holds exactly the linked plan (e.g. after a reload).
   const cartIsProduct = hasItems && cart.items.length === 1
-    && String(firstItem.productId) === productParam;
+    && String(firstItem.productId) === productParam
+    && (firstItem.variationId === 2 ? '2person' : 'solo') === typeParam;
 
   // Seed the cart from a valid ?product= (the quiz recommendation, and the
   // ClickFunnels buy links). A buy link replaces whatever was in the cart: the
@@ -63,14 +67,11 @@ const Checkout: React.FC = () => {
 
     if (hasValidProduct) {
       addAttempted.current = true;
-      // Everyone buys the solo plan at checkout now — a second person is a paid
-      // add-on inside the interview. The ?type= param is ignored for pricing so
-      // an old ?type=2person link can no longer put a couple's plan in the cart.
-      addEstatePlan(Number(productParam), 'solo', false);
+      addEstatePlan(Number(productParam), typeParam, false);
     } else if (!hasItems) {
       navigate('/shop');
     }
-  }, [isCartSettled, hasItems, cartIsProduct, hasValidProduct, productParam, addEstatePlan, navigate]);
+  }, [isCartSettled, hasItems, cartIsProduct, hasValidProduct, productParam, typeParam, addEstatePlan, navigate]);
 
   // Auto-apply a referral code from the URL (?ref=CODE) — the link an attorney
   // shares with a client. Waits until the cart has items, runs once.
