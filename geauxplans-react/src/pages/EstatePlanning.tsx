@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import '../styles/estate-planning.css';
 
 interface FormData {
@@ -27,6 +28,13 @@ const RESULT_STEP = 99;
 
 const EstatePlanning: React.FC = () => {
   const navigate = useNavigate();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+
+  // The homepage is the funnel for new visitors; customers belong in their
+  // dashboard. Logged-out visitors are never redirected.
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) navigate('/my-account', { replace: true });
+  }, [authLoading, isAuthenticated, navigate]);
   const { addEstatePlan } = useCart();
   const [showModal, setShowModal] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
