@@ -127,7 +127,8 @@ function drawBlock(page: PDFPage, block: Block, y: number, f: Fonts): number {
       block.head.forEach((h, i) => page.drawText(h, { x: cols[i], y, size: 10, font: f.serifBold, color: f.ink }));
       y -= LEADING;
       for (const row of block.rows) {
-        row.forEach((cell, i) => page.drawText(cell.text, { x: cols[i], y, size: 10.5, font: f.serifBold, color: f.answerInk }));
+        const rowY = y;
+        row.forEach((cell, i) => page.drawText(cell.text, { x: cols[i], y: rowY, size: 10.5, font: f.serifBold, color: f.answerInk }));
         y -= LEADING;
       }
       return y - 8;
