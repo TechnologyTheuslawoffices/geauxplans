@@ -450,6 +450,32 @@ const LlcFilingTool: React.FC = () => {
             </div>
             {!data.agentIsMe && (
               <>
+                <div className="lf-warning lf-agent-risk" role="note">
+                  <strong>Choose your registered agent carefully.</strong>
+                  <ul>
+                    <li>
+                      Lawsuits and state notices for your LLC go to this person. If they miss one, a court can rule
+                      against your LLC without you ever hearing about it.
+                    </li>
+                    <li>
+                      They must be at that Louisiana street address during business hours. A friend or relative who
+                      moves, travels or forgets leaves your LLC exposed.
+                    </li>
+                    <li>
+                      An LLC without a working registered agent can lose its good standing with the Secretary of State.
+                    </li>
+                  </ul>
+                  <button
+                    type="button"
+                    className="lf-btn lf-btn-block"
+                    onClick={() => setData(prev => ({ ...prev, hireUs: true, agentIsMe: true }))}
+                  >
+                    Make GeauxPlans my registered agent
+                  </button>
+                  <span className="lf-agent-risk-note">
+                    A Louisiana law firm&rsquo;s office, staffed full time, that forwards everything to you.
+                  </span>
+                </div>
                 <label className="lf-field"><span>Agent&rsquo;s full name</span>
                   <input name="agentName" value={data.agentName} onChange={onText} />
                 </label>
