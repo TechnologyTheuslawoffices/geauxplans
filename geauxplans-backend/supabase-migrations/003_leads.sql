@@ -7,7 +7,7 @@
 -- can be replayed.
 CREATE TABLE IF NOT EXISTS leads (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  source TEXT NOT NULL,            -- 'contact', 'webinar_rsvp', 'webinar_registration'
+  source TEXT NOT NULL,            -- see SOURCES in src/routes/leads.js
   name TEXT,
   email TEXT NOT NULL,
   phone TEXT,

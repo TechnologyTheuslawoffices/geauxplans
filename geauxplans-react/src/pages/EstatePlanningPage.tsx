@@ -3,60 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import PurchaseModal from '../components/PurchaseModal';
 import '../styles/estate-planning-page.css';
 
-const US_STATES = [
-  { value: 'AL', label: 'Alabama' },
-  { value: 'AK', label: 'Alaska' },
-  { value: 'AZ', label: 'Arizona' },
-  { value: 'AR', label: 'Arkansas' },
-  { value: 'CA', label: 'California' },
-  { value: 'CO', label: 'Colorado' },
-  { value: 'CT', label: 'Connecticut' },
-  { value: 'DE', label: 'Delaware' },
-  { value: 'DC', label: 'District Of Columbia' },
-  { value: 'FL', label: 'Florida' },
-  { value: 'GA', label: 'Georgia' },
-  { value: 'HI', label: 'Hawaii' },
-  { value: 'ID', label: 'Idaho' },
-  { value: 'IL', label: 'Illinois' },
-  { value: 'IN', label: 'Indiana' },
-  { value: 'IA', label: 'Iowa' },
-  { value: 'KS', label: 'Kansas' },
-  { value: 'KY', label: 'Kentucky' },
-  { value: 'LA', label: 'Louisiana' },
-  { value: 'ME', label: 'Maine' },
-  { value: 'MD', label: 'Maryland' },
-  { value: 'MA', label: 'Massachusetts' },
-  { value: 'MI', label: 'Michigan' },
-  { value: 'MN', label: 'Minnesota' },
-  { value: 'MS', label: 'Mississippi' },
-  { value: 'MO', label: 'Missouri' },
-  { value: 'MT', label: 'Montana' },
-  { value: 'NE', label: 'Nebraska' },
-  { value: 'NV', label: 'Nevada' },
-  { value: 'NH', label: 'New Hampshire' },
-  { value: 'NJ', label: 'New Jersey' },
-  { value: 'NM', label: 'New Mexico' },
-  { value: 'NY', label: 'New York' },
-  { value: 'NC', label: 'North Carolina' },
-  { value: 'ND', label: 'North Dakota' },
-  { value: 'OH', label: 'Ohio' },
-  { value: 'OK', label: 'Oklahoma' },
-  { value: 'OR', label: 'Oregon' },
-  { value: 'PA', label: 'Pennsylvania' },
-  { value: 'RI', label: 'Rhode Island' },
-  { value: 'SC', label: 'South Carolina' },
-  { value: 'SD', label: 'South Dakota' },
-  { value: 'TN', label: 'Tennessee' },
-  { value: 'TX', label: 'Texas' },
-  { value: 'UT', label: 'Utah' },
-  { value: 'VT', label: 'Vermont' },
-  { value: 'VA', label: 'Virginia' },
-  { value: 'WA', label: 'Washington' },
-  { value: 'WV', label: 'West Virginia' },
-  { value: 'WI', label: 'Wisconsin' },
-  { value: 'WY', label: 'Wyoming' },
-];
-
 const PRODUCTS = {
   MINOR_CHILD: { id: 606, name: 'Minor Child-Centered Estate Plan', price: 199, slug: '/minor-child-centered-estate-plan' },
   POA_SUPPLEMENT: { id: 614, name: 'Power of Attorney Supplement', price: 99, slug: '/power-of-attorney-plan' },
@@ -64,15 +10,19 @@ const PRODUCTS = {
   TRUST_BASED: { id: 676, name: 'Trust-Based Estate Plan', price: 399, slug: '/trust-based-estate-plan' },
 };
 
+// GeauxPlans only serves Louisiana, so the quiz no longer asks for a state.
+// Step numbers below stay as they were (the branch jumps target them), and the
+// quiz simply opens on step 2; the visible "#N" labels are one lower to match.
+const QUIZ_FIRST_STEP = 2;
+
 const EstatePlanningPage: React.FC = () => {
   const navigate = useNavigate();
   const quizRef = useRef<HTMLDivElement>(null);
   const plansRef = useRef<HTMLDivElement>(null);
 
   // Quiz state
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(QUIZ_FIRST_STEP);
   const [formData, setFormData] = useState({
-    state: 'LA',
     isMarried: 'Yes' as string,
     planForDeath: 'Yes' as string,
     ownsRealEstate: 'Yes' as string,
@@ -101,10 +51,6 @@ const EstatePlanningPage: React.FC = () => {
     plansRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleStateChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setFormData({ ...formData, state: e.target.value });
-  };
-
   const handleSelectChange = (field: string, value: string) => {
     setFormData({ ...formData, [field]: value });
   };
@@ -125,7 +71,7 @@ const EstatePlanningPage: React.FC = () => {
   };
 
   const resetQuiz = () => {
-    setCurrentStep(1);
+    setCurrentStep(QUIZ_FIRST_STEP);
     setShowResult(false);
     setRecommendedProduct(null);
     setFormData({
@@ -197,7 +143,8 @@ const EstatePlanningPage: React.FC = () => {
           <div className="epp-hero-row">
             {/* Left side - Hero content */}
             <div className="epp-hero-content">
-              <h1><strong>Easy</strong> <em className="text-blue">&</em> <strong>Affordable<br />Estate Planning</strong></h1>
+              <p className="la-eyebrow">Louisiana</p>
+              <h1><strong>Estate Planning Made<br />Easy</strong> <em className="text-blue">&</em> <strong>Affordable</strong></h1>
               <p className="epp-hero-description">
                 Protecting everything you own and everyone you love has never been so simple.
                 Made in Louisiana for Louisiana. We are here to make your estate planning experience
@@ -219,44 +166,10 @@ const EstatePlanningPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Step 1: Choose Your State */}
-              {currentStep === 1 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#1</span> <strong>Choose Your State</strong></h6>
-                  <p className="step-description">
-                    <em>If you spend time in more than one state, use the state where you are registered to vote,
-                    or maintain a driver's license, or intend to return if you are temporarily residing in another state.</em>
-                  </p>
-                  <select
-                    className="form-select"
-                    value={formData.state}
-                    onChange={handleStateChange}
-                  >
-                    {US_STATES.map((state) => (
-                      <option key={state.value} value={state.value}>{state.label}</option>
-                    ))}
-                  </select>
-                  {formData.state !== 'LA' && (
-                    <div className="alert alert-warning mt-3">
-                      GeauxPlans is only for Louisiana residents. Please utilize a different estate planning website, or contact GeauxPlans for a referral.
-                    </div>
-                  )}
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => proceedToNextStep(2)}
-                      disabled={formData.state !== 'LA'}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
               {/* Step 2: Are you married? */}
               {currentStep === 2 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#2</span> <strong>Are you married?</strong></h6>
+                  <h6><span className="text-blue">#1</span> <strong>Are you married?</strong></h6>
                   <select
                     className="form-select"
                     value={formData.isMarried}
@@ -274,7 +187,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 3: Plan for death? */}
               {currentStep === 3 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#3</span> <strong>Do you want to plan for what happens when you die?</strong></h6>
+                  <h6><span className="text-blue">#2</span> <strong>Do you want to plan for what happens when you die?</strong></h6>
                   <p className="step-description">
                     <em>You get to decide who's in control after you die, who gets your assets, and when, as well as who cares for children, etc.</em>
                   </p>
@@ -300,7 +213,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 4: Own real estate in Louisiana? (if planning for death) */}
               {currentStep === 4 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#4</span> <strong>Do you own any real estate in the state of Louisiana?</strong></h6>
+                  <h6><span className="text-blue">#3</span> <strong>Do you own any real estate in the state of Louisiana?</strong></h6>
                   <select
                     className="form-select"
                     value={formData.ownsRealEstate}
@@ -323,7 +236,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 5: Avoid probate with Living Trust? (if owns real estate) */}
               {currentStep === 5 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#5</span> <strong>OK, so probate will be required in Louisiana. It's a bit more work, but do you want to avoid the probate process by transferring your assets to a Living Trust?</strong></h6>
+                  <h6><span className="text-blue">#4</span> <strong>OK, so probate will be required in Louisiana. It's a bit more work, but do you want to avoid the probate process by transferring your assets to a Living Trust?</strong></h6>
                   <p className="step-description">
                     <em>GeauxPlans can walk you through the process - step by step.</em>
                   </p>
@@ -355,7 +268,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 6: Assets over $125k? (if no real estate) */}
               {currentStep === 6 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#5</span> <strong>Do you own probate assets worth more than $125,000?</strong></h6>
+                  <h6><span className="text-blue">#4</span> <strong>Do you own probate assets worth more than $125,000?</strong></h6>
                   <p className="step-description">
                     <em>Probate assets include property that passes by beneficiary designation or that isn't already in a trust.
                     Put another way, probate assets do not include life insurance or annuity proceeds (unless your estate is the beneficiary),
@@ -389,7 +302,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 7: Minor children? */}
               {currentStep === 7 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#6</span> <strong>Do you have any minor children?</strong></h6>
+                  <h6><span className="text-blue">#5</span> <strong>Do you have any minor children?</strong></h6>
                   <p className="step-description">
                     <em>Include both biological and legally adopted children.</em>
                   </p>
@@ -421,7 +334,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 10: Incapacity planning (if not planning for death) */}
               {currentStep === 10 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#4</span> <strong>If you lose capacity, do you want someone you trust to make financial or healthcare decisions for you?</strong></h6>
+                  <h6><span className="text-blue">#3</span> <strong>If you lose capacity, do you want someone you trust to make financial or healthcare decisions for you?</strong></h6>
                   <p className="step-description"><em>Incapacity can result from any of the following:</em></p>
                   <div className="row mb-3">
                     <div className="col-md-4">
@@ -471,7 +384,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 11: Need authority for another person? */}
               {currentStep === 11 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#5</span> <strong>Do you need authority to make financial or medical decisions for another person?</strong></h6>
+                  <h6><span className="text-blue">#4</span> <strong>Do you need authority to make financial or medical decisions for another person?</strong></h6>
                   <p className="step-description">
                     <em>For example, a college student who is no longer a minor, or an elderly person (perhaps a parent) may need assistance with financial or medical decisions.</em>
                   </p>
@@ -503,7 +416,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 12: Seeks privacy? */}
               {currentStep === 12 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#6</span> <strong>Do you seek privacy or improved control of your assets during life?</strong></h6>
+                  <h6><span className="text-blue">#5</span> <strong>Do you seek privacy or improved control of your assets during life?</strong></h6>
                   <p className="step-description"><em>For example, do you wish to:</em></p>
                   <ul className="simple-list mb-3">
                     <li>Minimize or avoid any public record or information about personal assets?</li>
@@ -538,7 +451,7 @@ const EstatePlanningPage: React.FC = () => {
               {/* Step 13: Needs advice */}
               {currentStep === 13 && (
                 <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#7</span> <strong>It sounds like you need some advice.</strong></h6>
+                  <h6><span className="text-blue">#6</span> <strong>It sounds like you need some advice.</strong></h6>
                   <p className="step-description">
                     <em>GeauxPlans is owned and administered by an estate planning law firm. If you have questions or would like a complimentary consultation, please submit your inquiry.</em>
                   </p>

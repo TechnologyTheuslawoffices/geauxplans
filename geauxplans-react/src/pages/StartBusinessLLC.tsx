@@ -44,7 +44,8 @@ const StartBusinessLLC: React.FC<StartBusinessLLCProps> = ({ embedded = false })
    */
   const oaOnly = searchParams.get('product') === 'oa';
 
-  const [businessName, setBusinessName] = useState('');
+  // `?name=` carries the name over from the free filing tool (/llc/louisiana).
+  const [businessName, setBusinessName] = useState(searchParams.get('name') || '');
   const [isChecking, setIsChecking] = useState(false);
   const [result, setResult] = useState<AvailabilityResult | null>(null);
 

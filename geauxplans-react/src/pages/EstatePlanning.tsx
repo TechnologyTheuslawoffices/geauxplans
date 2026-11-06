@@ -4,7 +4,6 @@ import { useCart } from '../context/CartContext';
 import '../styles/estate-planning.css';
 
 interface FormData {
-  state: string;
   isMarried: boolean | null;
   planForDeath: boolean | null;
   ownsRealEstate: boolean | null;
@@ -12,59 +11,6 @@ interface FormData {
   hasMinorChildren: boolean | null;
   wantsIncapacityPlanning: boolean | null;
 }
-
-const US_STATES = [
-  { value: 'AL', label: 'Alabama' },
-  { value: 'AK', label: 'Alaska' },
-  { value: 'AZ', label: 'Arizona' },
-  { value: 'AR', label: 'Arkansas' },
-  { value: 'CA', label: 'California' },
-  { value: 'CO', label: 'Colorado' },
-  { value: 'CT', label: 'Connecticut' },
-  { value: 'DE', label: 'Delaware' },
-  { value: 'FL', label: 'Florida' },
-  { value: 'GA', label: 'Georgia' },
-  { value: 'HI', label: 'Hawaii' },
-  { value: 'ID', label: 'Idaho' },
-  { value: 'IL', label: 'Illinois' },
-  { value: 'IN', label: 'Indiana' },
-  { value: 'IA', label: 'Iowa' },
-  { value: 'KS', label: 'Kansas' },
-  { value: 'KY', label: 'Kentucky' },
-  { value: 'LA', label: 'Louisiana' },
-  { value: 'ME', label: 'Maine' },
-  { value: 'MD', label: 'Maryland' },
-  { value: 'MA', label: 'Massachusetts' },
-  { value: 'MI', label: 'Michigan' },
-  { value: 'MN', label: 'Minnesota' },
-  { value: 'MS', label: 'Mississippi' },
-  { value: 'MO', label: 'Missouri' },
-  { value: 'MT', label: 'Montana' },
-  { value: 'NE', label: 'Nebraska' },
-  { value: 'NV', label: 'Nevada' },
-  { value: 'NH', label: 'New Hampshire' },
-  { value: 'NJ', label: 'New Jersey' },
-  { value: 'NM', label: 'New Mexico' },
-  { value: 'NY', label: 'New York' },
-  { value: 'NC', label: 'North Carolina' },
-  { value: 'ND', label: 'North Dakota' },
-  { value: 'OH', label: 'Ohio' },
-  { value: 'OK', label: 'Oklahoma' },
-  { value: 'OR', label: 'Oregon' },
-  { value: 'PA', label: 'Pennsylvania' },
-  { value: 'RI', label: 'Rhode Island' },
-  { value: 'SC', label: 'South Carolina' },
-  { value: 'SD', label: 'South Dakota' },
-  { value: 'TN', label: 'Tennessee' },
-  { value: 'TX', label: 'Texas' },
-  { value: 'UT', label: 'Utah' },
-  { value: 'VT', label: 'Vermont' },
-  { value: 'VA', label: 'Virginia' },
-  { value: 'WA', label: 'Washington' },
-  { value: 'WV', label: 'West Virginia' },
-  { value: 'WI', label: 'Wisconsin' },
-  { value: 'WY', label: 'Wyoming' },
-];
 
 const PRODUCTS = {
   MINOR_CHILD: { id: 606, name: 'Minor Child-Centered Estate Plan', price: 199, price2person: 299 },
@@ -86,7 +32,6 @@ const EstatePlanning: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [expandedPlan, setExpandedPlan] = useState<string | null>('minor-child');
   const [formData, setFormData] = useState<FormData>({
-    state: 'LA',
     isMarried: null,
     planForDeath: null,
     ownsRealEstate: null,
@@ -105,10 +50,6 @@ const EstatePlanning: React.FC = () => {
   const closeModal = () => {
     setShowModal(false);
     document.body.style.overflow = 'auto';
-  };
-
-  const handleStateChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setFormData({ ...formData, state: e.target.value });
   };
 
   const handleYesNo = (field: keyof FormData, value: boolean) => {
@@ -159,41 +100,7 @@ const EstatePlanning: React.FC = () => {
       case 1:
         return (
           <div className="ep-step">
-            <h2>Step 1: Choose Your State</h2>
-            <p>Estate planning laws vary by state. Please select your state of residence.</p>
-            <select
-              className="form-select form-select-lg"
-              value={formData.state}
-              onChange={handleStateChange}
-            >
-              {US_STATES.map((state) => (
-                <option key={state.value} value={state.value}>
-                  {state.label}
-                </option>
-              ))}
-            </select>
-            {formData.state !== 'LA' && (
-              <div className="alert alert-warning mt-3">
-                <i className="fas fa-exclamation-triangle me-2"></i>
-                Currently, our estate planning services are only available for Louisiana residents.
-              </div>
-            )}
-            <div className="ep-buttons mt-4">
-              <button
-                className="btn btn-primary btn-lg"
-                onClick={nextStep}
-                disabled={formData.state !== 'LA'}
-              >
-                Continue <i className="fas fa-arrow-right ms-2"></i>
-              </button>
-            </div>
-          </div>
-        );
-
-      case 2:
-        return (
-          <div className="ep-step">
-            <h2>Step 2: Are You Married?</h2>
+            <h2>Step 1: Are You Married?</h2>
             <p>This helps us determine the right plan for your situation.</p>
             <div className="ep-options">
               <button
@@ -212,9 +119,6 @@ const EstatePlanning: React.FC = () => {
               </button>
             </div>
             <div className="ep-buttons mt-4">
-              <button className="btn btn-outline-secondary btn-lg" onClick={prevStep}>
-                <i className="fas fa-arrow-left me-2"></i> Back
-              </button>
               <button
                 className="btn btn-primary btn-lg"
                 onClick={nextStep}
@@ -226,10 +130,10 @@ const EstatePlanning: React.FC = () => {
           </div>
         );
 
-      case 3:
+      case 2:
         return (
           <div className="ep-step">
-            <h2>Step 3: Planning for What Happens When You Die?</h2>
+            <h2>Step 2: Planning for What Happens When You Die?</h2>
             <p>Do you want to create a plan for distributing your assets after you pass away?</p>
             <div className="ep-options">
               <button
@@ -262,11 +166,11 @@ const EstatePlanning: React.FC = () => {
           </div>
         );
 
-      case 4:
+      case 3:
         if (formData.planForDeath) {
           return (
             <div className="ep-step">
-              <h2>Step 4: Do You Own Real Estate in Louisiana?</h2>
+              <h2>Step 3: Do You Own Real Estate in Louisiana?</h2>
               <p>Property ownership affects how your estate should be structured.</p>
               <div className="ep-options">
                 <button
@@ -301,7 +205,7 @@ const EstatePlanning: React.FC = () => {
         } else {
           return (
             <div className="ep-step">
-              <h2>Step 4: Incapacity Planning</h2>
+              <h2>Step 3: Incapacity Planning</h2>
               <p>
                 If you lose capacity, do you want someone to make financial and healthcare
                 decisions on your behalf?
@@ -339,11 +243,11 @@ const EstatePlanning: React.FC = () => {
           );
         }
 
-      case 5:
+      case 4:
         if (formData.ownsRealEstate) {
           return (
             <div className="ep-step">
-              <h2>Step 5: Probate Assets Value</h2>
+              <h2>Step 4: Probate Assets Value</h2>
               <p>
                 Are your probate assets (excluding retirement accounts and life insurance)
                 worth more than $125,000?
@@ -382,7 +286,7 @@ const EstatePlanning: React.FC = () => {
         } else {
           return (
             <div className="ep-step">
-              <h2>Step 5: Do You Have Minor Children?</h2>
+              <h2>Step 4: Do You Have Minor Children?</h2>
               <p>This determines if you need special provisions for guardianship.</p>
               <div className="ep-options">
                 <button
@@ -462,10 +366,11 @@ const EstatePlanning: React.FC = () => {
     }
   };
 
-  // Branch length differs: skipping end-of-life planning is a 4-question path,
-  // planning for it is a 5-question path; the result screen is the final step in
+  // Branch length differs: skipping end-of-life planning is a 3-question path,
+  // planning for it is a 4-question path; the result screen is the final step in
   // each. On the result the user is done, so the counter reads the last step.
-  const totalSteps = formData.planForDeath === false ? 5 : 6;
+  // (There is no state question: GeauxPlans only serves Louisiana.)
+  const totalSteps = formData.planForDeath === false ? 4 : 5;
   const displayStep = currentStep === RESULT_STEP ? totalSteps : currentStep;
   const progressPercent = (displayStep / totalSteps) * 100;
 
@@ -523,7 +428,7 @@ const EstatePlanning: React.FC = () => {
         </div>
       </section>
 
-      {/* Easy & Affordable Estate Planning Section */}
+      {/* Louisiana Estate Planning Made Easy & Affordable Section */}
       <section className="estate-planning-section">
         <div className="container">
           <div className="ep-landing-grid">
@@ -531,7 +436,8 @@ const EstatePlanning: React.FC = () => {
               <div className="ep-icon">
                 <img src="/img/document-icon.svg" alt="" />
               </div>
-              <h2>Easy <span className="text-blue">&amp;</span> Affordable<br />Estate Planning</h2>
+              <p className="la-eyebrow">Louisiana</p>
+              <h2>Estate Planning Made<br />Easy <span className="text-blue">&amp;</span> Affordable</h2>
               <p className="ep-landing-subtitle"><em>Not sure where to start?</em></p>
               <p><em>Tell us about yourself and we'll match you with the right plan!</em></p>
               <button onClick={openModal} className="btn btn-solid btn-lg">Take the quiz</button>

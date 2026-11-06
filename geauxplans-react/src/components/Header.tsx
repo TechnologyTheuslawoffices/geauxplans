@@ -70,7 +70,7 @@ const Header: React.FC = () => {
                       <Link to="/estate-planning">Estate Planning</Link>
                       <ul className="sub-menu estate-planning-mega">
                         <li className="mega-col mega-col-left">
-                          <Link to="/estate-planning" className="mega-title">Easy &amp; Affordable Estate Planning</Link>
+                          <Link to="/estate-planning" className="mega-title">Louisiana Estate Planning Made Easy &amp; Affordable</Link>
                           <p className="mega-description">Take the quiz and find out which Estate Plan is best for you.</p>
                           <Link to="/estate-planning" className="mega-cta">Take the quiz &rarr;</Link>
                         </li>

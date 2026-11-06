@@ -19,6 +19,8 @@ interface ApiResponse<T = any> {
   error?: string;
   message?: string;
   requiresVerification?: boolean;
+  /** Machine-readable reason on some error responses, e.g. 'existing_account'. */
+  code?: string;
 }
 
 interface RequestOptions {
@@ -133,6 +135,7 @@ async function apiRequest<T = any>(
       return {
         success: false,
         error: responseData.error || responseData.message || `HTTP Error: ${response.status}`,
+        code: responseData.code,
       };
     }
 

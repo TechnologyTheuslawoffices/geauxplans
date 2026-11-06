@@ -39,6 +39,10 @@ import RegisterForWebinar from './pages/RegisterForWebinar';
 import GuidedDesignConfirmation from './pages/GuidedDesignConfirmation';
 import ThankYouReservation from './pages/ThankYouReservation';
 import ThankYouResources from './pages/ThankYouResources';
+import StarterKit from './pages/StarterKit';
+import StarterKitThankYou from './pages/StarterKitThankYou';
+import LlcFilingTool from './pages/LlcFilingTool';
+import WillPreviewTool from './pages/WillPreviewTool';
 import LegalEdgePlanContract from './pages/LegalEdgePlanContract';
 import Article from './pages/Article';
 
@@ -68,8 +72,10 @@ const NotFound: React.FC = () => (
   </main>
 );
 
-// Routes where we hide the header/footer (design mode)
-const DESIGN_MODE_ROUTES = ['/poa-form'];
+// Routes where we hide the header/footer (design mode). The starter-kit pages
+// and the free LLC and will tools are paid-ad landing pages: one message, one form, no site navigation to
+// wander off into, so they render their own minimal brand bar instead.
+const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit', '/llc/louisiana', '/louisiana-will'];
 
 // Layout wrapper that conditionally renders header/footer
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -97,6 +103,7 @@ function App() {
             <Routes>
               <Route path="/" element={<EstatePlanning />} />
               <Route path="/estate-planning" element={<EstatePlanningPage />} />
+              <Route path="/louisiana-will" element={<WillPreviewTool />} />
               <Route path="/learn" element={<Learn />} />
               <Route path="/shop" element={<Shop />} />
               <Route path="/about" element={<About />} />
@@ -121,6 +128,7 @@ function App() {
               <Route path="/checkout/success" element={<CheckoutSuccess />} />
               <Route path="/checkout/cancelled" element={<CheckoutCancelled />} />
               <Route path="/start-business-llc" element={<StartBusinessLLC />} />
+              <Route path="/llc/louisiana" element={<LlcFilingTool />} />
               <Route path="/business-plan/:id" element={<BusinessInterview />} />
               <Route path="/operating-agreement-llc" element={<OperatingAgreementLLC />} />
               <Route path="/category/estate-planning-articles" element={<EstatePlanningArticles />} />
@@ -129,6 +137,8 @@ function App() {
               <Route path="/guided-design-appointment-confirmation" element={<GuidedDesignConfirmation />} />
               <Route path="/thank-you-for-your-reservation" element={<ThankYouReservation />} />
               <Route path="/thank-you-complimentary-resources" element={<ThankYouResources />} />
+              <Route path="/starter-kit" element={<StarterKit />} />
+              <Route path="/starter-kit/thank-you" element={<StarterKitThankYou />} />
               <Route path="/legal-edge-plan-contract" element={<LegalEdgePlanContract />} />
               <Route path="/estate-planning-articles/:slug" element={<Article />} />
               <Route path="/business-planning-articles/:slug" element={<Article />} />

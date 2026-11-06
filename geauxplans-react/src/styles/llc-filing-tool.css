@@ -1,0 +1,455 @@
+/* Free Louisiana LLC filing tool (/llc/louisiana). */
+
+.llc-filing-tool {
+  background: #f6f7fb;
+  color: #222;
+  min-height: 100vh;
+}
+
+.lf-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.lf-brand-bar {
+  background: #fff;
+  border-bottom: 1px solid #e6e8f0;
+  padding: 14px 0;
+}
+
+.lf-brand-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lf-logo {
+  height: 38px;
+  width: auto;
+}
+
+.lf-login {
+  color: #1a1acc;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lf-intro {
+  padding: 36px 0 20px;
+}
+
+.lf-eyebrow {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #1a1acc;
+  margin-bottom: 8px;
+}
+
+.lf-intro h1 {
+  font-size: 2.4rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.lf-lede {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: #444;
+  max-width: 720px;
+  margin: 0;
+}
+
+/* Two columns: questions on the left, the form on the right. */
+.lf-workspace {
+  padding: 12px 0 56px;
+}
+
+.lf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.lf-progress {
+  margin-bottom: 14px;
+}
+
+.lf-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #555;
+  margin-bottom: 6px;
+}
+
+.lf-progress-track {
+  height: 6px;
+  background: #dfe2ef;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.lf-progress-fill {
+  height: 100%;
+  background: #1a1acc;
+  transition: width 0.3s ease;
+}
+
+.lf-card,
+.lf-offer {
+  background: #fff;
+  border: 1px solid #e3e6f5;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.lf-card {
+  box-shadow: 0 10px 28px rgba(26, 26, 204, 0.07);
+}
+
+.lf-card h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.lf-card h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 22px 0 8px;
+}
+
+.lf-sub {
+  color: #666;
+  margin-bottom: 16px;
+}
+
+.lf-field {
+  display: block;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+
+.lf-field span {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.lf-field input,
+.lf-field select {
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 1rem;
+  border: 1px solid #ccd;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.lf-field input:focus,
+.lf-field select:focus {
+  outline: 2px solid #1a1acc;
+  outline-offset: 1px;
+  border-color: #1a1acc;
+}
+
+.lf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.lf-row-3 {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+
+.lf-choice {
+  border: none;
+  padding: 0;
+  margin: 4px 0 14px;
+}
+
+.lf-choice legend {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.lf-choice label,
+.lf-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 8px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.lf-choice input,
+.lf-check input {
+  margin-top: 3px;
+  accent-color: #1a1acc;
+}
+
+.lf-check {
+  margin-bottom: 14px;
+}
+
+.lf-person {
+  border-top: 1px solid #eee;
+  padding-top: 14px;
+  margin-bottom: 8px;
+}
+
+.lf-person:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.lf-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #1a1acc;
+  font-weight: 600;
+  cursor: pointer;
+  margin: -6px 0 14px;
+}
+
+.lf-tip,
+.lf-warning,
+.lf-error {
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 12px 0;
+  font-size: 0.95rem;
+}
+
+.lf-tip {
+  background: #eef0ff;
+  color: #2a2a7a;
+}
+
+.lf-warning {
+  background: #fff6e0;
+  color: #6b4d00;
+}
+
+.lf-error {
+  background: #fdecea;
+  color: #8a1c12;
+}
+
+.lf-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.lf-actions .lf-btn:only-child {
+  margin-left: auto;
+}
+
+.lf-btn {
+  display: inline-block;
+  padding: 12px 26px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: #1a1acc;
+  border: 2px solid #1a1acc;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+}
+
+.lf-btn:hover {
+  background: #141499;
+  border-color: #141499;
+  color: #fff;
+}
+
+.lf-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.lf-btn-block {
+  display: block;
+  width: 100%;
+}
+
+.lf-btn-ghost {
+  background: #fff;
+  color: #1a1acc;
+}
+
+.lf-btn-ghost:hover {
+  background: #eef0ff;
+  color: #1a1acc;
+}
+
+.lf-btn-outline {
+  background: transparent;
+  color: #1a1acc;
+}
+
+.lf-btn-outline:hover {
+  color: #fff;
+}
+
+.lf-next {
+  padding-left: 20px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.lf-next li {
+  margin-bottom: 6px;
+}
+
+.lf-offer {
+  margin-top: 18px;
+}
+
+.lf-offer h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.lf-offer p {
+  color: #555;
+  margin-bottom: 14px;
+}
+
+/* The live form. */
+.lf-preview-sticky {
+  position: sticky;
+  top: 16px;
+}
+
+.lf-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.lf-tabs button {
+  border: 1px solid #ccd;
+  background: #fff;
+  color: #444;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lf-tabs button.active {
+  background: #1a1acc;
+  border-color: #1a1acc;
+  color: #fff;
+}
+
+.lf-sheet {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 612 / 792;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(20, 20, 60, 0.16);
+  border-radius: 4px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.lf-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lf-ink {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1;
+  font-family: Helvetica, Arial, sans-serif;
+  color: #0d0d73;
+  pointer-events: none;
+  animation: lf-ink-in 0.9s ease-out;
+}
+
+@keyframes lf-ink-in {
+  from {
+    background: rgba(255, 221, 87, 0.75);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+.lf-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.lf-footer {
+  padding: 28px 0 36px;
+  font-size: 0.85rem;
+  color: #777;
+  text-align: center;
+}
+
+.lf-footer p {
+  margin-bottom: 6px;
+}
+
+.lf-footer a {
+  color: #555;
+}
+
+.lf-disclaimer {
+  max-width: 640px;
+  margin: 10px auto 0;
+}
+
+@media (max-width: 900px) {
+  .lf-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lf-preview-sticky {
+    position: static;
+  }
+
+  .lf-intro h1 {
+    font-size: 1.9rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .lf-row,
+  .lf-row-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .lf-card,
+  .lf-offer {
+    padding: 18px;
+  }
+}

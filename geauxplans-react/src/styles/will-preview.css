@@ -1,0 +1,265 @@
+/* Free Louisiana will preview (/louisiana-will). Layout comes from
+   llc-filing-tool.css (lf-*); this file adds the will document itself. */
+
+.wp-inline {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.wp-inline .lf-field {
+  flex: 1;
+}
+
+.wp-inline .lf-link-btn {
+  margin: 0 0 26px;
+}
+
+.wp-add {
+  display: block;
+  margin: 0 0 16px;
+}
+
+.wp-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.lf-tabs-btn {
+  border: 1px solid #1a1acc;
+  background: #fff;
+  color: #1a1acc;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lf-tabs-btn:hover {
+  background: #eef0ff;
+}
+
+.wp-legatee {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 0.8fr;
+  gap: 10px;
+  align-items: end;
+  border-top: 1px solid #eee;
+  padding-top: 12px;
+}
+
+.wp-legatee:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.wp-legatee .lf-link-btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.wp-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 4px 0 8px;
+}
+
+.wp-total .lf-link-btn {
+  margin: 0;
+}
+
+.wp-total span {
+  font-weight: 700;
+  color: #8a1c12;
+}
+
+.wp-total span.ok {
+  color: #1d6b35;
+}
+
+.wp-buy {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 12px;
+}
+
+.wp-download {
+  margin: 0;
+}
+
+.wp-fine {
+  font-size: 0.8rem;
+  color: #777;
+}
+
+.lf-tabs button .fa-lock {
+  font-size: 0.75em;
+  margin-right: 2px;
+}
+
+/* The will page. Sized in container units so it scales like paper. */
+.wp-sheet {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 612 / 792;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(20, 20, 60, 0.16);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.wp-sheet-body {
+  position: absolute;
+  inset: 9cqw 11.5cqw 10cqw;
+  overflow: hidden;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 1.85cqw;
+  line-height: 1.45;
+  color: #1a1a1a;
+}
+
+.wp-title {
+  text-align: center;
+  font-size: 2.7cqw;
+  font-weight: 700;
+  margin: 0 0 3cqw;
+  font-family: inherit;
+}
+
+.wp-heading {
+  font-size: 1.9cqw;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin: 2.6cqw 0 1cqw;
+  font-family: inherit;
+}
+
+.wp-para {
+  margin: 0 0 1.6cqw;
+  text-align: justify;
+}
+
+.wp-answer {
+  font-weight: 700;
+  color: #0d0d73;
+  animation: lf-ink-in 0.9s ease-out;
+}
+
+.wp-blank {
+  background: #d2d4e0;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  user-select: none;
+}
+
+.wp-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 2cqw;
+}
+
+.wp-table th,
+.wp-table td {
+  text-align: left;
+  padding: 0.6cqw 1cqw 0.6cqw 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.wp-table th {
+  font-weight: 700;
+}
+
+.wp-signature {
+  margin: 4.5cqw 0 0 auto;
+  width: 42%;
+  border-top: 1px solid #333;
+  padding-top: 0.6cqw;
+  font-size: 1.5cqw;
+}
+
+.wp-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-38deg);
+  white-space: nowrap;
+  font-family: Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  font-size: 5.4cqw;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(200, 40, 40, 0.13);
+  pointer-events: none;
+  user-select: none;
+}
+
+.wp-page-number {
+  position: absolute;
+  bottom: 4cqw;
+  right: 11.5cqw;
+  font-size: 1.4cqw;
+  color: #777;
+}
+
+/* Locked pages: faint text-like stripes behind a lock card. */
+.wp-sheet-locked .wp-sheet-body {
+  background: repeating-linear-gradient(
+    to bottom,
+    #eceef4 0,
+    #eceef4 1.1cqw,
+    transparent 1.1cqw,
+    transparent 2.7cqw
+  );
+}
+
+.wp-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wp-lock-card {
+  background: #fff;
+  border: 1px solid #d6d9e8;
+  border-radius: 1.6cqw;
+  padding: 4cqw 5cqw;
+  text-align: center;
+  display: grid;
+  gap: 1.2cqw;
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: 2.1cqw;
+  color: #333;
+  box-shadow: 0 1cqw 3cqw rgba(20, 20, 60, 0.1);
+}
+
+.wp-lock-card .fa-lock {
+  font-size: 4.5cqw;
+  color: #1a1acc;
+}
+
+.wp-lock-card strong {
+  font-size: 2.8cqw;
+}
+
+.wp-lock-card em {
+  color: #1a1acc;
+  font-style: normal;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .wp-legatee {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .wp-legatee .lf-field:first-child {
+    grid-column: 1 / -1;
+  }
+}

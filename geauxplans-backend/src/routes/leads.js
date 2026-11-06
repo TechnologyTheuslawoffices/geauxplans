@@ -28,6 +28,9 @@ const SOURCES = [
   'webinar_registration',
   'lead_magnet_ep_made_simple',
   'lead_magnet_top_10_mistakes',
+  'lead_magnet_la_starter_kit',
+  'lead_magnet_la_llc_filing',
+  'lead_magnet_la_will_preview',
 ];
 
 /** Human-readable opt-in reason recorded on the Keap contact. */
@@ -37,6 +40,9 @@ const SOURCE_LABELS = {
   webinar_registration: 'GeauxPlans Webinar Registration',
   lead_magnet_ep_made_simple: 'GeauxPlans Lead Magnet: Estate Planning Made Simple',
   lead_magnet_top_10_mistakes: 'GeauxPlans Lead Magnet: Top 10 EP Mistakes',
+  lead_magnet_la_starter_kit: 'GeauxPlans Lead Magnet: Louisiana Estate Planning Starter Kit',
+  lead_magnet_la_llc_filing: 'GeauxPlans Lead Magnet: Free Louisiana LLC Filing Tool',
+  lead_magnet_la_will_preview: 'GeauxPlans Lead Magnet: Louisiana Will Preview',
 };
 
 

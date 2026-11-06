@@ -7,7 +7,13 @@
 
 import api from './api';
 
-export type LeadSource = 'contact' | 'webinar_rsvp' | 'webinar_registration';
+export type LeadSource =
+  | 'contact'
+  | 'webinar_rsvp'
+  | 'webinar_registration'
+  | 'lead_magnet_la_starter_kit'
+  | 'lead_magnet_la_llc_filing'
+  | 'lead_magnet_la_will_preview';
 
 export interface LeadPayload {
   source: LeadSource;

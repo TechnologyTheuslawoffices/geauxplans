@@ -29,14 +29,16 @@ const Checkout: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { cart, addEstatePlan, applyReferral, removeReferral } = useCart();
+  const { cart, addEstatePlan, applyReferral, removeReferral, applyCoupon } = useCart();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [testMode, setTestMode] = useState(false);
   const [keySequence, setKeySequence] = useState('');
   const [refInput, setRefInput] = useState('');
+  const [offerEnded, setOfferEnded] = useState(false);
   const addAttempted = useRef(false);
   const refApplied = useRef(false);
+  const couponApplied = useRef(false);
 
   const returnUrl = '/checkout';
   const hasItems = cart.items.length > 0;
@@ -44,12 +46,19 @@ const Checkout: React.FC = () => {
 
   const productParam = searchParams.get('product');
   const hasValidProduct = !!productParam && !!PRODUCTS[productParam];
+  const couponParam = searchParams.get('coupon');
 
-  // When the cart is empty, either seed it from a valid ?product= (so the quiz
-  // recommendation and direct links land on a populated checkout) or, if there
-  // is no product to fall back on, bounce to the shop.
+  // The cart already holds exactly the linked plan (e.g. after a reload).
+  const cartIsProduct = hasItems && cart.items.length === 1
+    && String(firstItem.productId) === productParam;
+
+  // Seed the cart from a valid ?product= (the quiz recommendation, and the
+  // ClickFunnels buy links). A buy link replaces whatever was in the cart: the
+  // visitor clicked "Buy now" on one plan, and a plan left over from an earlier
+  // visit would otherwise be what they pay for. With no product to fall back
+  // on, an empty cart bounces to the shop.
   useEffect(() => {
-    if (hasItems || addAttempted.current) return;
+    if (addAttempted.current || cartIsProduct) return;
 
     if (hasValidProduct) {
       addAttempted.current = true;
@@ -57,10 +66,10 @@ const Checkout: React.FC = () => {
       // add-on inside the interview. The ?type= param is ignored for pricing so
       // an old ?type=2person link can no longer put a couple's plan in the cart.
       addEstatePlan(Number(productParam), 'solo', false);
-    } else {
+    } else if (!hasItems) {
       navigate('/shop');
     }
-  }, [hasItems, hasValidProduct, productParam, addEstatePlan, navigate]);
+  }, [hasItems, cartIsProduct, hasValidProduct, productParam, addEstatePlan, navigate]);
 
   // Auto-apply a referral code from the URL (?ref=CODE) — the link an attorney
   // shares with a client. Waits until the cart has items, runs once.
@@ -71,6 +80,19 @@ const Checkout: React.FC = () => {
     refApplied.current = true;
     applyReferral(ref);
   }, [searchParams, cart.items.length, applyReferral]);
+
+  // Auto-apply a campaign code from a buy link (?coupon=CODE). Waits for the
+  // linked plan to be in the cart so the code is checked against its price,
+  // and runs once. A referral link wins; the two never stack. A code past its
+  // end date is refused by the backend, and the visitor sees the regular
+  // price with a note rather than an error.
+  useEffect(() => {
+    if (couponApplied.current || !couponParam || searchParams.get('ref')) return;
+    if (!hasItems || (hasValidProduct && !cartIsProduct)) return;
+    couponApplied.current = true;
+    if (cart.coupon?.code === couponParam.trim().toLowerCase()) return;
+    applyCoupon(couponParam).then(applied => setOfferEnded(!applied));
+  }, [couponParam, searchParams, hasItems, hasValidProduct, cartIsProduct, cart.coupon, applyCoupon]);
 
   // Easter egg: Listen for key sequence "geaux" to enable test mode
   const handleKeyPress = useCallback((event: KeyboardEvent) => {
@@ -331,6 +353,21 @@ const Checkout: React.FC = () => {
               </div>
             )}
 
+            {offerEnded && !cart.coupon && (
+              <div
+                style={{
+                  backgroundColor: '#fff8e1',
+                  color: '#6b5100',
+                  padding: '12px 15px',
+                  borderRadius: '4px',
+                  marginBottom: '20px',
+                  border: '1px solid #ffe08a',
+                }}
+              >
+                This offer has ended, so the regular price is shown below.
+              </div>
+            )}
+
             {/* Order Summary */}
             <div
               style={{
@@ -510,7 +547,7 @@ const Checkout: React.FC = () => {
               <div style={{ textAlign: 'center', padding: '20px' }}>
                 <p>Loading...</p>
               </div>
-            ) : isAuthenticated ? (
+            ) : (
               <>
                 <button
                   onClick={handleCheckout}
@@ -543,41 +580,19 @@ const Checkout: React.FC = () => {
                   <i className="fas fa-shield-alt me-1"></i>
                   Secure payment powered by Stripe
                 </p>
+
+                {/* Guest checkout: no account needed up front. Stripe collects the
+                    email, the payment webhook creates the account for it, and the
+                    buyer picks a password on the success page
+                    (services/guestBuyer.js in the backend). */}
+                {!isAuthenticated && (
+                  <p style={{ textAlign: 'center', marginTop: '10px', fontSize: '14px', color: '#555' }}>
+                    No account needed. You&rsquo;ll create your login right after payment.
+                    {' '}Already have an account?{' '}
+                    <Link to={`/login?redirect=${encodeURIComponent(returnUrl)}`}>Log in</Link>
+                  </p>
+                )}
               </>
-            ) : (
-              <div
-                style={{
-                  border: '1px solid #e3f2fd',
-                  borderRadius: '8px',
-                  padding: '25px',
-                  backgroundColor: '#f8f9fa',
-                  textAlign: 'center',
-                }}
-              >
-                <h3 style={{ marginBottom: '10px', fontSize: '18px' }}>
-                  <i className="fas fa-user-circle me-2"></i>
-                  Account Required
-                </h3>
-                <p style={{ color: '#555', marginBottom: '20px' }}>
-                  Please log in or create an account to complete your purchase. Your documents will be saved to your account for easy access.
-                </p>
-                <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-                  <Link
-                    to={`/login?redirect=${encodeURIComponent(returnUrl)}`}
-                    className="btn btn-primary"
-                    style={{ padding: '12px 30px' }}
-                  >
-                    Log In
-                  </Link>
-                  <Link
-                    to={`/register?redirect=${encodeURIComponent(returnUrl)}`}
-                    className="btn btn-outline-primary"
-                    style={{ padding: '12px 30px' }}
-                  >
-                    Create Account
-                  </Link>
-                </div>
-              </div>
             )}
 
             {/* Back Link */}

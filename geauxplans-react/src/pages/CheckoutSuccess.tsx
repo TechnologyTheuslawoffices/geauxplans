@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 interface SessionData {
   productId: string;
@@ -9,6 +10,9 @@ interface SessionData {
   paymentStatus: string;
   customerEmail: string;
   amountTotal: number;
+  /** Nobody was logged in at checkout, so the buyer creates their account here. */
+  guest?: boolean;
+  area?: 'business' | 'estate';
 }
 
 interface UpsellOffer {
@@ -21,6 +25,15 @@ interface UpsellOffer {
 
 const CheckoutSuccess: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { isAuthenticated, login } = useAuth();
+
+  // Guest checkout account creation (backend POST /stripe/claim-account).
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountError, setAccountError] = useState('');
+  const [hasExistingAccount, setHasExistingAccount] = useState(false);
   const [sessionData, setSessionData] = useState<SessionData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -87,6 +100,44 @@ const CheckoutSuccess: React.FC = () => {
       setOfferError(response.error || 'We could not add the Legal Edge Plan.');
     }
     setOfferBusy(false);
+  };
+
+  const accountPath = (area?: string) =>
+    area === 'business' ? '/my-account/business-planning' : '/my-account/estate-planning';
+
+  const createAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAccountError('');
+    if (password.length < 8) {
+      setAccountError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setAccountError('Passwords do not match.');
+      return;
+    }
+    setAccountBusy(true);
+    const response = await api.post<{ email: string; ready: boolean; area: 'business' | 'estate' }>(
+      '/stripe/claim-account',
+      { sessionId, password }
+    );
+    if (!response.success || !response.data) {
+      setAccountBusy(false);
+      if (response.code === 'existing_account') {
+        setHasExistingAccount(true);
+      } else {
+        setAccountError(response.error || 'We couldn’t create your account. Please try again.');
+      }
+      return;
+    }
+    const signedIn = await login({ email: response.data.email, password });
+    setAccountBusy(false);
+    if (signedIn.success) {
+      navigate(accountPath(response.data.area), { replace: true });
+    } else {
+      // The password is set; only the automatic sign-in failed.
+      navigate(`/login?redirect=${encodeURIComponent(accountPath(response.data.area))}`);
+    }
   };
 
   if (isLoading) {
@@ -318,6 +369,81 @@ const CheckoutSuccess: React.FC = () => {
               )}
             </div>
 
+            {/* Guest checkout: the webhook already created this buyer's account and
+                put the purchase in it; here they choose a password and go straight
+                to it (backend services/guestBuyer.js). */}
+            {!isAuthenticated ? (
+              hasExistingAccount ? (
+                <div style={{ backgroundColor: '#eef0ff', borderRadius: '8px', padding: '20px', textAlign: 'left' }}>
+                  <h3 style={{ fontSize: '16px', marginBottom: '8px' }}>You already have a GeauxPlans account</h3>
+                  <p style={{ margin: '0 0 14px', color: '#333', fontSize: '15px' }}>
+                    We added this purchase to the account for {sessionData.customerEmail}. Log in to see it.
+                  </p>
+                  <Link
+                    to={`/login?redirect=${encodeURIComponent(accountPath(sessionData.area))}`}
+                    className="btn btn-primary"
+                    style={{ width: '100%' }}
+                  >
+                    Log In
+                  </Link>
+                </div>
+              ) : (
+                <form
+                  onSubmit={createAccount}
+                  style={{ border: '1px solid #e3e6f5', borderRadius: '8px', padding: '22px', textAlign: 'left' }}
+                >
+                  <h3 style={{ fontSize: '18px', marginBottom: '6px' }}>
+                    <i className="fas fa-user-plus me-2"></i>
+                    Create your account to get started
+                  </h3>
+                  <p style={{ margin: '0 0 16px', color: '#555', fontSize: '14px' }}>
+                    {sessionData.area === 'business'
+                      ? 'Your company is already set up in My Companies. Choose a password to open it.'
+                      : 'Your plan is already set up in your account. Choose a password to open it.'}
+                  </p>
+                  <label style={{ display: 'block', marginBottom: '12px' }}>
+                    <span style={{ display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>Email</span>
+                    <input
+                      type="email"
+                      value={sessionData.customerEmail || ''}
+                      readOnly
+                      className="form-control"
+                      autoComplete="username"
+                    />
+                  </label>
+                  <label style={{ display: 'block', marginBottom: '12px' }}>
+                    <span style={{ display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>Password</span>
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      className="form-control"
+                      autoComplete="new-password"
+                      minLength={8}
+                      required
+                    />
+                  </label>
+                  <label style={{ display: 'block', marginBottom: '16px' }}>
+                    <span style={{ display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '4px' }}>Confirm password</span>
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      className="form-control"
+                      autoComplete="new-password"
+                      required
+                    />
+                  </label>
+                  {accountError && (
+                    <div className="alert alert-danger" role="alert" style={{ fontSize: '14px' }}>{accountError}</div>
+                  )}
+                  <button type="submit" className="btn btn-primary btn-lg" disabled={accountBusy} style={{ width: '100%' }}>
+                    {accountBusy ? 'Setting up your account…' : sessionData.area === 'business' ? 'Create Account & Open My Company' : 'Create Account & Start My Plan'}
+                  </button>
+                </form>
+              )
+            ) : (
+            <>
             {/* Action Buttons */}
             {isSubscription ? (
               <Link
@@ -359,6 +485,8 @@ const CheckoutSuccess: React.FC = () => {
             >
               Or go to My Account
             </Link>
+            </>
+            )}
           </div>
         </div>
       </section>

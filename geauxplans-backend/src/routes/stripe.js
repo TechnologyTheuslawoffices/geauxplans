@@ -7,6 +7,7 @@ const express = require('express');
 const { db } = require('../config/database');
 const { supabase } = require('../config/supabase');
 const { authenticate, optionalAuth } = require('../middleware/auth');
+const { ensureGuestAccount, buyerFromSession, claimGuestAccount, waitForFulfilment } = require('../services/guestBuyer');
 const { keapService } = require('../services/keap');
 const { validateCoupon, recordRedemption } = require('../services/coupons');
 const { validateReferral, recordReferral } = require('../services/referrals');
@@ -443,7 +444,7 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
  * (driven by `metadata.items` JSON array).
  */
 async function handleSuccessfulPayment(session) {
-  const { userId } = session.metadata;
+  let { userId } = session.metadata;
 
   // Second-person add-on: a distinct flow from a product purchase. It upgrades
   // an existing solo submission to its 2-person variant instead of creating a
@@ -525,6 +526,21 @@ async function handleSuccessfulPayment(session) {
   }
 
   if (resolved.length === 0) return;
+
+  // Guest checkout: nobody was logged in, so attach the purchase to the account
+  // for the email entered in Stripe, creating one if needed. The buyer sets its
+  // password on the success page (services/guestBuyer.js). Everything below
+  // keys on userId, so this is what puts the plan or company in that account.
+  if (!userId) {
+    const guest = await ensureGuestAccount(buyerFromSession(session));
+    if (guest.user) {
+      userId = guest.user.id;
+      console.log(`Guest checkout ${session.id} attached to user ${userId} (${guest.created ? 'new account' : 'existing account'})`);
+    } else {
+      // The order is still recorded below; support can attach it by email.
+      console.error(`Guest checkout ${session.id} could not be attached to an account: ${guest.error}`);
+    }
+  }
 
   try {
     const orderNumber = generateOrderNumber();
@@ -882,13 +898,62 @@ router.get('/session/:sessionId', async (req, res) => {
         productName: product?.name || 'Unknown Product',
         formType: session.metadata.formType,
         paymentStatus: session.payment_status,
-        customerEmail: session.customer_email,
+        // Guests type their email into Stripe, so it is on customer_details only.
+        customerEmail: session.customer_details?.email || session.customer_email,
+        // Nobody was logged in at checkout: the success page asks for a password.
+        guest: !session.metadata?.userId,
+        // Where the purchase shows up in My Account, for the post-signup redirect.
+        area: sessionHasBusinessItems(session) ? 'business' : 'estate',
         amountTotal: session.amount_total / 100,
       },
     });
   } catch (error) {
     console.error('Get session error:', error);
     res.status(500).json({ success: false, error: 'Failed to get session details' });
+  }
+});
+
+/** True when a checkout session bought business SKUs (LLC, RA, OA). */
+function sessionHasBusinessItems(session) {
+  try {
+    return JSON.parse(session.metadata?.items || '[]').some(it => it.sku);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * POST /api/stripe/claim-account
+ *
+ * Guest checkout, step two: the success page sets the password on the account
+ * the webhook created for this checkout (see services/guestBuyer.js). Allowed
+ * once per checkout, within a day, and never for an account that existed
+ * before it. The response waits briefly for the webhook so the dashboard the
+ * buyer lands on already shows the purchase.
+ */
+router.post('/claim-account', async (req, res) => {
+  const { sessionId, password } = req.body || {};
+  if (typeof sessionId !== 'string' || !sessionId.startsWith('cs_')) {
+    return res.status(400).json({ success: false, error: 'Missing checkout session' });
+  }
+  if (typeof password !== 'string' || password.length < 8) {
+    return res.status(400).json({ success: false, error: 'Password must be at least 8 characters long' });
+  }
+
+  try {
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    const result = await claimGuestAccount(session, password);
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, code: result.code, error: result.error });
+    }
+    const ready = await waitForFulfilment(result.userId);
+    res.json({
+      success: true,
+      data: { email: result.email, ready, area: sessionHasBusinessItems(session) ? 'business' : 'estate' },
+    });
+  } catch (error) {
+    console.error('Claim account error:', error);
+    res.status(500).json({ success: false, error: 'Could not create your account. Please try again.' });
   }
 });
 
