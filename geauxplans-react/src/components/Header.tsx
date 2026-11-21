@@ -124,6 +124,14 @@ const Header: React.FC = () => {
                         <li><Link to="/register-for-webinar">Free Webinar</Link></li>
                       </ul>
                     </li>
+                    {/* Fill Now Dropdown: the free fill-in tools */}
+                    <li className="menu-item menu-item-has-children">
+                      <Link to="/louisiana-will">Fill Now</Link>
+                      <ul className="sub-menu">
+                        <li><Link to="/louisiana-will">Louisiana Will</Link></li>
+                        <li><Link to="/llc/louisiana">Louisiana LLC</Link></li>
+                      </ul>
+                    </li>
                     </>
                     )}
                   </ul>
@@ -232,6 +240,13 @@ const Header: React.FC = () => {
                   <li><Link to="/category/estate-planning-articles" onClick={closeMobileMenu}>Estate Planning</Link></li>
                   <li><Link to="/category/business-planning-articles" onClick={closeMobileMenu}>Business Planning</Link></li>
                   <li><Link to="/register-for-webinar" onClick={closeMobileMenu}>Free Webinar</Link></li>
+                </ul>
+              </li>
+              <li className="menu-item menu-item-has-children">
+                <Link to="/louisiana-will" onClick={closeMobileMenu}>Fill Now</Link>
+                <ul className="sub-menu">
+                  <li><Link to="/louisiana-will" onClick={closeMobileMenu}>Louisiana Will</Link></li>
+                  <li><Link to="/llc/louisiana" onClick={closeMobileMenu}>Louisiana LLC</Link></li>
                 </ul>
               </li>
               </>
