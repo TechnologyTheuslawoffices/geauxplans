@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
+import React, { useLayoutEffect, useRef } from 'react';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Header from './components/Header';
@@ -20,7 +20,6 @@ import FAQ from './pages/FAQ';
 import LegalEdgePlan from './pages/LegalEdgePlan';
 import EstatePlanning from './pages/EstatePlanning';
 import EstatePlanningPage from './pages/EstatePlanningPage';
-import MinorChildEstatePlan from './pages/MinorChildEstatePlan';
 import PowerOfAttorneyPlan from './pages/PowerOfAttorneyPlan';
 import WillBasedEstatePlan from './pages/WillBasedEstatePlan';
 import TrustBasedEstatePlan from './pages/TrustBasedEstatePlan';
@@ -77,6 +76,33 @@ const NotFound: React.FC = () => (
 // wander off into, so they render their own minimal brand bar instead.
 const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit', '/llc/louisiana', '/louisiana-will'];
 
+const isAccountPath = (path: string) => path === '/my-account' || path.startsWith('/my-account/');
+
+/**
+ * Starts each newly opened page at the top. The window keeps its scroll offset
+ * across client-side navigation, so a link clicked far down one page otherwise
+ * lands partway down (or at the bottom of) the next.
+ *
+ * Left alone: back/forward, which the browser restores; hash targets; and moves
+ * within My Account, whose mobile accordion scrolls to the opened section itself.
+ */
+const ScrollToTop: React.FC = () => {
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  const previousPath = useRef(pathname);
+
+  useLayoutEffect(() => {
+    const from = previousPath.current;
+    previousPath.current = pathname;
+    if (from === pathname || navigationType === 'POP' || hash) return;
+    if (isAccountPath(from) && isAccountPath(pathname)) return;
+    // Explicitly instant: Bootstrap sets `scroll-behavior: smooth` on :root.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pathname, hash, navigationType]);
+
+  return null;
+};
+
 // Layout wrapper that conditionally renders header/footer
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
@@ -84,6 +110,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   return (
     <div className="App">
+      <ScrollToTop />
       {!isDesignMode && <Header />}
       {children}
       {!isDesignMode && <Footer />}
@@ -117,7 +144,8 @@ function App() {
               <Route path="/terms" element={<Terms />} />
               <Route path="/faq" element={<FAQ />} />
               <Route path="/legal-edge-plan" element={<LegalEdgePlan />} />
-              <Route path="/minor-child-centered-estate-plan" element={<MinorChildEstatePlan />} />
+              {/* Retired plan: the will and trust plans both provide for minor children. */}
+              <Route path="/minor-child-centered-estate-plan" element={<Navigate to="/will-based-estate-plan" replace />} />
               <Route path="/power-of-attorney-plan" element={<PowerOfAttorneyPlan />} />
               <Route path="/will-based-estate-plan" element={<WillBasedEstatePlan />} />
               <Route path="/trust-based-estate-plan" element={<TrustBasedEstatePlan />} />

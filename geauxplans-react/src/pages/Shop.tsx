@@ -15,22 +15,6 @@ interface Product {
 
 const products: Product[] = [
   {
-    id: 606,
-    name: 'Minor Child-Centered Estate Plan',
-    price: '$199',
-    priceSolo: 199,
-    priceCouple: 299,
-    description: 'The Minor Child-Centered Estate Plan is well suited for families with young children.',
-    features: [
-      'Last Will and Testament',
-      'Durable Financial Power of Attorney',
-      'Healthcare Power of Attorney',
-      'Living Will / Healthcare Directive',
-      'HIPAA Authorization',
-    ],
-    url: '/minor-child-centered-estate-plan',
-  },
-  {
     id: 614,
     name: 'Power of Attorney Supplement',
     price: '$99',
@@ -50,7 +34,7 @@ const products: Product[] = [
     price: '$199',
     priceSolo: 199,
     priceCouple: 299,
-    description: 'Create a will-based plan to control your legacy.',
+    description: 'Create a will-based plan to control your legacy and provide for your minor children.',
     features: [
       'Last Will and Testament',
       'Durable Financial Power of Attorney',
@@ -66,7 +50,7 @@ const products: Product[] = [
     price: '$399',
     priceSolo: 399,
     priceCouple: 599,
-    description: 'Create a trust-based plan to avoid probate and transfer assets to your loved ones.',
+    description: 'Create a trust-based plan to avoid probate, transfer assets to your loved ones, and provide for your minor children.',
     features: [
       'Revocable Living Trust',
       'Pourover Will',

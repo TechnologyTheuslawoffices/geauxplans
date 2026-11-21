@@ -41,7 +41,7 @@ const WillBasedEstatePlan: React.FC = () => {
               <p className="ep-hero-subtitle"><em>Estate Planning in <strong>Louisiana</strong></em></p>
               <h1><em className="text-blue">Will-Based</em> <strong>Estate Plan</strong></h1>
               <p className="ep-hero-description">
-                <em>Create a will-based plan to control your legacy.</em>
+                <em>Create a will-based plan to control your legacy and appoint a Tutor to act as a surrogate parent for your children if something should ever happen to you.</em>
               </p>
               <div className="ep-hero-buttons pill-group">
                 <button onClick={() => setShowPurchaseModal(true)} className="btn btn-pill-left">Start My Plan</button>
@@ -94,7 +94,7 @@ const WillBasedEstatePlan: React.FC = () => {
               <div className="documents-accordion">
                 <div className={`doc-item ${expandedDoc === 'will' ? 'expanded' : ''}`}>
                   <button onClick={() => toggleDoc('will')}>
-                    <span>Last Will &amp; Testament</span>
+                    <span>Last Will &amp; Testament <em>(with Nomination of Tutors)</em></span>
                     <span className="toggle-icon">{expandedDoc === 'will' ? '−' : '+'}</span>
                   </button>
                   <div className="doc-content">
@@ -151,6 +151,8 @@ const WillBasedEstatePlan: React.FC = () => {
               <h2><strong>Premium </strong><em className="text-blue">benefits</em></h2>
               <p className="benefits-subtitle"><em>Practical, affordable, and complete solutions for you</em></p>
               <ul className="benefits-list">
+                <li><i className="fas fa-check"></i> Nominate Guardians or Tutors for minor children</li>
+                <li><i className="fas fa-check"></i> Establish protective trusts for minor children</li>
                 <li><i className="fas fa-check"></i> Decide who will control your affairs</li>
                 <li><i className="fas fa-check"></i> Leave specific gifts of money, possessions, property, etc.</li>
                 <li><i className="fas fa-check"></i> Decide when and how your assets will be distributed</li>
@@ -160,7 +162,6 @@ const WillBasedEstatePlan: React.FC = () => {
                 <li><i className="fas fa-check"></i> Designate a medical agent to make healthcare decisions for you</li>
                 <li><i className="fas fa-check"></i> Grant someone you trust access to critical medical records</li>
                 <li><i className="fas fa-check"></i> Decide what happens in a medical emergency</li>
-                <li><i className="fas fa-check"></i> Nominate Guardians or Tutors for minor children</li>
                 <li><i className="fas fa-check"></i> Establish protective trusts for beneficiaries</li>
               </ul>
             </div>
@@ -194,6 +195,15 @@ const WillBasedEstatePlan: React.FC = () => {
                     <p><strong><span className="text-blue">Yes</span>, but you need to understand:</strong> You answer the questions and submit responses when complete. Your documents will be prepared and delivered to you within three (3) business days. Your responses will not be reviewed by anyone.</p>
                   </div>
                 </div>
+                <div className={`faq-item ${expandedFaq === 'minor-children' ? 'expanded' : ''}`}>
+                  <button onClick={() => toggleFaq('minor-children')}>
+                    <span>Does this plan provide for my minor children?</span>
+                    <span className="toggle-icon">{expandedFaq === 'minor-children' ? '−' : '+'}</span>
+                  </button>
+                  <div className="faq-answer">
+                    <p><strong><span className="text-blue">Yes.</span></strong> You can appoint a Tutor (a/k/a guardian) to act as a surrogate parent for your children if something should ever happen to you, along with an Under-Tutor. You can also establish protective trusts that hold a child&rsquo;s inheritance until the ages you choose.</p>
+                  </div>
+                </div>
                 <div className={`faq-item ${expandedFaq === 'legal-edge' ? 'expanded' : ''}`}>
                   <button onClick={() => toggleFaq('legal-edge')}>
                     <span>What's included in the <em>Legal Edge plan for $9.99/month</em>?</span>
@@ -221,7 +231,7 @@ const WillBasedEstatePlan: React.FC = () => {
             <div className="text-center mb-4">
               <h2 style={{ color: '#1a1acc' }}>Will-Based Estate Plan</h2>
               <p className="text-muted fst-italic">
-                The Will-Based Estate Plan includes a Last Will and Testament, Financial Power of Attorney, Medical Power of Attorney, as well as an Advanced Healthcare Directive (a/k/a "Living Will").
+                The Will-Based Estate Plan includes a Last Will and Testament with nomination of Tutors, Financial Power of Attorney, Medical Power of Attorney, as well as an Advanced Healthcare Directive (a/k/a "Living Will").
               </p>
               <p className="mb-4">Average time to build a plan: <strong style={{ color: '#1a1acc' }}>15 minutes</strong></p>
             </div>

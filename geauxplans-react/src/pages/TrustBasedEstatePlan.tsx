@@ -41,7 +41,7 @@ const TrustBasedEstatePlan: React.FC = () => {
               <p className="ep-hero-subtitle"><em>Estate Planning in <strong>Louisiana</strong></em></p>
               <h1><em className="text-blue">Trust-Based</em> <strong>Estate Plan</strong></h1>
               <p className="ep-hero-description">
-                <em>Create a trust-based plan to avoid probate and transfer assets to your loved ones.</em>
+                <em>Create a trust-based plan to avoid probate, transfer assets to your loved ones, and appoint a Tutor to act as a surrogate parent for your children if something should ever happen to you.</em>
               </p>
               <div className="ep-hero-buttons pill-group">
                 <button onClick={() => setShowPurchaseModal(true)} className="btn btn-pill-left">Start My Plan</button>
@@ -107,7 +107,7 @@ const TrustBasedEstatePlan: React.FC = () => {
                     <span className="toggle-icon">{expandedDoc === 'pourover' ? '−' : '+'}</span>
                   </button>
                   <div className="doc-content">
-                    <p>A Pourover Last Will and Testament is an ancillary document that should be included with any trust-based plan. The purpose of a Pourover Will is to convey assets to trust that were not held by the trust upon the death of a Settlor. Like a decanter, whatever assets remain outside of trust "pourover" into the trust by way of the Pourover Will. A properly funded trust will not need to utilize the Pourover Will, so the inclusion of this document is to ensure the trust remains the centerpiece of a trust-based estate plan.</p>
+                    <p>A Pourover Last Will and Testament is an ancillary document that should be included with any trust-based plan. The purpose of a Pourover Will is to convey assets to trust that were not held by the trust upon the death of a Settlor. Like a decanter, whatever assets remain outside of trust "pourover" into the trust by way of the Pourover Will. A properly funded trust will not need to utilize the Pourover Will, so the inclusion of this document is to ensure the trust remains the centerpiece of a trust-based estate plan. It may also appoint tutors (a/k/a guardian) of minor children.</p>
                   </div>
                 </div>
                 <div className={`doc-item ${expandedDoc === 'financial-poa' ? 'expanded' : ''}`}>
@@ -197,6 +197,8 @@ const TrustBasedEstatePlan: React.FC = () => {
               <p className="benefits-subtitle"><em>Practical, affordable, and complete solutions for you</em></p>
               <ul className="benefits-list">
                 <li><i className="fas fa-check"></i> Establish a Revocable Trust to avoid probate (a/k/a succession)</li>
+                <li><i className="fas fa-check"></i> Nominate Guardians or Tutors for minor children</li>
+                <li><i className="fas fa-check"></i> Establish protective trusts for minor children</li>
                 <li><i className="fas fa-check"></i> Establish protective trusts for beneficiaries</li>
                 <li><i className="fas fa-check"></i> Decide who will control your affairs</li>
                 <li><i className="fas fa-check"></i> Leave specific gifts of money, possessions, property, etc.</li>
@@ -207,7 +209,6 @@ const TrustBasedEstatePlan: React.FC = () => {
                 <li><i className="fas fa-check"></i> Designate a medical agent to make healthcare decisions for you</li>
                 <li><i className="fas fa-check"></i> Grant someone you trust access to critical medical records</li>
                 <li><i className="fas fa-check"></i> Decide what happens in a medical emergency</li>
-                <li><i className="fas fa-check"></i> Nominate Guardians or Tutors for minor children</li>
               </ul>
             </div>
             <div className="benefits-images">
@@ -251,6 +252,15 @@ const TrustBasedEstatePlan: React.FC = () => {
                     <p><strong>Control:</strong> You can specify exactly how and when your assets are distributed to your beneficiaries.</p>
                   </div>
                 </div>
+                <div className={`faq-item ${expandedFaq === 'minor-children' ? 'expanded' : ''}`}>
+                  <button onClick={() => toggleFaq('minor-children')}>
+                    <span>Does this plan provide for my minor children?</span>
+                    <span className="toggle-icon">{expandedFaq === 'minor-children' ? '−' : '+'}</span>
+                  </button>
+                  <div className="faq-answer">
+                    <p><strong><span className="text-blue">Yes.</span></strong> You can appoint a Tutor (a/k/a guardian) to act as a surrogate parent for your children if something should ever happen to you, along with an Under-Tutor. You can also establish protective trusts that hold a child&rsquo;s inheritance until the ages you choose.</p>
+                  </div>
+                </div>
                 <div className={`faq-item ${expandedFaq === 'legal-edge' ? 'expanded' : ''}`}>
                   <button onClick={() => toggleFaq('legal-edge')}>
                     <span>What's included in the <em>Legal Edge plan for $9.99/month</em>?</span>
@@ -278,7 +288,7 @@ const TrustBasedEstatePlan: React.FC = () => {
             <div className="text-center mb-4">
               <h2 style={{ color: '#1a1acc' }}>Trust-Based Estate Plan</h2>
               <p className="text-muted fst-italic">
-                The Trust-Based Estate Plan includes a Revocable Living Trust, a Pourover Last Will and Testament, Financial Power of Attorney, Medical Power of Attorney, as well as an Advanced Healthcare Directive (a/k/a "Living Will") for you (and your spouse if married).
+                The Trust-Based Estate Plan includes a Revocable Living Trust, a Pourover Last Will and Testament, Financial Power of Attorney, Medical Power of Attorney, as well as an Advanced Healthcare Directive (a/k/a "Living Will") for you (and your spouse if married), with nomination of Tutors for minor children.
               </p>
               <p className="mb-4">Average time to build a plan: <strong style={{ color: '#1a1acc' }}>20 minutes</strong></p>
             </div>

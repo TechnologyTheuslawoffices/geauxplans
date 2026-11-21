@@ -570,7 +570,6 @@ export const articles: Article[] = [
       <p>GeauxPlans offers estate planning at a fraction of attorney fees:</p>
       <ul>
         <li>Power of Attorney Plan: Starting at $99</li>
-        <li>Minor Child-Centered Plan: Starting at $199</li>
         <li>Will-Based Estate Plan: Starting at $199</li>
         <li>Trust-Based Estate Plan: Starting at $399</li>
       </ul>

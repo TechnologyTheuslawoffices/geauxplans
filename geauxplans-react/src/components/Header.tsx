@@ -77,11 +77,6 @@ const Header: React.FC = () => {
                         <li className="mega-col mega-col-right">
                           <ul className="plans-list">
                             <li>
-                              <span className="plan-price">From $199</span>
-                              <Link to="/minor-child-centered-estate-plan" className="plan-name">Minor Child-Centered Estate Plan</Link>
-                              <p className="plan-desc">For families with young children</p>
-                            </li>
-                            <li>
                               <span className="plan-price">From $99</span>
                               <Link to="/power-of-attorney-plan" className="plan-name">Power of Attorney Plan</Link>
                               <p className="plan-desc">For your college student or aging parent</p>
@@ -89,12 +84,12 @@ const Header: React.FC = () => {
                             <li>
                               <span className="plan-price">From $199</span>
                               <Link to="/will-based-estate-plan" className="plan-name">Will-Based Estate Plan</Link>
-                              <p className="plan-desc">To control your legacy</p>
+                              <p className="plan-desc">To control your legacy and provide for minor children</p>
                             </li>
                             <li>
                               <span className="plan-price">From $399</span>
                               <Link to="/trust-based-estate-plan" className="plan-name">Trust-Based Estate Plan</Link>
-                              <p className="plan-desc">To avoid probate and transfer assets</p>
+                              <p className="plan-desc">To avoid probate and provide for minor children</p>
                             </li>
                             <li>
                               <span className="plan-price">$9.99/month</span>
@@ -218,7 +213,6 @@ const Header: React.FC = () => {
               <li className="menu-item menu-item-has-children">
                 <Link to="/estate-planning" onClick={closeMobileMenu}>Estate Planning</Link>
                 <ul className="sub-menu">
-                  <li><Link to="/minor-child-centered-estate-plan" onClick={closeMobileMenu}>Minor Child-Centered Estate Plan</Link></li>
                   <li><Link to="/power-of-attorney-plan" onClick={closeMobileMenu}>Power of Attorney Plan</Link></li>
                   <li><Link to="/will-based-estate-plan" onClick={closeMobileMenu}>Will-Based Estate Plan</Link></li>
                   <li><Link to="/trust-based-estate-plan" onClick={closeMobileMenu}>Trust-Based Estate Plan</Link></li>

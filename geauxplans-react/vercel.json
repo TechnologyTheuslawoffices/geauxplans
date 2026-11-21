@@ -38,7 +38,8 @@
     { "source": "/terms-of-use", "destination": "/terms", "permanent": true },
     { "source": "/home-page", "destination": "/", "permanent": true },
 
-    { "source": "/product/minor-child-centered-estate-plan", "destination": "/minor-child-centered-estate-plan", "permanent": true },
+    { "source": "/minor-child-centered-estate-plan", "destination": "/will-based-estate-plan", "permanent": true },
+    { "source": "/product/minor-child-centered-estate-plan", "destination": "/will-based-estate-plan", "permanent": true },
     { "source": "/product/power-of-attorney-plan", "destination": "/power-of-attorney-plan", "permanent": true },
     { "source": "/product/will-based-estate-plan", "destination": "/will-based-estate-plan", "permanent": true },
     { "source": "/product/trust-based-estate-plan", "destination": "/trust-based-estate-plan", "permanent": true },

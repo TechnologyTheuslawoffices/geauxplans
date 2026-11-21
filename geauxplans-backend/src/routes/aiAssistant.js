@@ -66,13 +66,14 @@ receive attorney-drafted Louisiana documents — no office visit required.
   or an aging parent. Page: /power-of-attorney-plan
 - **Will-Based Estate Plan** — from **$199**. A Louisiana last will and testament
   plus powers of attorney and healthcare directives. To control your legacy and
-  name guardians/executors. Page: /will-based-estate-plan
-- **Minor Child-Centered Estate Plan** — from **$199**. Built for families with
-  young children: guardianship, a children's trust, and the core documents.
-  Page: /minor-child-centered-estate-plan
+  name executors. Provides for minor children: nominate a Tutor (guardian) and
+  Under-Tutor, and hold a child's inheritance in trust until the ages you choose.
+  Page: /will-based-estate-plan
 - **Trust-Based Estate Plan** — from **$399**. A revocable living trust to avoid
   probate and transfer assets smoothly, with a pour-over will and the full
-  document set. Page: /trust-based-estate-plan
+  document set. Also provides for minor children: nominate a Tutor (guardian) and
+  Under-Tutor, and hold a child's inheritance in trust until the ages you choose.
+  Page: /trust-based-estate-plan
 - **Legal Edge Plan** — **$9.99/month**. A premium membership that adds benefits
   and ongoing access/updates. Page: /legal-edge-plan
 

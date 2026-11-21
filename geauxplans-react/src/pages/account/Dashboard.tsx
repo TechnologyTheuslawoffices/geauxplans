@@ -32,20 +32,10 @@ const PLANS: PlanCard[] = [
     priceCouple: 149,
   },
   {
-    title: 'Minor Child-Centered',
-    subtitle: 'Will-Based Plan',
-    description:
-      'Create a Will-Based estate plan to appoint a Tutor to act as a surrogate parent for your children if something should ever happen to you. Specify your final wishes for possessions and arrangements, as well as decide who will control your affairs if you become incapacitated.',
-    icon: 'fas fa-child',
-    productId: 606,
-    priceSolo: 199,
-    priceCouple: 299,
-  },
-  {
     title: 'Will-Based Estate Plan',
     subtitle: 'Comprehensive Will',
     description:
-      'Control your legacy with a comprehensive will-based estate plan that directs how your assets are distributed and who manages your affairs.',
+      'Control your legacy with a comprehensive will-based estate plan that directs how your assets are distributed, who manages your affairs, and who will care for your minor children.',
     icon: 'fas fa-scroll',
     productId: 673,
     priceSolo: 199,
@@ -55,7 +45,7 @@ const PLANS: PlanCard[] = [
     title: 'Trust-Based Estate Plan',
     subtitle: 'Avoid Probate',
     description:
-      'Avoid probate and transfer assets smoothly with a trust-based estate plan that keeps your affairs private and organized.',
+      'Avoid probate and transfer assets smoothly with a trust-based estate plan that keeps your affairs private and organized and names who will care for your minor children.',
     icon: 'fas fa-landmark',
     productId: 676,
     priceSolo: 399,

@@ -92,22 +92,6 @@ const ThankYouResources: React.FC = () => {
           <div className="plans-grid">
             <div className="plan-card">
               <img
-                src="/wp-content/uploads/2022/01/Minor-Child-Centered-Estate-Plan-icon.png"
-                alt="Minor Child Plan"
-              />
-              <h5><strong>Minor Child-Centered Estate Plan</strong></h5>
-              <p>
-                Create a will-based plan to appoint a Tutor for a minor child to act as a
-                surrogate parent for you if something should ever happen to you.
-              </p>
-              <Link to="/minor-child-centered-estate-plan" className="btn btn-primary btn-sm">
-                Start My Minor Child Plan
-              </Link>
-              <Link to="/minor-child-centered-estate-plan" className="learn-more">Learn More &rarr;</Link>
-            </div>
-
-            <div className="plan-card">
-              <img
                 src="/wp-content/uploads/2022/01/Power-of-Attorney-Plan-icon.png"
                 alt="Power of Attorney Plan"
               />
@@ -131,6 +115,7 @@ const ThankYouResources: React.FC = () => {
               <p>
                 The Will-Based Estate Plan includes a Last Will and Testament, Financial Power
                 of Attorney, Medical Power of Attorney, as well as an Advance Healthcare Directive.
+                You can also appoint a Tutor for your minor children.
               </p>
               <Link to="/will-based-estate-plan" className="btn btn-primary btn-sm">
                 Start My Will
@@ -147,6 +132,7 @@ const ThankYouResources: React.FC = () => {
               <p>
                 The Trust-Based Estate Plan includes a Revocable Living Trust, Pourover Will,
                 Financial Power of Attorney, Medical Power of Attorney, and Healthcare Directive.
+                You can also appoint a Tutor for your minor children.
               </p>
               <Link to="/trust-based-estate-plan" className="btn btn-primary btn-sm">
                 Start My Trust

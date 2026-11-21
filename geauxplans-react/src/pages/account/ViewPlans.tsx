@@ -733,8 +733,10 @@ const ViewPlans: React.FC = () => {
     return { submission: s, product };
   }).filter(p => p.product);
 
-  // Show all available products (users can purchase multiple times)
-  const availableProducts = allProducts;
+  // Show all available products (users can purchase multiple times). The Minor
+  // Child-Centered plan is retired: it stays in allProducts so existing owners
+  // still see their plan above, but it is no longer offered.
+  const availableProducts = allProducts.filter(p => p.id !== 606);
 
   if (loading) {
     return (

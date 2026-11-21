@@ -239,7 +239,7 @@ export interface PlanBuilderData {
   married: boolean;
   hasMinorChildren: boolean;
   ownsRealEstate: boolean;
-  probateAssetsOver125k: boolean;
+  probateAssetsOver200k: boolean;
   wantsTrust: boolean;
   // Additional fields based on plan type
   [key: string]: any;
