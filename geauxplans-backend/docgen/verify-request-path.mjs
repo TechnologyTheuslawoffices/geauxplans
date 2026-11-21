@@ -314,6 +314,27 @@ if (will) {
   assert(!t.includes('***-**-'), 'no doc-tools-style masked SSN leaked into the document');
 }
 
+// The form's party ids are `party_<n>`, not hex. A tutor selection that fails to
+// resolve still renders the article, with a blank line where the name belongs,
+// so this checks the naming clause itself rather than the name anywhere.
+console.log('\n--- tutor is named ---');
+const MINOR_CHILD = {
+  first_name: 'Lily', middle_name: 'Anne', surname: 'Smith', suffix: '',
+  date_of_birth: '2015-04-12', gender: 'Female', parentage: 'Client',
+  same_address_as_parent: true, deceased: false, disinherit: false,
+};
+for (const [formType, opts, docName] of [
+  ['willBasedEstatePlan', {}, /^Will for/],
+  ['trustBasedEstatePlanSolo', { trust: true }, /Pourover Will/],
+]) {
+  const data = { ...formData(opts), children_as_agents: true, children: [MINOR_CHILD] };
+  if (opts.trust) Object.assign(data.trust_info, { appoint_tutor: true, tutor: EMILY, under_tutor: ROBERT });
+  const r = await localDocgen.processSubmission({ id: `verify-tutor-${formType}`, form_type: formType, form_data: data });
+  const doc = r.documents?.find((d) => docName.test(d.name));
+  const text = doc ? await docText(doc.base64) : '';
+  assert(/Emily\s+Rose\s+Johnson\s+as\s+Tut/.test(text), `${formType}: the Tutor is named in the tutorship article`);
+}
+
 // ---------------------------------------------------------------------------
 // 4. getDocuments refuses rather than stalling
 // ---------------------------------------------------------------------------

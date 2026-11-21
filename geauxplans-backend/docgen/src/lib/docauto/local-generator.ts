@@ -842,7 +842,7 @@ function resolveModelProperties(
         });
         continue;
       }
-      // userData SINGLE selection at the CATALOG level holding a 24-char hex id
+      // userData SINGLE selection at the CATALOG level holding a party/record id
       // (e.g. PreparingAttorney → an attorneysandstaff entry nested inside the
       // firmInfo global's AttorneysAndStaff list). PreparingAttorney is a
       // `type:"selection"` property (not `object`), so it never enters
@@ -852,18 +852,20 @@ function resolveModelProperties(
       // pool, e.g. AttorneyList) and compute that object's model formulas AND
       // templates (FullName, TrueAddress, Street, CityStateZip, Phone, Fax) so
       // the "Document prepared by:" block renders the attorney details.
-      if (
-        prop.typeOfVariable === 'userData' &&
-        typeof val === 'string' &&
-        /^[a-f0-9]{24}$/i.test(val)
-      ) {
+      //
+      // Ids are not always 24-char hex: the intake form issues `party_<n>`, which
+      // is what ClientWillTutor/TrustTutor hold. Matching on the hex shape alone
+      // left those unresolved and printed the Tutor as a blank line. A string
+      // that matches no record falls through to the table lookups below.
+      if (prop.typeOfVariable === 'userData' && typeof val === 'string' && val) {
         const resolved = resolveIdReference(val, data, allTables);
         if (resolved) {
           const childModel = modelForUserDataSource(prop.options);
           if (childModel) resolveObject(resolved, childModel, MAX_RESOLUTION_PASSES - 1);
           data[prop.name] = resolved;
+          continue;
         }
-        continue;
+        if (/^[a-f0-9]{24}$/i.test(val)) continue;
       }
       // Inline JSON-array options (anOptionListedBelow), e.g. StateLawSelect:
       // backfill full property set (PerStirpes, Land, etc.) from the option def.
