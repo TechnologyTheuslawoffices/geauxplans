@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useDrop, dropDiscount, DropBanner, DROP_PRODUCT_IDS } from '../components/DropOffer';
 
 // Product configuration - must match backend
 const PRODUCTS: Record<string, { name: string; price: number; price2person: number; description: string; type?: string }> = {
@@ -39,6 +40,7 @@ const Checkout: React.FC = () => {
   const addAttempted = useRef(false);
   const refApplied = useRef(false);
   const couponApplied = useRef(false);
+  const drop = useDrop();
 
   const returnUrl = '/checkout';
   const hasItems = cart.items.length > 0;
@@ -382,6 +384,19 @@ const Checkout: React.FC = () => {
             >
               <h2 style={{ marginBottom: '20px', fontSize: '20px' }}>Order Summary</h2>
 
+              {(() => {
+                const eligible = cart.items.some(i => DROP_PRODUCT_IDS.has(Number(i.productId)));
+                const codeSaving = cart.discount && (cart.coupon || cart.referral) ? cart.discount : 0;
+                const dropSaving = dropDiscount(drop, cart.items);
+                return (
+                  <DropBanner
+                    drop={drop}
+                    eligible={eligible}
+                    outdone={codeSaving > 0 && codeSaving >= dropSaving}
+                  />
+                );
+              })()}
+
               {cart.items.map((item) => {
                 const productMeta = PRODUCTS[String(item.productId)];
                 const isSub = item.type === 'subscription' || productMeta?.type === 'subscription';
@@ -430,37 +445,54 @@ const Checkout: React.FC = () => {
               })}
 
               {/* Shown so the total does not silently differ from the sum of
-                  the lines above it. */}
-              {cart.discount && (cart.coupon || cart.referral) ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: '15px',
-                    color: '#1f7a3f',
-                    marginBottom: '12px',
-                  }}
-                >
-                  <span>
-                    {cart.referral
-                      ? `Referral (${cart.referral.code.toUpperCase()})`
-                      : `Discount (${cart.coupon!.code.toUpperCase()})`}
-                  </span>
-                  <span>&minus;${cart.discount.toFixed(2)}</span>
-                </div>
-              ) : null}
+                  the lines above it. A live drop and a typed code never stack:
+                  whichever saves more is shown, matching what the backend
+                  charges. */}
+              {(() => {
+                const subtotal = cart.items.reduce((sum, i) => sum + i.price, 0);
+                const codeSaving = cart.discount && (cart.coupon || cart.referral) ? cart.discount : 0;
+                const dropSaving = dropDiscount(drop, cart.items);
+                const useDropSaving = dropSaving > codeSaving;
+                const saving = useDropSaving ? dropSaving : codeSaving;
+                const label = useDropSaving
+                  ? `Time-Limited Offer (${drop.status!.percentOff}%)`
+                  : cart.referral
+                    ? `Referral (${cart.referral.code.toUpperCase()})`
+                    : cart.coupon
+                      ? `Discount (${cart.coupon.code.toUpperCase()})`
+                      : '';
+                const total = useDropSaving ? Math.max(0, subtotal - dropSaving) : cart.total;
+                return (
+                  <>
+                    {saving > 0 && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '15px',
+                          color: '#1f7a3f',
+                          marginBottom: '12px',
+                        }}
+                      >
+                        <span>{label}</span>
+                        <span>&minus;${saving.toFixed(2)}</span>
+                      </div>
+                    )}
 
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: '18px',
-                  fontWeight: 'bold',
-                }}
-              >
-                <span>Total</span>
-                <span style={{ color: '#004d71' }}>${cart.total.toFixed(2)}</span>
-              </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '18px',
+                        fontWeight: 'bold',
+                      }}
+                    >
+                      <span>Total</span>
+                      <span style={{ color: '#004d71' }}>${total.toFixed(2)}</span>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             {/* Referral code — a GeauxCounsel member's code gives the client a

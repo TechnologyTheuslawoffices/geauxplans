@@ -11,6 +11,7 @@ const { ensureGuestAccount, buyerFromSession, claimGuestAccount, waitForFulfilme
 const { keapService } = require('../services/keap');
 const { validateCoupon, recordRedemption } = require('../services/coupons');
 const { validateReferral, recordReferral } = require('../services/referrals');
+const { getDropStatus, dropDiscountCents } = require('../services/drops');
 const { SECOND_PERSON_UPGRADE } = require('../config/constants');
 const upsell = require('../services/upsell');
 
@@ -236,6 +237,21 @@ router.post('/create-checkout-session', optionalBuyer, async (req, res) => {
       }
     }
 
+    // A live discount drop competes with any typed code and the bigger saving
+    // wins; they never stack. The drop is checked here, at pricing time, so one
+    // that closed while the visitor sat on the page is not granted.
+    //
+    // When the drop beats a referral, the referral still attributes the sale to
+    // the member (their commission is computed from the amount actually paid);
+    // only its discount gives way.
+    const dropStatus = getDropStatus();
+    const dropCents = dropDiscountCents(resolved);
+    const codeCents = appliedCoupon?.discountCents || appliedReferral?.refereeDiscountCents || 0;
+    const applyDrop = dropCents > 0 && dropCents > codeCents;
+    if (applyDrop) {
+      appliedCoupon = null;
+    }
+
     const sessionParams = {
       payment_method_types: ['card'],
       line_items: lineItems,
@@ -259,7 +275,9 @@ router.post('/create-checkout-session', optionalBuyer, async (req, res) => {
         // amount actually paid.
         referralCode: appliedReferral?.code || '',
         referralCommissionPercent: appliedReferral ? String(appliedReferral.commissionPercent) : '',
-        referralDiscountCents: appliedReferral ? String(appliedReferral.refereeDiscountCents) : '',
+        referralDiscountCents: appliedReferral && !applyDrop ? String(appliedReferral.refereeDiscountCents) : '',
+        dropDiscountCents: applyDrop ? String(dropCents) : '',
+        dropEndsAt: applyDrop ? dropStatus.endsAt : '',
         // The company a business cart is for, so the webhook can title the
         // business set it creates. Kept out of `items` because Stripe caps each
         // metadata value at 500 characters and every business line repeats it.
@@ -280,7 +298,25 @@ router.post('/create-checkout-session', optionalBuyer, async (req, res) => {
       sessionParams.payment_intent_data = { setup_future_usage: 'off_session' };
     }
 
-    if (appliedCoupon) {
+    if (applyDrop) {
+      // Same one-shot coupon pattern as a typed code. amount_off rather than
+      // percent_off because the drop covers estate plans only, and a percentage
+      // coupon would also come off a Legal Edge Plan or LLC line in the cart.
+      const stripeCoupon = await stripe.coupons.create({
+        amount_off: dropCents,
+        currency: 'usd',
+        duration: 'once',
+        name: `${dropStatus.percentOff}% Time-Limited Offer`,
+      });
+      sessionParams.discounts = [{ coupon: stripeCoupon.id }];
+
+      // Keep the discounted payment page from outliving the drop. Stripe allows
+      // 30 minutes to 24 hours, so a session started in the drop's final half
+      // hour stays payable for 30 minutes past the end and no longer.
+      const nowSec = Math.floor(Date.now() / 1000);
+      const endsSec = Math.floor(new Date(dropStatus.endsAt).getTime() / 1000);
+      sessionParams.expires_at = Math.min(Math.max(endsSec, nowSec + 31 * 60), nowSec + 23 * 60 * 60);
+    } else if (appliedCoupon) {
       // A one-shot Stripe coupon per session. Stripe needs its own coupon
       // object to show the discount on the payment page and the receipt;
       // `duration: 'once'` keeps it from recurring on the Legal Edge Plan

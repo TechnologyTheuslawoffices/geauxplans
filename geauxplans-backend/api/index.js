@@ -109,6 +109,11 @@ const couponRoutes = require('../src/routes/coupons');
 app.use('/api/coupons', couponRoutes);
 console.log('Loaded coupon routes');
 
+// Discount drop countdown. No database dependency, so it loads in both entry points.
+const dropRoutes = require('../src/routes/drops');
+app.use('/api/drops', dropRoutes);
+console.log('Loaded drop routes');
+
 // Referral codes (GeauxCounsel member referrals). Supabase-only.
 const referralRoutes = require('../src/routes/referrals');
 app.use('/api/referrals', referralRoutes);
