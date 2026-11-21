@@ -1,40 +1,146 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PurchaseModal from '../components/PurchaseModal';
+import PlanFinder, { FinderQuestion } from '../components/PlanFinder';
+import { Chevron, Illustration, IllustrationName } from '../components/Illustrations';
+import { useScrollReveal } from '../utils/useScrollReveal';
+import { scrollToSection } from '../utils/scrollToSection';
 import '../styles/estate-planning-page.css';
 
-const PRODUCTS = {
-  MINOR_CHILD: { id: 606, name: 'Minor Child-Centered Estate Plan', price: 199, slug: '/minor-child-centered-estate-plan' },
-  POA_SUPPLEMENT: { id: 614, name: 'Power of Attorney Supplement', price: 99, slug: '/power-of-attorney-plan' },
-  WILL_BASED: { id: 673, name: 'Will-Based Estate Plan', price: 199, slug: '/will-based-estate-plan' },
-  TRUST_BASED: { id: 676, name: 'Trust-Based Estate Plan', price: 399, slug: '/trust-based-estate-plan' },
+interface Product {
+  id: number;
+  name: string;
+  price: number;
+  slug: string;
+  illustration: IllustrationName;
+}
+
+const PRODUCTS: Record<'POA_SUPPLEMENT' | 'WILL_BASED' | 'TRUST_BASED', Product> = {
+  POA_SUPPLEMENT: { id: 614, name: 'Power of Attorney Supplement', price: 99, slug: '/power-of-attorney-plan', illustration: 'heart' },
+  WILL_BASED: { id: 673, name: 'Will-Based Estate Plan', price: 199, slug: '/will-based-estate-plan', illustration: 'will' },
+  TRUST_BASED: { id: 676, name: 'Trust-Based Estate Plan', price: 399, slug: '/trust-based-estate-plan', illustration: 'shield' },
 };
 
-// GeauxPlans only serves Louisiana, so the quiz no longer asks for a state.
-// Step numbers below stay as they were (the branch jumps target them), and the
-// quiz simply opens on step 2; the visible "#N" labels are one lower to match.
-const QUIZ_FIRST_STEP = 2;
+// 'advice' = the answers don't fit a packaged plan; point them to the firm.
+type Outcome = Product | 'advice';
+
+// GeauxPlans only serves Louisiana, so the quiz does not ask for a state.
+const QUESTIONS: Record<string, FinderQuestion<Outcome>> = {
+  married: {
+    title: 'Are you married?',
+    why: 'Married couples can plan together. Your answer decides whether we price a plan for one person or for a couple.',
+    illustration: 'rings',
+    yes: { to: 'planForDeath' },
+    no: { to: 'planForDeath' },
+  },
+  planForDeath: {
+    title: 'Do you want to plan for what happens when you die?',
+    why: 'You get to decide who’s in control after you die, who gets your assets and when, and who cares for your children.',
+    illustration: 'will',
+    yes: { to: 'realEstate' },
+    no: { to: 'incapacity' },
+  },
+  realEstate: {
+    title: 'Do you own any real estate in Louisiana?',
+    why: 'Louisiana real estate generally has to pass through probate, which affects how your estate should be structured.',
+    illustration: 'house',
+    yes: { to: 'avoidProbate' },
+    no: { to: 'assets' },
+  },
+  avoidProbate: {
+    title: 'Do you want to avoid probate with a Living Trust?',
+    detail: <p>Probate will be required in Louisiana. Transferring your assets to a Living Trust is a bit more work, and GeauxPlans can walk you through it step by step.</p>,
+    why: 'A Living Trust lets your property pass to your family without the time, cost, and public record of probate court.',
+    illustration: 'shield',
+    yes: { result: PRODUCTS.TRUST_BASED },
+    no: { result: PRODUCTS.WILL_BASED },
+  },
+  assets: {
+    title: 'Do you own probate assets worth more than $200,000?',
+    why: 'Probate assets don’t include life insurance or annuity proceeds (unless your estate is the beneficiary), retirement assets, usufruct or life estate property, or other assets with named beneficiaries such as pay-on-death accounts.',
+    illustration: 'coins',
+    yes: { result: PRODUCTS.TRUST_BASED },
+    no: { result: PRODUCTS.WILL_BASED },
+  },
+  incapacity: {
+    title: 'If you lose capacity, do you want someone you trust to make decisions for you?',
+    detail: <p>Accidents, injuries, medical conditions, or degenerative diseases can keep you from acting on your own behalf, whether temporarily or permanently.</p>,
+    why: 'Someone should be able to pay your bills, consent to medical procedures, make care arrangements, and access your health information if you can’t.',
+    illustration: 'heart',
+    yes: { result: PRODUCTS.POA_SUPPLEMENT },
+    no: { to: 'authorityForOther' },
+  },
+  authorityForOther: {
+    title: 'Do you need authority to make decisions for another person?',
+    why: 'A college student who is no longer a minor, or an aging parent, may need help with financial or medical decisions, and you need legal authority to give it.',
+    illustration: 'people',
+    yes: { result: PRODUCTS.POA_SUPPLEMENT },
+    no: { to: 'privacy' },
+  },
+  privacy: {
+    title: 'Do you want privacy or more control over your assets during life?',
+    detail: (
+      <ul>
+        <li>Minimize public records about your personal assets</li>
+        <li>Shield information from creditors or predators</li>
+        <li>Keep assets separate in the event of a second marriage</li>
+      </ul>
+    ),
+    why: 'A trust keeps your assets out of public court records and gives you more control over how they are held and passed on.',
+    illustration: 'lock',
+    yes: { result: PRODUCTS.TRUST_BASED },
+    no: { result: 'advice' },
+  },
+};
+
+const PLANS: {
+  id: string;
+  productId: number;
+  priceSolo: number;
+  priceCouple: number;
+  price: string;
+  name: string;
+  description: string;
+  link: string;
+  illustration: IllustrationName;
+}[] = [
+  {
+    id: 'poa',
+    productId: 614,
+    priceSolo: 99,
+    priceCouple: 149,
+    price: 'From $99',
+    name: 'Power of Attorney Plan',
+    description: 'The Power of Attorney Supplement to your estate plan is well suited for families with a young adult child or student, or with an aging parent or family member so you can help them.',
+    link: '/power-of-attorney-plan',
+    illustration: 'heart',
+  },
+  {
+    id: 'trust',
+    productId: 676,
+    priceSolo: 399,
+    priceCouple: 599,
+    price: 'From $399',
+    name: 'Trust-Based Estate Plan',
+    description: 'The Trust-Based Estate Plan includes a Revocable Living Trust, Pourover Will, Financial Power of Attorney, Medical Power of Attorney, as well as an Advance Healthcare Directive (a/k/a "Living Will"). You can also appoint a Tutor for your minor children.',
+    link: '/trust-based-estate-plan',
+    illustration: 'shield',
+  },
+  {
+    id: 'will',
+    productId: 673,
+    priceSolo: 199,
+    priceCouple: 299,
+    price: 'From $199',
+    name: 'Will-Based Estate Plan',
+    description: 'The Will-Based Estate Plan includes a Last Will and Testament, Financial Power of Attorney, Medical Power of Attorney, as well as an Advance Healthcare Directive (a/k/a "Living Will"). You can also appoint a Tutor for your minor children.',
+    link: '/will-based-estate-plan',
+    illustration: 'will',
+  },
+];
 
 const EstatePlanningPage: React.FC = () => {
   const navigate = useNavigate();
-  const quizRef = useRef<HTMLDivElement>(null);
-  const plansRef = useRef<HTMLDivElement>(null);
-
-  // Quiz state
-  const [currentStep, setCurrentStep] = useState(QUIZ_FIRST_STEP);
-  const [formData, setFormData] = useState({
-    isMarried: 'Yes' as string,
-    planForDeath: 'Yes' as string,
-    ownsRealEstate: 'Yes' as string,
-    avoidProbate: 'Yes' as string,
-    assetsOver125k: 'Yes' as string,
-    hasMinorChildren: 'Yes' as string,
-    wantsIncapacityPlanning: 'Yes' as string,
-    needsAuthorityForOther: 'Yes' as string,
-    seeksPrivacy: 'Yes' as string,
-  });
-  const [recommendedProduct, setRecommendedProduct] = useState<typeof PRODUCTS.MINOR_CHILD | null>(null);
-  const [showResult, setShowResult] = useState(false);
   const [modalProduct, setModalProduct] = useState<{
     id: number;
     name: string;
@@ -43,450 +149,82 @@ const EstatePlanningPage: React.FC = () => {
     priceCouple: number;
   } | null>(null);
 
-  const scrollToQuiz = () => {
-    quizRef.current?.scrollIntoView({ behavior: 'smooth' });
+  useScrollReveal();
+
+  const handleGetStarted = (product: Product, isMarried: boolean) => {
+    navigate(`/checkout?product=${product.id}&type=${isMarried ? '2person' : 'solo'}`);
   };
 
-  const scrollToPlans = () => {
-    plansRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleSelectChange = (field: string, value: string) => {
-    setFormData({ ...formData, [field]: value });
-  };
-
-  const proceedToNextStep = (nextStep: number, product?: typeof PRODUCTS.MINOR_CHILD) => {
-    if (product) {
-      setRecommendedProduct(product);
-      setShowResult(true);
-      setCurrentStep(nextStep);
-    } else {
-      setCurrentStep(nextStep);
+  const renderResult = (outcome: Outcome, answers: Record<string, boolean>, restart: () => void) => {
+    if (outcome === 'advice') {
+      return (
+        <>
+          <p className="pf-result-eyebrow">Let’s talk</p>
+          <h2>It sounds like you need some advice</h2>
+          <div className="pf-result-card">
+            <Illustration name="scales" />
+            <p>
+              GeauxPlans is owned and administered by an estate planning law firm. If you have
+              questions or would like a complimentary consultation, please submit your inquiry.
+            </p>
+          </div>
+          <div className="pf-result-actions">
+            <Link to="/contact" className="gx-pill">Submit your inquiry <Chevron /></Link>
+            <button type="button" className="pf-link-btn" onClick={restart}>Start over</button>
+          </div>
+        </>
+      );
     }
+    return (
+      <>
+        <p className="pf-result-eyebrow">Great news</p>
+        <h2>We’ve got you covered</h2>
+        <div className="pf-result-card">
+          <Illustration name={outcome.illustration} />
+          <div>
+            <h3>{outcome.name}</h3>
+            <div className="pf-result-price">${outcome.price}</div>
+            <Link to={outcome.slug} className="gx-card-link">Read more about this plan <Chevron /></Link>
+          </div>
+        </div>
+        <div className="pf-result-actions">
+          <button
+            type="button"
+            className="gx-pill"
+            onClick={() => handleGetStarted(outcome, answers.married === true)}
+          >
+            Get started <Chevron />
+          </button>
+          <button type="button" className="pf-link-btn" onClick={restart}>Start over</button>
+        </div>
+      </>
+    );
   };
-
-  const handleGetStarted = (product: typeof PRODUCTS.MINOR_CHILD) => {
-    const formType = formData.isMarried === 'Yes' ? '2person' : 'solo';
-    navigate(`/checkout?product=${product.id}&type=${formType}`);
-  };
-
-  const resetQuiz = () => {
-    setCurrentStep(QUIZ_FIRST_STEP);
-    setShowResult(false);
-    setRecommendedProduct(null);
-    setFormData({
-      ...formData,
-      isMarried: 'Yes',
-      planForDeath: 'Yes',
-      ownsRealEstate: 'Yes',
-      avoidProbate: 'Yes',
-      assetsOver125k: 'Yes',
-      hasMinorChildren: 'Yes',
-      wantsIncapacityPlanning: 'Yes',
-      needsAuthorityForOther: 'Yes',
-      seeksPrivacy: 'Yes',
-    });
-  };
-
-  const plans = [
-    {
-      id: 'minor-child',
-      productId: 606,
-      priceSolo: 199,
-      priceCouple: 299,
-      price: 'From $199',
-      name: 'Minor Child-Centered Estate Plan',
-      description: 'Create a will-based plan to appoint a Tutor for a minor child to act as a surrogate parent for you if something should ever happen to you.',
-      link: '/minor-child-centered-estate-plan',
-      formLink: '/checkout?product=606'
-    },
-    {
-      id: 'poa',
-      productId: 614,
-      priceSolo: 99,
-      priceCouple: 149,
-      price: 'From $99',
-      name: 'Power of Attorney Plan',
-      description: 'The Power of Attorney Supplement to your estate plan is well suited for families with a young adult child or student, or with an aging parent or family member so you can help them.',
-      link: '/power-of-attorney-plan',
-      formLink: '/checkout?product=614'
-    },
-    {
-      id: 'trust',
-      productId: 676,
-      priceSolo: 399,
-      priceCouple: 599,
-      price: 'From $399',
-      name: 'Trust-Based Estate Plan',
-      description: 'The Trust-Based Estate Plan includes a Revocable Living Trust, Pourover Will, Financial Power of Attorney, Medical Power of Attorney, as well as an Advance Healthcare Directive (a/k/a "Living Will").',
-      link: '/trust-based-estate-plan',
-      formLink: '/checkout?product=676'
-    },
-    {
-      id: 'will',
-      productId: 673,
-      priceSolo: 199,
-      priceCouple: 299,
-      price: 'From $199',
-      name: 'Will-Based Estate Plan',
-      description: 'The Will-Based Estate Plan includes a Last Will and Testament, Financial Power of Attorney, Medical Power of Attorney, as well as an Advance Healthcare Directive (a/k/a "Living Will").',
-      link: '/will-based-estate-plan',
-      formLink: '/checkout?product=673'
-    },
-  ];
 
   return (
     <main className="estate-planning-page-main">
-      {/* Hero Section with Inline Quiz */}
-      <section className="epp-hero" ref={quizRef}>
+      {/* Find the right plan */}
+      <section className="epp-hero" id="find-your-plan">
         <div className="container">
-          <div className="epp-hero-row">
-            {/* Left side - Hero content */}
-            <div className="epp-hero-content">
-              <p className="la-eyebrow">Louisiana</p>
-              <h1><strong>Estate Planning Made<br />Easy</strong> <em className="text-blue">&</em> <strong>Affordable</strong></h1>
-              <p className="epp-hero-description">
-                Protecting everything you own and everyone you love has never been so simple.
-                Made in Louisiana for Louisiana. We are here to make your estate planning experience
-                easy <em>and affordable</em> with plans starting at <strong>$99</strong>.
-              </p>
-              <p className="epp-lets-geaux">
-                Let's <em className="text-blue">Geaux</em>! <img src="/img/fleur-de-lis.png" alt="" className="fleur-icon" />
-              </p>
-              <button onClick={scrollToPlans} className="btn btn-dark btn-lg">View All Plans <span>&#9662;</span></button>
-            </div>
-
-            {/* Right side - Quiz box */}
-            <div className="epp-quiz-wrapper">
-              <div className="epp-quiz-box">
-              {!showResult && (
-                <div className="epp-quiz-header">
-                  <h4>Match me with the right plan!</h4>
-                  <h6>Tell us about <em className="text-blue">yourself</em> and we'll match you with the right plan!</h6>
-                </div>
-              )}
-
-              {/* Step 2: Are you married? */}
-              {currentStep === 2 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#1</span> <strong>Are you married?</strong></h6>
-                  <select
-                    className="form-select"
-                    value={formData.isMarried}
-                    onChange={(e) => handleSelectChange('isMarried', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button className="btn btn-solid" onClick={() => proceedToNextStep(3)}>Proceed</button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 3: Plan for death? */}
-              {currentStep === 3 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#2</span> <strong>Do you want to plan for what happens when you die?</strong></h6>
-                  <p className="step-description">
-                    <em>You get to decide who's in control after you die, who gets your assets, and when, as well as who cares for children, etc.</em>
-                  </p>
-                  <select
-                    className="form-select"
-                    value={formData.planForDeath}
-                    onChange={(e) => handleSelectChange('planForDeath', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => proceedToNextStep(formData.planForDeath === 'Yes' ? 4 : 10)}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 4: Own real estate in Louisiana? (if planning for death) */}
-              {currentStep === 4 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#3</span> <strong>Do you own any real estate in the state of Louisiana?</strong></h6>
-                  <select
-                    className="form-select"
-                    value={formData.ownsRealEstate}
-                    onChange={(e) => handleSelectChange('ownsRealEstate', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => proceedToNextStep(formData.ownsRealEstate === 'Yes' ? 5 : 6)}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 5: Avoid probate with Living Trust? (if owns real estate) */}
-              {currentStep === 5 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#4</span> <strong>OK, so probate will be required in Louisiana. It's a bit more work, but do you want to avoid the probate process by transferring your assets to a Living Trust?</strong></h6>
-                  <p className="step-description">
-                    <em>GeauxPlans can walk you through the process - step by step.</em>
-                  </p>
-                  <select
-                    className="form-select"
-                    value={formData.avoidProbate}
-                    onChange={(e) => handleSelectChange('avoidProbate', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => {
-                        if (formData.avoidProbate === 'Yes') {
-                          proceedToNextStep(100, PRODUCTS.TRUST_BASED);
-                        } else {
-                          proceedToNextStep(7);
-                        }
-                      }}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 6: Assets over $125k? (if no real estate) */}
-              {currentStep === 6 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#4</span> <strong>Do you own probate assets worth more than $125,000?</strong></h6>
-                  <p className="step-description">
-                    <em>Probate assets include property that passes by beneficiary designation or that isn't already in a trust.
-                    Put another way, probate assets do not include life insurance or annuity proceeds (unless your estate is the beneficiary),
-                    retirement assets, usufruct or life estate property, and other assets with named beneficiaries, such as pay on death accounts.</em>
-                  </p>
-                  <select
-                    className="form-select"
-                    value={formData.assetsOver125k}
-                    onChange={(e) => handleSelectChange('assetsOver125k', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => {
-                        if (formData.assetsOver125k === 'Yes') {
-                          proceedToNextStep(100, PRODUCTS.TRUST_BASED);
-                        } else {
-                          proceedToNextStep(7);
-                        }
-                      }}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 7: Minor children? */}
-              {currentStep === 7 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#5</span> <strong>Do you have any minor children?</strong></h6>
-                  <p className="step-description">
-                    <em>Include both biological and legally adopted children.</em>
-                  </p>
-                  <select
-                    className="form-select"
-                    value={formData.hasMinorChildren}
-                    onChange={(e) => handleSelectChange('hasMinorChildren', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => {
-                        if (formData.hasMinorChildren === 'Yes') {
-                          proceedToNextStep(100, PRODUCTS.MINOR_CHILD);
-                        } else {
-                          proceedToNextStep(100, PRODUCTS.WILL_BASED);
-                        }
-                      }}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 10: Incapacity planning (if not planning for death) */}
-              {currentStep === 10 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#3</span> <strong>If you lose capacity, do you want someone you trust to make financial or healthcare decisions for you?</strong></h6>
-                  <p className="step-description"><em>Incapacity can result from any of the following:</em></p>
-                  <div className="row mb-3">
-                    <div className="col-md-4">
-                      <ul className="simple-list">
-                        <li>Accidents</li>
-                        <li>Injuries</li>
-                        <li>Medical conditions</li>
-                      </ul>
-                    </div>
-                    <div className="col-md-8">
-                      <ul className="simple-list">
-                        <li>Degenerative diseases</li>
-                        <li>Anything that can cause you from acting on your own behalf, whether temporarily or permanently</li>
-                      </ul>
-                    </div>
-                  </div>
-                  <p className="step-description">
-                    <em>If something happens to you, someone should be able to make medical and financial decisions for you,
-                    like taking care of bills and other financial obligations, consenting to medical procedures, making care arrangements,
-                    and accessing protected health information.</em>
-                  </p>
-                  <select
-                    className="form-select"
-                    value={formData.wantsIncapacityPlanning}
-                    onChange={(e) => handleSelectChange('wantsIncapacityPlanning', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => {
-                        if (formData.wantsIncapacityPlanning === 'Yes') {
-                          proceedToNextStep(100, PRODUCTS.POA_SUPPLEMENT);
-                        } else {
-                          proceedToNextStep(11);
-                        }
-                      }}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 11: Need authority for another person? */}
-              {currentStep === 11 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#4</span> <strong>Do you need authority to make financial or medical decisions for another person?</strong></h6>
-                  <p className="step-description">
-                    <em>For example, a college student who is no longer a minor, or an elderly person (perhaps a parent) may need assistance with financial or medical decisions.</em>
-                  </p>
-                  <select
-                    className="form-select"
-                    value={formData.needsAuthorityForOther}
-                    onChange={(e) => handleSelectChange('needsAuthorityForOther', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => {
-                        if (formData.needsAuthorityForOther === 'Yes') {
-                          proceedToNextStep(100, PRODUCTS.POA_SUPPLEMENT);
-                        } else {
-                          proceedToNextStep(12);
-                        }
-                      }}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 12: Seeks privacy? */}
-              {currentStep === 12 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#5</span> <strong>Do you seek privacy or improved control of your assets during life?</strong></h6>
-                  <p className="step-description"><em>For example, do you wish to:</em></p>
-                  <ul className="simple-list mb-3">
-                    <li>Minimize or avoid any public record or information about personal assets?</li>
-                    <li>Shield any public information from creditors or predators?</li>
-                    <li>Keep assets segregated as separate property in the event of a second marriage?</li>
-                  </ul>
-                  <select
-                    className="form-select"
-                    value={formData.seeksPrivacy}
-                    onChange={(e) => handleSelectChange('seeksPrivacy', e.target.value)}
-                  >
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  <div className="epp-quiz-buttons">
-                    <button
-                      className="btn btn-solid"
-                      onClick={() => {
-                        if (formData.seeksPrivacy === 'Yes') {
-                          proceedToNextStep(100, PRODUCTS.TRUST_BASED);
-                        } else {
-                          proceedToNextStep(13);
-                        }
-                      }}
-                    >
-                      Proceed
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 13: Needs advice */}
-              {currentStep === 13 && (
-                <div className="epp-quiz-step">
-                  <h6><span className="text-blue">#6</span> <strong>It sounds like you need some advice.</strong></h6>
-                  <p className="step-description">
-                    <em>GeauxPlans is owned and administered by an estate planning law firm. If you have questions or would like a complimentary consultation, please submit your inquiry.</em>
-                  </p>
-                  <div className="epp-quiz-buttons">
-                    <a href="/contact" className="btn btn-solid">Submit Your Inquiry</a>
-                    <button className="btn btn-outline ms-2" onClick={resetQuiz}>Start Over</button>
-                  </div>
-                </div>
-              )}
-
-              {/* Result Step */}
-              {showResult && recommendedProduct && (
-                <div className="epp-quiz-result">
-                  <h4><span className="text-blue">Great news!</span> <strong>We've got you covered</strong></h4>
-                  <h6>Based on <em className="text-blue">your responses</em>, this may be a good solution for you:</h6>
-
-                  <div className="recommended-plan-card">
-                    <h5>{recommendedProduct.name}</h5>
-                    <p className="plan-price">${recommendedProduct.price}</p>
-                    <button
-                      className="btn btn-solid btn-lg w-100"
-                      onClick={() => handleGetStarted(recommendedProduct)}
-                    >
-                      Get Started
-                    </button>
-                    <Link to={recommendedProduct.slug} className="read-more-link">
-                      Read more about plan &rarr;
-                    </Link>
-                  </div>
-
-                  <button className="btn btn-outline mt-3" onClick={resetQuiz}>Start Over</button>
-                </div>
-              )}
+          <div className="epp-hero-head">
+            <p className="gx-eyebrow gx-rise">Louisiana Estate Planning</p>
+            <h1 className="gx-display gx-rise gx-rise-d1">Find the right plan.</h1>
+            <p className="gx-lede gx-rise gx-rise-d2">
+              Protecting everything you own and everyone you love has never been so simple.
+              Answer a few questions for a short path to the plan that works for you, with
+              plans starting at <strong>$99</strong>.
+            </p>
+            <p className="gx-lede gx-rise gx-rise-d3">Already know what you want?</p>
+            <div className="gx-pill-row gx-rise gx-rise-d3">
+              <Link to="/will-based-estate-plan" className="gx-pill">Continue with Will <Chevron /></Link>
+              <Link to="/trust-based-estate-plan" className="gx-pill">Continue with Trust <Chevron /></Link>
+              <button type="button" className="gx-pill is-outline" onClick={() => scrollToSection('plans')}>
+                View all plans <Chevron dir="down" />
+              </button>
             </div>
           </div>
+          <div className="gx-rise gx-rise-d4">
+            <PlanFinder questions={QUESTIONS} start="married" renderResult={renderResult} />
           </div>
         </div>
       </section>
@@ -494,54 +232,60 @@ const EstatePlanningPage: React.FC = () => {
       {/* Process Section - 3 Steps */}
       <section className="epp-process">
         <div className="container">
-          <div className="epp-process-header">
-            <span className="process-label">Louisiana</span>
-            <h2><strong>Estate Planning</strong></h2>
-            <p className="process-subtitle">The simplest process</p>
-            <p><em>Quick, affordable and can be completed in 3 easy steps!</em></p>
+          <div className="gx-rule-label reveal">How it works</div>
+          <div className="epp-process-header reveal">
+            <h2 className="gx-display">The simplest process</h2>
+            <p className="gx-lede"><em>Quick, affordable and can be completed in 3 easy steps!</em></p>
           </div>
 
-          <div className="process-grid">
-            <div className="process-step">
-              <div className="step-number">#1</div>
-              <p>Choose your Estate Plan among the available options and submit payment online</p>
+          <div className="gx-steps">
+            <div className="gx-step reveal reveal-d1">
+              <Illustration name="signpost" />
+              <span className="gx-step-num">STEP 1</span>
+              <h3>Choose your plan</h3>
+              <p>Choose your Estate Plan among the available options and submit payment online.</p>
             </div>
-            <div className="process-step">
-              <div className="step-number">#2</div>
-              <p>Complete the GeauxPlans interview online. This should take no more than 30 minutes! That's it! It will be so easy and painless that you will wonder why you waited so long.</p>
+            <div className="gx-step reveal reveal-d2">
+              <Illustration name="clipboard" />
+              <span className="gx-step-num">STEP 2</span>
+              <h3>Complete the interview</h3>
+              <p>Complete the GeauxPlans interview online. This should take no more than 30 minutes! It will be so easy and painless that you will wonder why you waited so long.</p>
             </div>
-            <div className="process-step">
-              <div className="step-number">#3</div>
-              <p>Your responses will be electronically transmitted to GeauxPlans and assimilated into a series of estate planning documents.</p>
-              <p className="step-note"><em>Your documents will be available for immediate download after you complete your questionnaire, or you may request professional printing and shipping at checkout.</em></p>
+            <div className="gx-step reveal reveal-d3">
+              <Illustration name="seal" />
+              <span className="gx-step-num">STEP 3</span>
+              <h3>Get your documents</h3>
+              <p>Your responses are assembled into a series of estate planning documents, ready for immediate download, or request professional printing and shipping at checkout.</p>
             </div>
           </div>
 
-          <div className="text-center mt-4">
-            <button onClick={scrollToQuiz} className="btn btn-solid">Help me choose the right plan</button>
+          <div className="text-center mt-5 reveal">
+            <button type="button" onClick={() => scrollToSection('find-your-plan')} className="gx-pill">
+              Help me choose the right plan <Chevron dir="up" />
+            </button>
           </div>
         </div>
       </section>
 
       {/* Plans Section */}
-      <section id="plans" className="epp-plans" ref={plansRef}>
+      <section id="plans" className="epp-plans">
         <div className="container">
-          <h2 className="section-title">Simply, pick the plan that is right for you</h2>
-          <p className="section-subtitle"><em>Practical, affordable, and complete solutions for every occasion</em></p>
+          <div className="reveal">
+            <h2 className="section-title">Simply, pick the plan that is right for you</h2>
+            <p className="section-subtitle"><em>Practical, affordable, and complete solutions for every occasion</em></p>
+          </div>
 
-          <div className="plans-grid">
-            {plans.map((plan) => (
-              <div key={plan.id} className="plan-card">
-                <div className="plan-card-header">
-                  <span className="plan-label">Estate Planning</span>
-                  <h3 className="plan-name">{plan.name}</h3>
-                </div>
-                <div className="plan-card-body">
-                  <p className="plan-description">{plan.description}</p>
-                </div>
-                <div className="plan-card-footer">
+          <div className="gx-card-grid">
+            {PLANS.map((plan, i) => (
+              <div key={plan.id} className={`gx-card reveal reveal-d${i + 1}`}>
+                <Illustration name={plan.illustration} />
+                <h3>{plan.name}</h3>
+                <div className="gx-card-price">{plan.price}</div>
+                <p>{plan.description}</p>
+                <div className="gx-card-actions">
                   <button
-                    className="btn btn-solid"
+                    type="button"
+                    className="gx-pill"
                     onClick={() => setModalProduct({
                       id: plan.productId,
                       name: plan.name,
@@ -550,9 +294,9 @@ const EstatePlanningPage: React.FC = () => {
                       priceCouple: plan.priceCouple,
                     })}
                   >
-                    Start My Plan
+                    Start my plan
                   </button>
-                  <Link to={plan.link} className="btn btn-link">Learn More &rarr;</Link>
+                  <Link to={plan.link} className="gx-card-link">Learn more <Chevron /></Link>
                 </div>
               </div>
             ))}
@@ -562,7 +306,8 @@ const EstatePlanningPage: React.FC = () => {
 
       {/* About Section */}
       <section className="epp-about">
-        <div className="container">
+        <div className="container reveal">
+          <div className="gx-section-icon"><Illustration name="scales" /></div>
           <h3>Online Estate Planning Exclusively for Louisiana</h3>
           <p className="established">est. 2020</p>
           <p>
@@ -576,7 +321,9 @@ const EstatePlanningPage: React.FC = () => {
             <p><strong>Don't know what to choose?</strong></p>
             <p>We can help!</p>
             <p>Answer a few simple questions to find out which estate plan is right for your unique life situation.</p>
-            <button onClick={scrollToQuiz} className="btn btn-outline">Take the quiz</button>
+            <button type="button" onClick={() => scrollToSection('find-your-plan')} className="gx-pill is-outline">
+              Take the quiz <Chevron dir="up" />
+            </button>
           </div>
         </div>
       </section>
@@ -584,21 +331,26 @@ const EstatePlanningPage: React.FC = () => {
       {/* Triple Guarantee Section */}
       <section className="epp-guarantee">
         <div className="container">
-          <h2 className="section-title"><strong>Triple Guarantee</strong></h2>
-          <p className="section-subtitle"><em>Practical, affordable, and complete solutions for every occasion</em></p>
+          <div className="reveal">
+            <h2 className="section-title"><strong>Triple Guarantee</strong></h2>
+            <p className="section-subtitle"><em>Practical, affordable, and complete solutions for every occasion</em></p>
+          </div>
 
           <div className="guarantee-grid">
-            <div className="guarantee-item">
+            <div className="guarantee-item reveal reveal-d1">
+              <Illustration name="clipboard" className="guarantee-ill" />
               <div className="guarantee-number">#1</div>
               <h4>Free Changes for 30 Days</h4>
               <p>Any changes to your GeauxPlan within the first thirty (30) days are free!</p>
             </div>
-            <div className="guarantee-item">
+            <div className="guarantee-item reveal reveal-d2">
+              <Illustration name="chat" className="guarantee-ill" />
               <div className="guarantee-number">#2</div>
               <h4>Free Estate Planning Strategy Session</h4>
               <p>You are entitled to a complimentary meeting with a Louisiana estate planning attorney to discuss any issues or concerns you may have regarding your estate plan within thirty (30) days after starting your GeauxPlan.</p>
             </div>
-            <div className="guarantee-item">
+            <div className="guarantee-item reveal reveal-d3">
+              <Illustration name="coins" className="guarantee-ill" />
               <div className="guarantee-number">#3</div>
               <h4>100% Credit of Your GeauxPlans Fee</h4>
               <p>You will receive a 100% credit of your GeauxPlan fee towards an attorney-prepared estate plan with an affiliated Louisiana estate planning law firm at any time within the first year, which means you can test drive your GeauxPlan for an entire year!</p>

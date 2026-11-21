@@ -1,440 +1,76 @@
-/* Estate Planning Questionnaire Styles */
+/* Homepage sections. The plan finder, illustrations, cards and step columns
+   live in plan-finder.css. */
 
-.estate-planning-page {
-  min-height: 80vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+/* Hero image drifts slowly once it has risen in */
+.home-main .hero-image img {
+  animation: home-drift 9s ease-in-out 1.2s infinite;
 }
 
-.ep-header h1 {
-  color: #2c3e50;
-  font-weight: 700;
+@keyframes home-drift {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
 }
 
-.ep-form-container {
-  border: none;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-  border-radius: 16px;
-  overflow: hidden;
+.home-main .hero-buttons .gx-chevron {
+  margin-left: 4px;
 }
 
-.ep-step {
-  padding: 20px;
-}
-
-.ep-step h2 {
-  color: #2c3e50;
-  font-weight: 600;
-  margin-bottom: 15px;
-}
-
-.ep-step p {
-  color: #666;
-  margin-bottom: 25px;
-}
-
-.ep-options {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.ep-option-btn {
-  display: flex;
-  align-items: center;
-  padding: 20px 25px;
-  border: 2px solid #e0e0e0;
-  border-radius: 12px;
+/* Find the right plan */
+.home-finder {
+  padding: 88px 0 72px;
   background: #fff;
-  font-size: 1.1rem;
-  font-weight: 500;
-  color: #333;
-  cursor: pointer;
-  transition: all 0.3s ease;
 }
 
-.ep-option-btn:hover {
-  border-color: #28a745;
-  background: #f8fff9;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.15);
-}
-
-.ep-option-btn.selected {
-  border-color: #28a745;
-  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-  color: #fff;
-}
-
-.ep-option-btn.selected i {
-  color: #fff;
-}
-
-.ep-option-btn i {
-  font-size: 1.5rem;
-  color: #28a745;
-  min-width: 40px;
-}
-
-.ep-buttons {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  padding-top: 20px;
-  border-top: 1px solid #eee;
-}
-
-.ep-buttons .btn {
-  min-width: 140px;
-}
-
-/* Result/Product Card */
-.ep-result {
+.home-finder-head {
   text-align: center;
+  margin-bottom: 40px;
 }
 
-.ep-product-card {
-  background: #fff;
-  border: 2px solid #28a745;
-  border-radius: 16px;
-  padding: 30px;
-  margin: 20px auto;
-  max-width: 500px;
-  box-shadow: 0 10px 40px rgba(40, 167, 69, 0.15);
+.home-finder-know {
+  margin-top: 4px;
+  margin-bottom: 18px;
 }
 
-.ep-product-icon {
-  width: 80px;
-  height: 80px;
-  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 20px;
+.home-finder .pf-why {
+  margin-left: auto;
+  margin-right: auto;
 }
 
-.ep-product-icon i {
-  color: #fff;
-}
-
-.ep-product-card h3 {
-  color: #2c3e50;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-
-.ep-product-price {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #28a745;
-  margin-bottom: 20px;
-}
-
-.ep-product-features {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 25px;
-  text-align: left;
-}
-
-.ep-product-features li {
-  padding: 10px 0;
-  border-bottom: 1px solid #eee;
-  color: #555;
-}
-
-.ep-product-features li:last-child {
-  border-bottom: none;
-}
-
-.ep-product-features i {
-  color: #28a745;
-}
-
-/* Progress */
-.ep-progress {
+/* Section heads: centered drawing, eyebrow, headline */
+.home-section-head {
   text-align: center;
+  margin-bottom: 44px;
 }
 
-.ep-progress .progress {
-  border-radius: 10px;
-  background: #e0e0e0;
+.home-section-head .gx-section-icon .ill {
+  margin: 0 auto 12px;
 }
 
-.ep-progress .progress-bar {
-  border-radius: 10px;
+.home-section-head h2 {
+  font-size: clamp(1.8rem, 1.2rem + 2vw, 2.6rem);
+  line-height: 1.15;
+  margin-bottom: 12px;
 }
 
-/* State Select */
-.estate-planning-page .form-select-lg {
-  padding: 15px 20px;
-  font-size: 1.1rem;
-  border-radius: 10px;
-  border: 2px solid #e0e0e0;
-}
-
-.estate-planning-page .form-select-lg:focus {
-  border-color: #28a745;
-  box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
-}
-
-/* Quiz Modal */
-.quiz-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
-.quiz-modal {
-  background: #fff;
-  border-radius: 16px;
-  max-width: 600px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  position: relative;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.quiz-modal-close {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  color: #666;
-  cursor: pointer;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: all 0.3s;
-}
-
-.quiz-modal-close:hover {
-  background: #f0f0f0;
-  color: #333;
-}
-
-.quiz-modal-header {
-  padding: 30px 30px 0;
-  text-align: center;
-}
-
-.quiz-modal-header h2 {
-  color: #2c3e50;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-
-.quiz-modal-header p {
-  color: #666;
-}
-
-.quiz-modal-body {
-  padding: 20px 30px 30px;
-}
-
-.quiz-modal .ep-progress {
-  padding: 0 30px;
-}
-
-/* Estate Planning Landing Page Sections */
+/* Plans */
 .estate-planning-section {
-  padding: 80px 0;
-  background: #f9f9f9;
+  padding: 88px 0;
+  background: #f5f7fa;
 }
 
-.ep-landing-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px;
-  align-items: center;
-}
-
-.ep-landing-content h2 {
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin-bottom: 20px;
-}
-
-.ep-landing-subtitle {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #666;
-}
-
-.plan-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.plan-list li {
-  padding: 15px 0;
-  border-bottom: 1px solid #eaeaea;
-}
-
-.plan-list li:last-child {
-  border-bottom: none;
-}
-
-.plan-list a {
-  color: #1a1acc;
-  font-size: 1.1rem;
-  text-decoration: none;
-}
-
-/* Plans Accordion */
-.plans-accordion {
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
+/* How it works */
+.home-how {
+  padding: 80px 0 88px;
   background: #fff;
-  overflow: hidden;
 }
 
-.plan-accordion-item {
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.plan-accordion-item:last-child {
-  border-bottom: none;
-}
-
-.plan-accordion-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  padding: 20px 25px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #000;
-  text-align: left;
-  transition: background 0.2s;
-}
-
-.plan-accordion-header:hover {
-  background: #f9f9f9;
-}
-
-.plan-accordion-item.expanded .plan-accordion-header {
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.accordion-icon {
-  font-size: 1.5rem;
-  color: var(--primary-color);
-  font-weight: 300;
-}
-
-.plan-accordion-content {
-  padding: 0 25px;
-  background: #fff;
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.3s ease, padding 0.3s ease;
-}
-
-.plan-accordion-item.expanded .plan-accordion-content {
-  max-height: 200px;
-  padding: 20px 25px;
-}
-
-.plan-accordion-content p {
-  color: #666;
-  font-style: italic;
-  margin-bottom: 15px;
-  line-height: 1.6;
-}
-
-.btn-details {
-  display: inline-block;
-  padding: 8px 20px;
-  background: #333;
-  color: #fff !important;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  text-decoration: none;
-  transition: background 0.2s;
-}
-
-.btn-details:hover {
-  background: #000;
-}
-
-/* EP Icon */
-.ep-icon {
-  margin-bottom: 20px;
-}
-
-.ep-icon img {
-  width: 60px;
-  height: 60px;
-}
-
-.plan-list a:hover {
-  text-decoration: underline;
-}
-
-/* Numbers Section */
-.numbers-section {
-  padding: 80px 0;
-  text-align: center;
-}
-
-.numbers-section h3 {
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-
-.numbers-subtitle {
-  color: #666;
-  font-style: italic;
-  margin-bottom: 50px;
-}
-
-.numbers-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 40px;
-}
-
-.number-card {
-  text-align: center;
-}
-
-.number-card .number {
-  font-size: 4rem;
-  font-weight: 700;
-  color: #1a1acc;
-  display: block;
-  margin-bottom: 15px;
-}
-
-.number-card p {
-  color: #666;
-  font-size: 0.95rem;
+.home-how .home-section-head {
+  margin-bottom: 52px;
 }
 
 /* Louisiana Business Section */
 .louisiana-business-section {
-  padding: 80px 0;
+  padding: 88px 0;
   background: #f0f4ff;
 }
 
@@ -443,15 +79,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 60px;
   align-items: center;
-}
-
-.louisiana-icon {
-  margin-bottom: 20px;
-}
-
-.louisiana-icon img {
-  width: 60px;
-  height: 60px;
 }
 
 .louisiana-content h2 {
@@ -470,40 +97,33 @@
 .louisiana-buttons {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-}
-
-.louisiana-buttons .btn {
-  width: fit-content;
-}
-
-.louisiana-image {
-  position: relative;
-  display: flex;
   align-items: flex-start;
+  gap: 14px;
 }
 
-.louisiana-image .blue-rectangle {
-  position: absolute;
-  right: 0;
-  top: 20px;
-  width: 80px;
-  height: 100%;
-  background: #1a1acc;
-  z-index: 0;
-}
-
-.louisiana-image img {
+/* bp-2.jpg (600x800) has the old site's blue L-frame and white margins baked
+   in. The photo itself is the 560x763 region at x 0, y 37, so this window
+   crops to it: the image is drawn at 600/560 of the width and pulled up by
+   37/560 of the width. */
+.louisiana-photo {
   position: relative;
-  max-width: calc(100% - 40px);
-  height: auto;
-  display: block;
   z-index: 1;
+  aspect-ratio: 560 / 763;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.louisiana-photo img {
+  display: block;
+  width: 107.143%;
+  max-width: none;
+  height: auto;
+  margin-top: -6.607%;
 }
 
 /* Learning Section */
 .learning-section {
-  padding: 80px 0;
+  padding: 88px 0;
 }
 
 .learning-section h3 {
@@ -516,7 +136,7 @@
 .learning-subtitle {
   text-align: center;
   color: #666;
-  margin-bottom: 50px;
+  margin-bottom: 0;
 }
 
 .learning-grid {
@@ -528,7 +148,7 @@
 .learning-column h4 {
   font-size: 1.3rem;
   font-weight: 700;
-  color: #1a1acc;
+  color: var(--primary-color);
   margin-bottom: 10px;
 }
 
@@ -559,21 +179,40 @@
   margin-bottom: 5px;
 }
 
+/* Title and chevron sit in a row so a long, wrapping title never strands the
+   chevron alone on its own line. */
 .article-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   color: #333;
   text-decoration: none;
   font-weight: 500;
 }
 
+.article-list a .gx-chevron {
+  flex-shrink: 0;
+  color: var(--primary-color);
+}
+
 .article-list a:hover {
-  color: #1a1acc;
+  color: var(--primary-color);
+}
+
+.article-list a:hover .gx-chevron {
+  translate: 4px 0;
 }
 
 /* Contact Section */
 .contact-section {
-  padding: 60px 0;
-  background: #f9f9f9;
+  padding: 72px 0;
+  background: #f5f7fa;
   text-align: center;
+}
+
+.contact-section .gx-section-icon .ill {
+  margin: 0 auto 12px;
 }
 
 .contact-section h3 {
@@ -586,12 +225,22 @@
   margin-bottom: 10px;
 }
 
+/* Small "Louisiana" label above a headline. Louisiana-only service is the main
+   differentiator against national DIY sites. */
+.la-eyebrow {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  margin-bottom: 8px;
+}
+
 /* Responsive */
 
 /* Tablet: two-column content blocks are too cramped side by side, collapse
    them here instead of waiting until the phone breakpoint. */
 @media (max-width: 992px) {
-  .ep-landing-grid,
   .learning-grid,
   .louisiana-grid {
     grid-template-columns: 1fr;
@@ -601,56 +250,21 @@
   .louisiana-image {
     order: -1;
   }
-
-  .numbers-grid {
-    gap: 24px;
-  }
-
-  .ep-landing-content h2 {
-    font-size: 2rem;
-  }
 }
 
 @media (max-width: 768px) {
-  .ep-option-btn {
-    padding: 15px 20px;
-    font-size: 1rem;
+  .home-finder,
+  .estate-planning-section,
+  .home-how,
+  .louisiana-business-section,
+  .learning-section {
+    padding: 56px 0;
   }
 
-  .ep-buttons {
-    flex-direction: column;
-  }
-
-  .ep-buttons .btn {
-    width: 100%;
-  }
-
-  .ep-product-price {
-    font-size: 2rem;
-  }
-
-  .ep-landing-grid,
-  .numbers-grid,
   .learning-grid,
   .louisiana-grid {
     grid-template-columns: 1fr;
     gap: 30px;
-  }
-
-  .louisiana-image {
-    order: -1;
-  }
-
-  .ep-landing-content h2 {
-    font-size: 1.8rem;
-  }
-
-  .number-card .number {
-    font-size: 3rem;
-  }
-
-  .louisiana-buttons {
-    flex-direction: column;
   }
 
   .louisiana-content h2 {
@@ -659,40 +273,10 @@
 
   /* The decorative offset bar is a desktop split-layout device; on phones it
      just narrows the stacked image. */
-  .louisiana-image .blue-rectangle {
-    display: none;
-  }
-
-  .louisiana-image img {
-    max-width: 100%;
-  }
-
-  .quiz-modal {
-    margin: 10px;
-  }
-
-  /* The 30px header/body padding crowded the quiz on phones. Trim it and give
-     the header room to clear the close button. */
-  .quiz-modal-header {
-    padding: 28px 18px 0;
-  }
-
-  .quiz-modal-body {
-    padding: 16px 18px 24px;
-  }
-
-  .quiz-modal .ep-progress {
-    padding: 0 18px;
-  }
 }
 
-/* Small "Louisiana" label above the estate-planning headline. Louisiana-only
-   service is the main differentiator against national DIY sites. */
-.la-eyebrow {
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #1a1acc;
-  margin-bottom: 8px;
+@media (prefers-reduced-motion: reduce) {
+  .home-main .hero-image img {
+    animation: none;
+  }
 }

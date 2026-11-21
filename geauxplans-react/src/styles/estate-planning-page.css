@@ -1116,3 +1116,77 @@
   color: #1a1acc;
   margin-bottom: 8px;
 }
+
+/* ---------- Plan finder layout (see plan-finder.css) ---------- */
+
+.epp-hero {
+  padding: 72px 0 80px;
+}
+
+.epp-hero-head {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.epp-hero-head .gx-pill-row {
+  margin-top: 14px;
+}
+
+.epp-hero .pf-why {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.epp-process {
+  background: #f5f7fa;
+}
+
+.epp-about .gx-section-icon .ill {
+  margin: 0 auto 12px;
+}
+
+/* The drawing now leads each guarantee; the number becomes a small label. */
+.guarantee-item {
+  border-radius: 18px;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+.guarantee-item:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px rgba(26, 26, 204, 0.12);
+}
+
+.guarantee-item .guarantee-ill {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 10px;
+}
+
+/* Scoped under the page class so it beats the gradient-circle rule above,
+   which otherwise leaves a shadowed chip floating off-center in the card. */
+.estate-planning-page-main .guarantee-item .guarantee-number {
+  display: block;
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  color: var(--primary-color);
+  border-radius: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-align: center;
+  margin: 0 0 6px;
+}
+
+@media (max-width: 768px) {
+  .epp-hero {
+    padding: 48px 0 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guarantee-item:hover {
+    transform: none;
+  }
+}

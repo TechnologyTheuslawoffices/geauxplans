@@ -238,13 +238,23 @@ button:hover {
   align-items: center;
 }
 
+/* Thin chevron that flips when the menu opens */
 .primary-menu > li.menu-item-has-children > a:after {
-  content: "\25BC";
-  margin-left: 8px;
-  color: #999;
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 9px;
+  margin-top: -4px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg);
   display: inline-block;
-  transition: transform .2s;
-  font-size: 10px;
+  transition: transform .25s cubic-bezier(0.22, 1, 0.36, 1), margin-top .25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.primary-menu > li.menu-item-has-children:hover > a:after {
+  transform: rotate(225deg);
+  margin-top: 4px;
 }
 
 /* Dropdown Submenu */
