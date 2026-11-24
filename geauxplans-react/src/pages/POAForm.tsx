@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import api from '../services/api';
 import AIAttorneyChat from './AIAttorneyChat';
+import DocPreviewPane from '../components/DocPreviewPane';
+import { LA_CITIES } from '../data/louisianaCities';
+import { clearFillNowDraft, readFillNowDraft, writeFillNowDraft, type FillNowPlan } from '../data/fillNow';
 import '../styles/poa-form.css';
 
 /**
@@ -1073,11 +1077,28 @@ const TEST_PREFILL_DATA: FormData = {
   },
 };
 
-const POAForm: React.FC = () => {
+interface POAFormProps {
+  /**
+   * Fill Now mode: this interview opened before payment, beside a live locked
+   * preview of the documents (data/fillNow.ts). Answers stay in this browser
+   * and the last step goes to checkout instead of submitting.
+   */
+  fillNow?: FillNowPlan;
+}
+
+const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
-  const formType = searchParams.get('type') || 'powerOfAttorneyForm';
+  const { addEstatePlan } = useCart();
+  // Fill Now: whether the plan is for two people, picked on the page. Resumes
+  // as whichever variant the visitor last saved answers for.
+  const [couple, setCouple] = useState<boolean>(
+    () => Boolean(fillNow && !readFillNowDraft(fillNow.soloType) && readFillNowDraft(fillNow.coupleType))
+  );
+  const formType = fillNow
+    ? (couple ? fillNow.coupleType : fillNow.soloType)
+    : searchParams.get('type') || 'powerOfAttorneyForm';
   // A specific set to open by its submission id. When present the load is
   // id-centric (GET /submissions/:id); otherwise we fall back to the newest set
   // of this form type (GET /submissions/by-type/:formType).
@@ -1131,7 +1152,26 @@ const POAForm: React.FC = () => {
 
   // Load existing submission
   useEffect(() => {
+    // Fill Now keeps answers in this browser only; there is no account yet.
+    if (fillNow) {
+      const draft = readFillNowDraft<FormData>(formType);
+      if (draft) setFormData(stripRemovedHcdCodes(deepMerge(initialFormData, draft)));
+      setAccessChecked(true);
+      return;
+    }
+
+    // Answers given in the Fill Now tool before paying, used to start a fresh
+    // interview. Never applied over a set already saved on the server.
+    const applyFillNowDraft = () => {
+      const draft = readFillNowDraft<FormData>(formType);
+      if (!draft) return;
+      setFormData(stripRemovedHcdCodes(deepMerge(initialFormData, draft)));
+      setSaveMessage('Your answers from the preview were filled in successfully. Review them and continue.');
+      setTimeout(() => setSaveMessage(''), 8000);
+    };
+
     const loadSubmission = async () => {
+      let loaded = false;
       try {
         // Open a specific set by id when the URL names one; otherwise load the
         // newest set of this form type as a convenience fallback.
@@ -1161,6 +1201,8 @@ const POAForm: React.FC = () => {
             // or lock onto either here — fall through to a brand-new form. The
             // Dashboard's ?submission=<id> link is the way to reopen those.
             if (data.submissionStatus !== 'inprogress') {
+              applyFillNowDraft();
+              loaded = true;
               return;
             }
           }
@@ -1176,11 +1218,13 @@ const POAForm: React.FC = () => {
             const savedData = data.formData;
             const mergedData = stripRemovedHcdCodes(deepMerge(initialFormData, savedData));
             setFormData(mergedData);
+            loaded = true;
           }
         }
       } catch (error) {
         console.error('Failed to load submission:', error);
       } finally {
+        if (!loaded && !submissionId) applyFillNowDraft();
         setAccessChecked(true);
       }
     };
@@ -1190,7 +1234,33 @@ const POAForm: React.FC = () => {
     } else {
       setAccessChecked(true);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fillNow is fixed for the page's life
   }, [formType, submissionId, isAuthenticated]);
+
+  // Fill Now: keep every answer in this browser as it is given.
+  useEffect(() => {
+    if (fillNow && accessChecked) writeFillNowDraft(formType, formData);
+  }, [fillNow, accessChecked, formType, formData]);
+
+  const chooseCouple = (value: boolean) => {
+    if (!fillNow || value === couple) return;
+    // One set of answers per tool: drop the variant being left.
+    clearFillNowDraft(formType);
+    setCouple(value);
+    setCurrentPage(0);
+  };
+
+  // Louisiana city suggestions for the client's address. Picking a city that
+  // lies in a single parish fills the parish in.
+  const cityParishes = (city: string) =>
+    LA_CITIES.find(([name]) => name.toLowerCase() === city.trim().toLowerCase())?.[1];
+  const onPrincipalCity = (city: string) => {
+    updateFormData('personal_info', 'city', city);
+    const parishes = cityParishes(city);
+    if (formData.personal_info.state === 'Louisiana' && parishes?.length === 1 && formData.personal_info.parish !== parishes[0]) {
+      updateFormData('personal_info', 'parish', parishes[0]);
+    }
+  };
 
   // Set married flag based on form type
   // For POA forms: always false (matching WordPress behavior)
@@ -2019,6 +2089,12 @@ const POAForm: React.FC = () => {
   // this because React state (existingSubmissionId) is not updated within the
   // same tick as the setter call.
   const handleSave = async (status: 'inprogress' | 'completed' = 'inprogress'): Promise<number | null> => {
+    // Fill Now saves to this browser only (the effect above keeps it current).
+    if (fillNow) {
+      writeFillNowDraft(formType, formData);
+      return null;
+    }
+
     if (!isAuthenticated) {
       setSaveMessage('Please log in to save your progress');
       return null;
@@ -2073,6 +2149,7 @@ const POAForm: React.FC = () => {
             // Documents now generate in a follow-up request the dashboard drives,
             // so there is nothing to wait for here — redirect immediately and let
             // the dashboard show per-document progress.
+            clearFillNowDraft(formType);
             setSaveMessage('Your plan is submitted. Redirecting to your dashboard…');
             navigate('/my-account/my-estate-planning');
           }
@@ -2120,6 +2197,17 @@ const POAForm: React.FC = () => {
       setCurrentPage(firstInvalidPage);
       setErrors(allErrors);
       setSaveMessage(`Please complete all required fields on the "${pages[firstInvalidPage]}" page`);
+      return;
+    }
+
+    if (fillNow) {
+      // Paying unlocks the documents; the paid interview opens with these answers.
+      writeFillNowDraft(formType, formData);
+      setIsSubmitting(true);
+      const ok = await addEstatePlan(fillNow.productId, couple ? '2person' : 'solo', false);
+      setIsSubmitting(false);
+      if (ok) navigate('/checkout');
+      else setSaveMessage('We couldn’t start your order. Please try again.');
       return;
     }
 
@@ -2337,8 +2425,15 @@ const POAForm: React.FC = () => {
               type="text"
               className={`form-control ${errors['personal_info.city'] ? 'is-invalid' : ''}`}
               value={formData.personal_info.city}
-              onChange={(e) => updateFormData('personal_info', 'city', e.target.value)}
+              onChange={(e) => onPrincipalCity(e.target.value)}
+              list={formData.personal_info.state === 'Louisiana' ? 'gp-la-cities' : undefined}
+              autoComplete="off"
             />
+            <datalist id="gp-la-cities">
+              {LA_CITIES
+                .filter(([, parishes]) => !formData.personal_info.parish || parishes.includes(formData.personal_info.parish))
+                .map(([city]) => <option key={city} value={city} />)}
+            </datalist>
             {errors['personal_info.city'] && <div className="invalid-feedback">{errors['personal_info.city']}</div>}
           </div>
           <div className="col-md-3">
@@ -6631,13 +6726,51 @@ const POAForm: React.FC = () => {
     );
   }
 
+  const price = fillNow ? (couple ? fillNow.priceCouple : fillNow.priceSolo) : 0;
+
   return (
-    <div className="poa-form-page">
-      <div className="container py-4">
+    <div className={`poa-form-page${fillNow ? ' fill-now-page' : ''}`}>
+      {fillNow && (
+        <header className="lf-brand-bar">
+          <div className="lf-container lf-brand-inner">
+            <Link to="/"><img src="/img/logo.svg" alt="GeauxPlans" className="lf-logo" /></Link>
+            {!isAuthenticated && <Link to="/login" className="lf-login">Log in</Link>}
+          </div>
+        </header>
+      )}
+      <div className={fillNow ? 'container-fluid fill-now-container py-4' : 'container py-4'}>
         <div className="row justify-content-center">
-          <div className="col-lg-10">
+          <div className={fillNow ? 'col-12' : 'col-lg-10'}>
+            {fillNow && (
+              <div className="fill-now-intro">
+                <p className="lf-eyebrow">Live preview for Louisiana families</p>
+                <h1>{fillNow.title}</h1>
+                <p className="mb-1">
+                  {fillNow.lede} These are the same questions and the same documents as the paid plan. Pages and
+                  wording stay locked until you pay; your finished documents are ready to sign.
+                </p>
+                <div className="fill-now-who" role="group" aria-label="Who is this plan for">
+                  <button
+                    type="button"
+                    className={!couple ? 'active' : undefined}
+                    onClick={() => chooseCouple(false)}
+                  >
+                    {fillNow.soloLabel} &middot; ${fillNow.priceSolo}
+                  </button>
+                  <button
+                    type="button"
+                    className={couple ? 'active' : undefined}
+                    onClick={() => chooseCouple(true)}
+                  >
+                    {fillNow.coupleLabel} &middot; ${fillNow.priceCouple}
+                  </button>
+                </div>
+                <div className="fill-now-saved">Your answers are kept on this device until you check out.</div>
+              </div>
+            )}
+
             {/* Editing Submission Notice */}
-            {submissionId ? (
+            {fillNow ? null : submissionId ? (
               <div className="alert alert-info mb-4">
                 <strong onClick={handleTitleClick} style={{ cursor: 'default' }}>
                   Editing Submission
@@ -6670,6 +6803,7 @@ const POAForm: React.FC = () => {
 
             {/* Intake mode toggle: Guided Form vs. AI Attorney. Both edit the
                 same formData; this only swaps which UI shows. */}
+            {!fillNow && (
             <div className="d-flex justify-content-center mb-4">
               <div className="btn-group poa-mode-toggle" role="group" aria-label="Intake mode">
                 <button
@@ -6688,6 +6822,7 @@ const POAForm: React.FC = () => {
                 </button>
               </div>
             </div>
+            )}
 
             {/* Progress Bar (guided form only) */}
             {mode === 'form' && (
@@ -6745,6 +6880,7 @@ const POAForm: React.FC = () => {
               </div>
             )}
 
+            <div className={fillNow ? 'fill-now-layout' : undefined}>
             {/* Form Content */}
             <div className={`poa-form-container card ${mode === 'ai' ? 'ai-mode' : ''}`}>
               <div className="card-body p-4">
@@ -6786,6 +6922,7 @@ const POAForm: React.FC = () => {
                 </button>
 
                 <div className="d-flex gap-2">
+                  {!fillNow && (
                   <button
                     type="button"
                     className="btn btn-outline-primary"
@@ -6798,6 +6935,7 @@ const POAForm: React.FC = () => {
                       <><i className="fas fa-save me-2"></i>Save Progress</>
                     )}
                   </button>
+                  )}
 
                   {currentPage < pages.length - 1 ? (
                     <button type="button" className="btn btn-primary" onClick={nextPage}>
@@ -6811,7 +6949,9 @@ const POAForm: React.FC = () => {
                       disabled={isSubmitting}
                     >
                       {isSubmitting ? (
-                        <><span className="spinner-border spinner-border-sm me-2"></span>Submitting...</>
+                        <><span className="spinner-border spinner-border-sm me-2"></span>{fillNow ? 'Starting your order...' : 'Submitting...'}</>
+                      ) : fillNow ? (
+                        <><i className="fas fa-lock-open me-2"></i>Pay &amp; get my documents &middot; ${price}</>
                       ) : (
                         <><i className="fas fa-check me-2"></i>Submit Form</>
                       )}
@@ -6820,6 +6960,12 @@ const POAForm: React.FC = () => {
                 </div>
               </div>
               )}
+            </div>
+            {fillNow && (
+              <aside className="fill-now-preview" aria-label="Live preview of your documents">
+                <DocPreviewPane formType={formType} formData={formData} pageKey={pages[currentPage]} />
+              </aside>
+            )}
             </div>
           </div>
         </div>

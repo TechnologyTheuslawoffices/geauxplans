@@ -124,12 +124,14 @@ const Header: React.FC = () => {
                         <li><Link to="/register-for-webinar">Free Webinar</Link></li>
                       </ul>
                     </li>
-                    {/* Fill Now Dropdown: the free fill-in tools */}
+                    {/* Fill Now Dropdown: fill in a plan's documents first, pay at the end */}
                     <li className="menu-item menu-item-has-children">
-                      <Link to="/louisiana-will">Fill Now</Link>
+                      <Link to="/llc/louisiana">Fill Now</Link>
                       <ul className="sub-menu">
-                        <li><Link to="/louisiana-will">Louisiana Will</Link></li>
-                        <li><Link to="/llc/louisiana">Louisiana LLC</Link></li>
+                        <li><Link to="/llc/louisiana">Business (LLC)</Link></li>
+                        <li><Link to="/fill-now/power-of-attorney">Power of Attorney</Link></li>
+                        <li><Link to="/fill-now/will">Will</Link></li>
+                        <li><Link to="/fill-now/trust">Living Trust</Link></li>
                       </ul>
                     </li>
                     </>
@@ -243,10 +245,12 @@ const Header: React.FC = () => {
                 </ul>
               </li>
               <li className="menu-item menu-item-has-children">
-                <Link to="/louisiana-will" onClick={closeMobileMenu}>Fill Now</Link>
+                <Link to="/llc/louisiana" onClick={closeMobileMenu}>Fill Now</Link>
                 <ul className="sub-menu">
-                  <li><Link to="/louisiana-will" onClick={closeMobileMenu}>Louisiana Will</Link></li>
-                  <li><Link to="/llc/louisiana" onClick={closeMobileMenu}>Louisiana LLC</Link></li>
+                  <li><Link to="/llc/louisiana" onClick={closeMobileMenu}>Business (LLC)</Link></li>
+                  <li><Link to="/fill-now/power-of-attorney" onClick={closeMobileMenu}>Power of Attorney</Link></li>
+                  <li><Link to="/fill-now/will" onClick={closeMobileMenu}>Will</Link></li>
+                  <li><Link to="/fill-now/trust" onClick={closeMobileMenu}>Living Trust</Link></li>
                 </ul>
               </li>
               </>

@@ -114,6 +114,11 @@ const dropRoutes = require('../src/routes/drops');
 app.use('/api/drops', dropRoutes);
 console.log('Loaded drop routes');
 
+// Live will preview for the free Fill Now tool. Drafted in-process, no database.
+const docPreviewRoutes = require('../src/routes/docPreview');
+app.use('/api/doc-preview', docPreviewRoutes);
+console.log('Loaded will preview routes');
+
 // Referral codes (GeauxCounsel member referrals). Supabase-only.
 const referralRoutes = require('../src/routes/referrals');
 app.use('/api/referrals', referralRoutes);

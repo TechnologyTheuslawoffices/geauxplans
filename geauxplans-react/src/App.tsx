@@ -41,7 +41,7 @@ import ThankYouResources from './pages/ThankYouResources';
 import StarterKit from './pages/StarterKit';
 import StarterKitThankYou from './pages/StarterKitThankYou';
 import LlcFilingTool from './pages/LlcFilingTool';
-import WillPreviewTool from './pages/WillPreviewTool';
+import FillNow from './pages/FillNow';
 import LegalEdgePlanContract from './pages/LegalEdgePlanContract';
 import Article from './pages/Article';
 
@@ -74,7 +74,7 @@ const NotFound: React.FC = () => (
 // Routes where we hide the header/footer (design mode). The starter-kit pages
 // and the free LLC and will tools are paid-ad landing pages: one message, one form, no site navigation to
 // wander off into, so they render their own minimal brand bar instead.
-const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit', '/llc/louisiana', '/louisiana-will'];
+const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit', '/llc/louisiana', '/louisiana-will', '/fill-now'];
 
 const isAccountPath = (path: string) => path === '/my-account' || path.startsWith('/my-account/');
 
@@ -130,7 +130,9 @@ function App() {
             <Routes>
               <Route path="/" element={<EstatePlanning />} />
               <Route path="/estate-planning" element={<EstatePlanningPage />} />
-              <Route path="/louisiana-will" element={<WillPreviewTool />} />
+              <Route path="/fill-now/:plan" element={<FillNow />} />
+              {/* The first Fill Now tool lived here; ads and links still point at it. */}
+              <Route path="/louisiana-will" element={<Navigate to="/fill-now/will" replace />} />
               <Route path="/learn" element={<Learn />} />
               <Route path="/shop" element={<Shop />} />
               <Route path="/about" element={<About />} />

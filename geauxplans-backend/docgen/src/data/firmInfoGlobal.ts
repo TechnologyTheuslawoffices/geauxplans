@@ -16,19 +16,23 @@
 // those derived fields are supplied here as literals as well (the same flat
 // shape the interview test-data preset already uses).
 
-const arizonaState = {
-  Name: 'Arizona',
-  Abbrev: 'AZ',
-  ParishCounty: 'County',
+// GeauxPlans only drafts Louisiana documents, and the will templates print the
+// firm's state on the signing line ("signed at ____, {firmAddresses[0].State}"),
+// so the state must be Louisiana even while the rest of this record is a
+// placeholder.
+const louisianaState = {
+  Name: 'Louisiana',
+  Abbrev: 'LA',
+  ParishCounty: 'Parish',
 };
 
 const firmMainAddress = {
   StreetAddress1: '1000 S 400 East',
   StreetAddress2: '',
   City: 'MadeUp Town',
-  State: arizonaState,
+  State: louisianaState,
   Zip: '23423',
-  CityStateZip: 'MadeUp Town, Arizona 23423',
+  CityStateZip: 'MadeUp Town, Louisiana 23423',
 };
 
 const firmInfoGlobal: Record<string, unknown> = {
@@ -41,7 +45,7 @@ const firmInfoGlobal: Record<string, unknown> = {
   FirmEmail: 'staff@made-upfirm.com',
   FirmWebsite: 'made-upfirm.com',
 
-  FirmParishCounty: 'County',
+  FirmParishCounty: 'Parish',
   FirmParish: 'Box Elder',
 
   firmAddresses: [firmMainAddress],
@@ -51,9 +55,9 @@ const firmInfoGlobal: Record<string, unknown> = {
   FirmStreet1: '1000 S 400 East',
   FirmStreet2: null,
   FirmCity: 'MadeUp Town',
-  FirmState: 'Arizona',
+  FirmState: 'Louisiana',
   FirmZip: '23423',
-  FirmBlockAddress: '1000 S 400 East\nMadeUp Town, Arizona 23423',
+  FirmBlockAddress: '1000 S 400 East\nMadeUp Town, Louisiana 23423',
 
   AttorneysAndStaff: [
     {

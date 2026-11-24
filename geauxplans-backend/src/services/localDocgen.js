@@ -156,4 +156,5 @@ module.exports = {
   processSubmission,
   getDocuments,
   testConnection,
+  loadEngine,
 };

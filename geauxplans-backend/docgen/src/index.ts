@@ -40,6 +40,8 @@ export interface GenerateOptions {
   data: Record<string, unknown>;
   /** Catalog to resolve the app from. Defaults to EstatePlanning. */
   catalogName?: string;
+  /** Render only the templates this accepts; all of the app's documents when omitted. */
+  onlyDocs?: (templateName: string) => boolean;
 }
 
 /**
@@ -104,7 +106,7 @@ export async function generateDocuments(options: GenerateOptions): Promise<Gener
 }
 
 async function generateDocumentsInner(options: GenerateOptions): Promise<GenerateResult> {
-  const { appName, data, catalogName = DEFAULT_CATALOG } = options;
+  const { appName, data, catalogName = DEFAULT_CATALOG, onlyDocs } = options;
 
   await ensureDataLoaded();
 
@@ -124,7 +126,8 @@ async function generateDocumentsInner(options: GenerateOptions): Promise<Generat
     app,
     data,
     adapter.buildFullContext,
-    DataLoader.getTemplateBasePath(catalogName)
+    DataLoader.getTemplateBasePath(catalogName),
+    onlyDocs
   );
 
   const documents: GeneratedDocument[] = [];

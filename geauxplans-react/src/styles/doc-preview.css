@@ -1,107 +1,72 @@
-/* Free Louisiana will preview (/louisiana-will). Layout comes from
-   llc-filing-tool.css (lf-*); this file adds the will document itself. */
+/*
+ * The live, locked document preview beside a Fill Now interview
+ * (components/DocPreviewPane.tsx).
+ */
 
-.wp-inline {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
+.fill-now-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: 28px;
+  align-items: start;
 }
 
-.wp-inline .lf-field {
-  flex: 1;
+.fill-now-preview {
+  position: sticky;
+  top: 16px;
 }
 
-.wp-inline .lf-link-btn {
-  margin: 0 0 26px;
+@media (max-width: 991px) {
+  .fill-now-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .fill-now-preview {
+    position: static;
+  }
 }
 
-.wp-add {
-  display: block;
-  margin: 0 0 16px;
+.fill-now-intro {
+  margin-bottom: 20px;
 }
 
-.wp-quick {
+.fill-now-intro h1 {
+  font-size: 1.7rem;
+  margin-bottom: 6px;
+}
+
+.fill-now-who {
+  display: inline-flex;
+  margin: 8px 0 4px;
+}
+
+.fill-now-saved {
+  color: #6c757d;
+  font-size: 0.85rem;
+}
+
+.dp-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
-.lf-tabs-btn {
+.dp-tabs button {
   border: 1px solid #1a1acc;
   background: #fff;
   color: #1a1acc;
   border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  padding: 4px 12px;
+  font-size: 0.8rem;
   cursor: pointer;
 }
 
-.lf-tabs-btn:hover {
-  background: #eef0ff;
+.dp-tabs button.active {
+  background: #1a1acc;
+  color: #fff;
 }
 
-.wp-legatee {
-  display: grid;
-  grid-template-columns: 2fr 1.4fr 0.8fr;
-  gap: 10px;
-  align-items: end;
-  border-top: 1px solid #eee;
-  padding-top: 12px;
-}
-
-.wp-legatee:first-of-type {
-  border-top: none;
-  padding-top: 0;
-}
-
-.wp-legatee .lf-link-btn {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-
-.wp-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 4px 0 8px;
-}
-
-.wp-total .lf-link-btn {
-  margin: 0;
-}
-
-.wp-total span {
-  font-weight: 700;
-  color: #8a1c12;
-}
-
-.wp-total span.ok {
-  color: #1d6b35;
-}
-
-.wp-buy {
-  display: grid;
-  gap: 10px;
-  margin: 18px 0 12px;
-}
-
-.wp-download {
-  margin: 0;
-}
-
-.wp-fine {
-  font-size: 0.8rem;
-  color: #777;
-}
-
-.lf-tabs button .fa-lock {
-  font-size: 0.75em;
-  margin-right: 2px;
-}
-
-/* The will page. Sized in container units so it scales like paper. */
+/* A document page. Sized in container units so it scales like paper. */
 .wp-sheet {
   position: relative;
   container-type: inline-size;
@@ -254,12 +219,84 @@
   font-weight: 700;
 }
 
-@media (max-width: 520px) {
-  .wp-legatee {
-    grid-template-columns: 1fr 1fr;
-  }
+/* Page-by-page navigation: a drafted document runs to dozens of pages. */
+.wp-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  color: #1a1a2e;
+}
 
-  .wp-legatee .lf-field:first-child {
-    grid-column: 1 / -1;
-  }
+.wp-pager button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #1a1acc;
+  border-radius: 50%;
+  background: #fff;
+  color: #1a1acc;
+  cursor: pointer;
+}
+
+.wp-pager button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.wp-pager .fa-lock {
+  font-size: 0.75em;
+  margin-right: 2px;
+}
+
+.wp-drafting-note {
+  margin-left: auto;
+  color: #777;
+  font-size: 0.8rem;
+}
+
+.wp-sheet-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wp-pending {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #555;
+  font-size: 0.95rem;
+  padding: 0 24px;
+  text-align: center;
+}
+
+
+.fill-now-container {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.fill-now-who button {
+  border: 1px solid #1a1acc;
+  background: #fff;
+  color: #1a1acc;
+  padding: 7px 16px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.fill-now-who button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.fill-now-who button:last-child {
+  border-radius: 0 8px 8px 0;
+  border-left: 0;
+}
+
+.fill-now-who button.active {
+  background: #1a1acc;
+  color: #fff;
 }

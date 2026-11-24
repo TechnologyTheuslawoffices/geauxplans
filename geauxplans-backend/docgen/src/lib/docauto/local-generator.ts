@@ -1097,7 +1097,9 @@ export async function generateDocumentsLocally(
   app: KnacklyApp,
   interviewData: Record<string, unknown>,
   buildFullContext: (data: Record<string, unknown>) => Record<string, unknown>,
-  templateBasePath: string
+  templateBasePath: string,
+  /** When set, only templates it accepts are rendered (e.g. the will alone for a live preview). */
+  onlyDocs?: (templateName: string) => boolean
 ): Promise<LocalGenerateResult> {
   const errors: string[] = [];
   const documents: Array<{ name: string; blob: Blob }> = [];
@@ -1366,7 +1368,7 @@ export async function generateDocumentsLocally(
   });
 
   const appTemplate = app.templates?.[0] || '';
-  const activeDocs = getActiveDocuments(appTemplate, data);
+  const activeDocs = getActiveDocuments(appTemplate, data).filter(d => !onlyDocs || onlyDocs(d.name));
 
   console.log(`[DocGen] Detected ${activeDocs.length} document refs (incl. list-iterated):`,
     activeDocs.map(d => d.iterIndex ? `${d.name}#${d.iterIndex}` : d.name));
