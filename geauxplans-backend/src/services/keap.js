@@ -127,16 +127,28 @@ const LEAD_SOURCE_TAGS = {
   // campaign owns the matching "Download" history tag (1656 / 1658).
   lead_magnet_ep_made_simple: [1654],     // Start Lead Magnet Sequence (EP Made Simple)
   lead_magnet_top_10_mistakes: [1464],    // Start Lead Magnet Sequence (Top 10 EP Mistakes)
-  // Ad-funnel starter kit (/starter-kit). No Keap trigger tag exists for it
-  // yet, so the contact is created but starts no sequence. Once campaign 212
-  // has a "Start Lead Magnet Sequence (LA Starter Kit)" trigger, put its id
-  // here and run `npm run keap:verify-tags`.
-  lead_magnet_la_starter_kit: [],
+  // Ad-funnel starter kit (/starter-kit), the front of the social-ad funnel.
+  lead_magnet_la_starter_kit: [2086],     // Start Lead Magnet Sequence (LA Starter Kit)
   // Free LLC filing tool (/llc/louisiana). Same as above: no trigger tag yet,
   // so the contact lands in Keap without starting a sequence.
   lead_magnet_la_llc_filing: [],
   // Free will preview (/louisiana-will). No trigger tag yet either.
   lead_magnet_la_will_preview: [],
+  // Fill Now "email me a reminder" (/fill-now/:plan): brings back visitors
+  // who started a plan and left before paying.
+  fill_now_started: [2088],               // Start Finish Your Plan Sequence
+};
+
+/**
+ * Fill Now plan slug -> the tag saying which plan a reminder signup started.
+ * Applied alongside 2088 in the same request, so the Finish Your Plan
+ * campaign's decision diamond can route each contact to emails that link to
+ * the right plan.
+ */
+const FILL_NOW_PLAN_TAGS = {
+  will: 2092,               // GeauxPlans - Fill Now Started (Will)
+  trust: 2094,              // GeauxPlans - Fill Now Started (Trust)
+  'power-of-attorney': 2096, // GeauxPlans - Fill Now Started (Power of Attorney)
 };
 
 /**
@@ -168,6 +180,7 @@ function configuredTagIds() {
     ...Object.values(FORM_TYPE_TAGS).flat(),
     ...DOCUMENTS_COMPLETE_TAGS,
     ...Object.values(LEAD_SOURCE_TAGS).flat(),
+    ...Object.values(FILL_NOW_PLAN_TAGS),
   ])];
 }
 
@@ -455,6 +468,7 @@ module.exports = {
   FORM_TYPE_TAGS,
   DOCUMENTS_COMPLETE_TAGS,
   LEAD_SOURCE_TAGS,
+  FILL_NOW_PLAN_TAGS,
   submissionTags,
   configuredTagIds,
 };

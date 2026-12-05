@@ -199,8 +199,8 @@ const EstatePlanning: React.FC = () => {
             <p className="gx-lede">Answer a few questions and we’ll match you with the plan that fits your life.</p>
             <p className="gx-lede home-finder-know">Already know what you want?</p>
             <div className="gx-pill-row">
-              <Link to="/will-based-estate-plan" className="gx-pill">Continue with Will <Chevron /></Link>
-              <Link to="/trust-based-estate-plan" className="gx-pill">Continue with Trust <Chevron /></Link>
+              <button type="button" className="gx-pill" onClick={() => setPurchaseCard(PLAN_CARDS[1])}>Continue with Will <Chevron /></button>
+              <button type="button" className="gx-pill" onClick={() => setPurchaseCard(PLAN_CARDS[2])}>Continue with Trust <Chevron /></button>
             </div>
           </div>
           <div className="reveal reveal-d1">
@@ -302,16 +302,13 @@ const EstatePlanning: React.FC = () => {
               <p>Find out how to start your Limited Liability Company.</p>
               <ul className="article-list">
                 <li>
-                  <span className="article-date">March 29, 2023</span>
-                  <Link to="/learn">The Ultimate Guide to Starting a Business <Chevron /></Link>
+                  <Link to="/business-planning-articles/guide-to-starting-a-business">The Ultimate Guide to Starting a Business <Chevron /></Link>
                 </li>
                 <li>
-                  <span className="article-date">January 27, 2023</span>
-                  <Link to="/learn">Do I Need an LLC? <Chevron /></Link>
+                  <Link to="/business-planning-articles/do-i-need-an-llc">Do I Need an LLC? <Chevron /></Link>
                 </li>
                 <li>
-                  <span className="article-date">September 16, 2022</span>
-                  <Link to="/learn">How Does an LLC Provide Asset Protection and Why Do I Need One? <Chevron /></Link>
+                  <Link to="/business-planning-articles/llc-provide-asset-protection">How Does an LLC Provide Asset Protection and Why Do I Need One? <Chevron /></Link>
                 </li>
               </ul>
             </div>
@@ -320,16 +317,13 @@ const EstatePlanning: React.FC = () => {
               <p>Learn everything you need to know about estate planning.</p>
               <ul className="article-list">
                 <li>
-                  <span className="article-date">February 8, 2023</span>
-                  <Link to="/learn">Make a Will Online in 3 Easy Steps <Chevron /></Link>
+                  <Link to="/estate-planning-articles/make-a-will-online">Make a Will Online in 3 Easy Steps <Chevron /></Link>
                 </li>
                 <li>
-                  <span className="article-date">January 26, 2023</span>
-                  <Link to="/learn">Five of the Most Useful Limited Powers of Attorney <Chevron /></Link>
+                  <Link to="/estate-planning-articles/power-of-attorney-limited">Five of the Most Useful Limited Powers of Attorney <Chevron /></Link>
                 </li>
                 <li>
-                  <span className="article-date">January 23, 2023</span>
-                  <Link to="/learn">The Difference Between a General, Limited, Durable, and Springing Power of Attorney <Chevron /></Link>
+                  <Link to="/estate-planning-articles/power-of-attorney-durable">The Difference Between a General, Limited, Durable, and Springing Power of Attorney <Chevron /></Link>
                 </li>
               </ul>
             </div>

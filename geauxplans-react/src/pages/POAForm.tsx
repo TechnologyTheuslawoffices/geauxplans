@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import api from '../services/api';
 import AIAttorneyChat from './AIAttorneyChat';
 import DocPreviewPane from '../components/DocPreviewPane';
+import FillNowReminder from '../components/FillNowReminder';
 import { LA_CITIES } from '../data/louisianaCities';
 import { clearFillNowDraft, readFillNowDraft, writeFillNowDraft, type FillNowPlan } from '../data/fillNow';
 import '../styles/poa-form.css';
@@ -2250,6 +2251,8 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
   const renderStartPage = () => {
     const isPOA2Person = formType === 'powerOfAttorneyForm2Person';
     const isTrust = formType.startsWith('trustBasedEstatePlan');
+    const isWill = formType.startsWith('willBasedEstatePlan');
+    const isWill2Person = formType === 'willBasedEstatePlan2Person';
 
     return (
       <div className="poa-page">
@@ -2272,6 +2275,26 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
               <li>Identify key people (like trustees, executors, and agents)</li>
               <li>Understand which assets should be titled in your trust</li>
               <li>Know what not to transfer to your trust. As a general rule, most assets should be transferred to your trust to avoid probate. However, ownership of certain assets—<strong>like retirement plans and other qualified or tax-deferred investments</strong>—should remain outside your trust).</li>
+            </ul>
+            <p><strong><em>No need to remember it all right now.</em></strong> We'll guide you step-by-step and explain everything as you go</p>
+            <p>Ready to get started? Let's Geaux!</p>
+          </>
+        ) : isWill ? (
+          <>
+            <p><strong>Welcome to GeauxPlans</strong></p>
+            <p>You're about to take the first step in reviewing and securing your estate plan—great job.</p>
+            <p>Your custom estate plan includes{isWill2Person ? ', for each of you' : ''}:</p>
+            <ul>
+              <li>A <strong>Last Will and Testament</strong>, written under Louisiana law, that says who receives your property and who settles your succession</li>
+              <li>A <strong>Financial Power of Attorney</strong> and <strong>Medical Power of Attorney</strong></li>
+              <li>An <strong>Advance Directive (Living Will)</strong> and a <strong>HIPAA Release</strong></li>
+              <li><strong>Signing instructions</strong> for completing your documents before a notary and two witnesses</li>
+            </ul>
+            <p>Throughout this process, we'll help you:</p>
+            <ul>
+              <li>Identify key people (like your executor, agents, and a tutor for any minor children)</li>
+              <li>Decide who receives your property, and whether a beneficiary's share is given outright or held in trust until a certain age</li>
+              <li>Understand Louisiana rules such as forced heirship, which may give some children a share of your estate</li>
             </ul>
             <p><strong><em>No need to remember it all right now.</em></strong> We'll guide you step-by-step and explain everything as you go</p>
             <p>Ready to get started? Let's Geaux!</p>
@@ -6730,14 +6753,6 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
 
   return (
     <div className={`poa-form-page${fillNow ? ' fill-now-page' : ''}`}>
-      {fillNow && (
-        <header className="lf-brand-bar">
-          <div className="lf-container lf-brand-inner">
-            <Link to="/"><img src="/img/logo.svg" alt="GeauxPlans" className="lf-logo" /></Link>
-            {!isAuthenticated && <Link to="/login" className="lf-login">Log in</Link>}
-          </div>
-        </header>
-      )}
       <div className={fillNow ? 'container-fluid fill-now-container py-4' : 'container py-4'}>
         <div className="row justify-content-center">
           <div className={fillNow ? 'col-12' : 'col-lg-10'}>
@@ -6765,7 +6780,7 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
                     {fillNow.coupleLabel} &middot; ${fillNow.priceCouple}
                   </button>
                 </div>
-                <div className="fill-now-saved">Your answers are kept on this device until you check out.</div>
+                <FillNowReminder plan={fillNow.slug} couple={couple} />
               </div>
             )}
 

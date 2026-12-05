@@ -7,6 +7,7 @@ interface PurchaseModalProduct {
   id: number;
   name: string;
   description: string;
+  includes?: string[];
   priceSolo: number;
   priceCouple: number;
 }
@@ -37,6 +38,11 @@ const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }) => {
         <div className="text-center mb-4">
           <h2 style={{ color: '#1a1acc' }}>{product.name}</h2>
           <p className="text-muted fst-italic">{product.description}</p>
+          {product.includes && (
+            <ul className="purchase-modal-includes">
+              {product.includes.map(item => <li key={item}>{item}</li>)}
+            </ul>
+          )}
           <p className="mb-4">Average time to build a plan: <strong style={{ color: '#1a1acc' }}>20 minutes</strong></p>
         </div>
 

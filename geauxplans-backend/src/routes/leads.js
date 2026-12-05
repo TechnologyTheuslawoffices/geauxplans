@@ -18,7 +18,7 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { supabase } = require('../config/supabase');
-const { keapService, LEAD_SOURCE_TAGS } = require('../services/keap');
+const { keapService, LEAD_SOURCE_TAGS, FILL_NOW_PLAN_TAGS } = require('../services/keap');
 
 const router = express.Router();
 
@@ -31,9 +31,21 @@ const SOURCES = [
   'lead_magnet_la_starter_kit',
   'lead_magnet_la_llc_filing',
   'lead_magnet_la_will_preview',
+  'fill_now_started',
 ];
 
 /** Human-readable opt-in reason recorded on the Keap contact. */
+/**
+ * Keap tags for a lead: its source's trigger tags, plus, for a Fill Now
+ * reminder, the tag naming which plan was started. The plan tag goes first so
+ * it is already on the contact when 2088 starts the Finish Your Plan campaign.
+ */
+function leadTags(source, details) {
+  const tags = LEAD_SOURCE_TAGS[source] || [];
+  const planTag = source === 'fill_now_started' ? FILL_NOW_PLAN_TAGS[details?.plan] : undefined;
+  return planTag ? [planTag, ...tags] : tags;
+}
+
 const SOURCE_LABELS = {
   contact: 'GeauxPlans Contact Form',
   webinar_rsvp: 'GeauxPlans Webinar RSVP',
@@ -43,6 +55,7 @@ const SOURCE_LABELS = {
   lead_magnet_la_starter_kit: 'GeauxPlans Lead Magnet: Louisiana Estate Planning Starter Kit',
   lead_magnet_la_llc_filing: 'GeauxPlans Lead Magnet: Free Louisiana LLC Filing Tool',
   lead_magnet_la_will_preview: 'GeauxPlans Lead Magnet: Louisiana Will Preview',
+  fill_now_started: 'GeauxPlans Fill Now: Started a Plan',
 };
 
 
@@ -126,7 +139,7 @@ router.post(
           phone,
           zip: details.zipCode || '',
           source: SOURCE_LABELS[source],
-          tags: LEAD_SOURCE_TAGS[source] || [],
+          tags: leadTags(source, details),
         });
         if (result.success) {
           keapStatus = 'synced';

@@ -18,7 +18,11 @@ const Header: React.FC = () => {
   useEffect(() => {
     const measure = () => {
       const header = document.getElementById('site-header');
-      if (header) setHeaderHeight(header.offsetHeight);
+      if (header) {
+        setHeaderHeight(header.offsetHeight);
+        // Lets sticky panels (the Fill Now and LLC previews) sit below the fixed header.
+        document.documentElement.style.setProperty('--site-header-h', `${header.offsetHeight}px`);
+      }
     };
     measure();
     window.addEventListener('resize', measure);

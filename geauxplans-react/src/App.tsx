@@ -40,6 +40,7 @@ import ThankYouReservation from './pages/ThankYouReservation';
 import ThankYouResources from './pages/ThankYouResources';
 import StarterKit from './pages/StarterKit';
 import StarterKitThankYou from './pages/StarterKitThankYou';
+import StarterKitGuide from './pages/StarterKitGuide';
 import LlcFilingTool from './pages/LlcFilingTool';
 import FillNow from './pages/FillNow';
 import LegalEdgePlanContract from './pages/LegalEdgePlanContract';
@@ -72,9 +73,12 @@ const NotFound: React.FC = () => (
 );
 
 // Routes where we hide the header/footer (design mode). The starter-kit pages
-// and the free LLC and will tools are paid-ad landing pages: one message, one form, no site navigation to
-// wander off into, so they render their own minimal brand bar instead.
-const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit', '/llc/louisiana', '/louisiana-will', '/fill-now'];
+// are paid-ad landing pages: one message, one form, no site navigation to wander
+// off into, so they render its own minimal brand bar instead.
+const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit'];
+// The Fill Now tools keep the site's header and footer, but not the AI assistant,
+// whose floating button would cover the live preview.
+const NO_ASSISTANT_ROUTES = ['/llc/louisiana', '/louisiana-will', '/fill-now'];
 
 const isAccountPath = (path: string) => path === '/my-account' || path.startsWith('/my-account/');
 
@@ -107,6 +111,7 @@ const ScrollToTop: React.FC = () => {
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   const isDesignMode = DESIGN_MODE_ROUTES.some(route => location.pathname.startsWith(route));
+  const hideAssistant = isDesignMode || NO_ASSISTANT_ROUTES.some(route => location.pathname.startsWith(route));
 
   return (
     <div className="App">
@@ -116,7 +121,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       {!isDesignMode && <Footer />}
       {/* Site-wide AI assistant. Hidden in design mode (/poa-form), which has
           its own in-interview "Talk to an Attorney (AI)". */}
-      {!isDesignMode && <GeauxPilot />}
+      {!hideAssistant && <GeauxPilot />}
     </div>
   );
 };
@@ -169,6 +174,7 @@ function App() {
               <Route path="/thank-you-complimentary-resources" element={<ThankYouResources />} />
               <Route path="/starter-kit" element={<StarterKit />} />
               <Route path="/starter-kit/thank-you" element={<StarterKitThankYou />} />
+              <Route path="/starter-kit/guide" element={<StarterKitGuide />} />
               <Route path="/legal-edge-plan-contract" element={<LegalEdgePlanContract />} />
               <Route path="/estate-planning-articles/:slug" element={<Article />} />
               <Route path="/business-planning-articles/:slug" element={<Article />} />

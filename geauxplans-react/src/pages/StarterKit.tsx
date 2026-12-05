@@ -177,8 +177,7 @@ const StarterKit: React.FC = () => {
             here, and most national estate planning guides skip right past them.
           </p>
           <p>
-            GeauxPlans is made in Louisiana, for Louisiana families, by the team at Theus Law
-            Offices.
+            GeauxPlans is made in Louisiana, for Louisiana families.
           </p>
           <a href="#get-the-kit" className="sk-submit sk-submit-inline">Get my free starter kit</a>
         </div>

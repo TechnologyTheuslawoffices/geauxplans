@@ -207,7 +207,7 @@ const DocPreviewPane: React.FC<DocPreviewPaneProps> = ({ formType, formData, pag
             >
               <i className="fas fa-chevron-left" aria-hidden="true" />
             </button>
-            <span>
+            <span className="wp-pager-label">
               {page.locked && <i className="fas fa-lock" aria-hidden="true" />} Page {page.number} of {pages.length}
             </span>
             <button

@@ -337,7 +337,7 @@
 /* The live form. */
 .lf-preview-sticky {
   position: sticky;
-  top: 16px;
+  top: calc(var(--site-header-h, 0px) + 16px);
 }
 
 .lf-tabs {

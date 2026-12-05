@@ -12,7 +12,7 @@
 
 .fill-now-preview {
   position: sticky;
-  top: 16px;
+  top: calc(var(--site-header-h, 0px) + 16px);
 }
 
 @media (max-width: 991px) {
@@ -299,4 +299,59 @@
 .fill-now-who button.active {
   background: #1a1acc;
   color: #fff;
+}
+
+/* A fixed-width label so the next-page button stays put as the page number
+   and the lock icon change. */
+.wp-pager-label {
+  min-width: 10em;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Email me a reminder" box in the Fill Now intro. */
+.fill-now-reminder {
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+.fill-now-reminder label {
+  display: block;
+  margin-bottom: 6px;
+  color: #555;
+}
+
+.fill-now-reminder-row {
+  display: flex;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.fill-now-reminder-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.fill-now-reminder-row button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #1a1acc;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fill-now-reminder-row button:disabled {
+  opacity: 0.6;
+}
+
+.fill-now-reminder-error {
+  display: block;
+  margin-top: 4px;
+  color: #c0392b;
 }

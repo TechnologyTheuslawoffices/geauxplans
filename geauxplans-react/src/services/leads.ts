@@ -13,7 +13,8 @@ export type LeadSource =
   | 'webinar_registration'
   | 'lead_magnet_la_starter_kit'
   | 'lead_magnet_la_llc_filing'
-  | 'lead_magnet_la_will_preview';
+  | 'lead_magnet_la_will_preview'
+  | 'fill_now_started';
 
 export interface LeadPayload {
   source: LeadSource;

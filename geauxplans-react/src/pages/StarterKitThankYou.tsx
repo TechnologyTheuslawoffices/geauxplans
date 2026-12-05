@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import '../styles/starter-kit.css';
 
 /**
- * Post-opt-in page for the starter kit funnel. It confirms the email and
- * introduces GeauxPlans for the first time, with a soft link to the quiz.
- * The follow-up email sequence does the selling.
+ * Post-opt-in page for the starter kit funnel. It hands over the kit right
+ * away (/starter-kit/guide) and points to the next step, starting a will in
+ * Fill Now. The follow-up email sequence does the rest of the selling.
  */
 const StarterKitThankYou: React.FC = () => {
   return (
@@ -19,11 +19,14 @@ const StarterKitThankYou: React.FC = () => {
       <section className="sk-hero sk-thanks">
         <div className="sk-container sk-narrow">
           <p className="sk-eyebrow">You&rsquo;re in</p>
-          <h1>Check your inbox</h1>
+          <h1>Your starter kit is ready</h1>
           <p className="sk-lede">
-            Your Louisiana Estate Planning Starter Kit is on its way. If you don&rsquo;t see it in a
-            few minutes, check your promotions or spam folder.
+            Read it now. We&rsquo;ll also email you a copy, plus a few short tips on getting your
+            Louisiana estate plan done.
           </p>
+          <div className="sk-thanks-actions">
+            <Link to="/starter-kit/guide" className="sk-submit sk-submit-inline">Open my starter kit</Link>
+          </div>
         </div>
       </section>
 
@@ -32,12 +35,13 @@ const StarterKitThankYou: React.FC = () => {
           <h2>When you&rsquo;re ready for the next step</h2>
           <p>
             GeauxPlans lets Louisiana residents create a will, living trust, and powers of attorney
-            online, in about 30 minutes, with plans starting at $99. Answer a few questions and
-            we&rsquo;ll recommend the plan that fits your family.
+            online, in about 30 minutes. Start free and watch your documents fill in as you answer;
+            you only pay when you&rsquo;re ready for the finished documents.
           </p>
-          <Link to="/estate-planning" className="sk-submit sk-submit-inline">
-            Find my plan
-          </Link>
+          <div className="sk-thanks-actions">
+            <Link to="/fill-now/will" className="sk-submit sk-submit-inline">Start my will free</Link>
+            <Link to="/estate-planning" className="sk-submit sk-submit-inline sk-submit-ghost">Help me choose a plan</Link>
+          </div>
         </div>
       </section>
 

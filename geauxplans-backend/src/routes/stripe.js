@@ -791,15 +791,10 @@ async function handleSuccessfulPayment(session) {
       };
 
       // handlePurchase takes a product identifier and applies that SKU's trigger
-      // tags. Estate plans keep the long-standing "first product only" behaviour;
-      // business items each carry a distinct SKU (an LLC + RA + OA cart must fire
-      // all three), so they are tagged individually by their string sku code.
-      const syncTargets = [];
-      const firstEstate = resolved.find(r => !r.business);
-      if (firstEstate) syncTargets.push(firstEstate.productId);
-      for (const r of resolved) {
-        if (r.business) syncTargets.push(r.sku);
-      }
+      // tags. Every distinct item in the cart is tagged, so a plan bought with
+      // the Legal Edge Plan fires both the plan's tag and Legal Edge's (885), and
+      // an LLC + RA + OA cart fires all three. Business items go by sku code.
+      const syncTargets = [...new Set(resolved.map(r => (r.business ? r.sku : r.productId)))];
 
       for (const target of syncTargets) {
         try {

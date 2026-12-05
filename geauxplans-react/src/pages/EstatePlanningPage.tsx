@@ -101,6 +101,8 @@ const PLANS: {
   price: string;
   name: string;
   description: string;
+  /** Shown as a bullet list under the description. */
+  includes?: string[];
   link: string;
   illustration: IllustrationName;
 }[] = [
@@ -122,7 +124,15 @@ const PLANS: {
     priceCouple: 599,
     price: 'From $399',
     name: 'Trust-Based Estate Plan',
-    description: 'The Trust-Based Estate Plan includes a Revocable Living Trust, Pourover Will, Financial Power of Attorney, Medical Power of Attorney, as well as an Advance Healthcare Directive (a/k/a "Living Will"). You can also appoint a Tutor for your minor children.',
+    description: 'The Trust-Based Estate Plan includes:',
+    includes: [
+      'Revocable Living Trust',
+      'Pourover Will',
+      'Financial Power of Attorney',
+      'Medical Power of Attorney',
+      'Advance Healthcare Directive (a/k/a "Living Will")',
+      'Tutor for your minor children',
+    ],
     link: '/trust-based-estate-plan',
     illustration: 'shield',
   },
@@ -133,7 +143,14 @@ const PLANS: {
     priceCouple: 299,
     price: 'From $199',
     name: 'Will-Based Estate Plan',
-    description: 'The Will-Based Estate Plan includes a Last Will and Testament, Financial Power of Attorney, Medical Power of Attorney, as well as an Advance Healthcare Directive (a/k/a "Living Will"). You can also appoint a Tutor for your minor children.',
+    description: 'The Will-Based Estate Plan includes:',
+    includes: [
+      'Last Will and Testament',
+      'Financial Power of Attorney',
+      'Medical Power of Attorney',
+      'Advance Healthcare Directive (a/k/a "Living Will")',
+      'Tutor for your minor children',
+    ],
     link: '/will-based-estate-plan',
     illustration: 'will',
   },
@@ -145,11 +162,27 @@ const EstatePlanningPage: React.FC = () => {
     id: number;
     name: string;
     description: string;
+    includes?: string[];
     priceSolo: number;
     priceCouple: number;
   } | null>(null);
 
   useScrollReveal();
+
+  // Opens a plan's purchase popup, where the visitor picks one or two people.
+  const openPlan = (productId: number) => {
+    const plan = PLANS.find(p => p.productId === productId);
+    if (plan) {
+      setModalProduct({
+        id: plan.productId,
+        name: plan.name,
+        description: plan.description,
+        includes: plan.includes,
+        priceSolo: plan.priceSolo,
+        priceCouple: plan.priceCouple,
+      });
+    }
+  };
 
   const handleGetStarted = (product: Product, isMarried: boolean) => {
     navigate(`/checkout?product=${product.id}&type=${isMarried ? '2person' : 'solo'}`);
@@ -216,8 +249,8 @@ const EstatePlanningPage: React.FC = () => {
             </p>
             <p className="gx-lede gx-rise gx-rise-d3">Already know what you want?</p>
             <div className="gx-pill-row gx-rise gx-rise-d3">
-              <Link to="/will-based-estate-plan" className="gx-pill">Continue with Will <Chevron /></Link>
-              <Link to="/trust-based-estate-plan" className="gx-pill">Continue with Trust <Chevron /></Link>
+              <button type="button" className="gx-pill" onClick={() => openPlan(673)}>Continue with Will <Chevron /></button>
+              <button type="button" className="gx-pill" onClick={() => openPlan(676)}>Continue with Trust <Chevron /></button>
               <button type="button" className="gx-pill is-outline" onClick={() => scrollToSection('plans')}>
                 View all plans <Chevron dir="down" />
               </button>
@@ -282,17 +315,16 @@ const EstatePlanningPage: React.FC = () => {
                 <h3>{plan.name}</h3>
                 <div className="gx-card-price">{plan.price}</div>
                 <p>{plan.description}</p>
+                {plan.includes && (
+                  <ul className="gx-card-list">
+                    {plan.includes.map(item => <li key={item}>{item}</li>)}
+                  </ul>
+                )}
                 <div className="gx-card-actions">
                   <button
                     type="button"
                     className="gx-pill"
-                    onClick={() => setModalProduct({
-                      id: plan.productId,
-                      name: plan.name,
-                      description: plan.description,
-                      priceSolo: plan.priceSolo,
-                      priceCouple: plan.priceCouple,
-                    })}
+                    onClick={() => openPlan(plan.productId)}
                   >
                     Start my plan
                   </button>

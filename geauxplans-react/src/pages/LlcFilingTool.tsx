@@ -586,13 +586,6 @@ const LlcFilingTool: React.FC = () => {
 
   return (
     <main className="llc-filing-tool">
-      <header className="lf-brand-bar">
-        <div className="lf-container lf-brand-inner">
-          <Link to="/"><img src="/img/logo.svg" alt="GeauxPlans" className="lf-logo" /></Link>
-          <Link to="/login" className="lf-login">Log in</Link>
-        </div>
-      </header>
-
       <section className="lf-intro">
         <div className="lf-container">
           <p className="lf-eyebrow">Free for Louisiana businesses</p>
@@ -628,15 +621,6 @@ const LlcFilingTool: React.FC = () => {
                 )}
               </div>
             </div>
-
-            <aside className="lf-offer">
-              <h3>Rather we file it for you?</h3>
-              <p>
-                GeauxPlans prepares and files your LLC, can serve as your registered agent, and adds an operating
-                agreement and EIN if you want them.
-              </p>
-              <Link to={fileForMeUrl} className="lf-btn lf-btn-outline">See filing packages</Link>
-            </aside>
           </div>
 
           <div className="lf-preview-col">
@@ -663,12 +647,6 @@ const LlcFilingTool: React.FC = () => {
 
       <footer className="lf-footer">
         <div className="lf-container">
-          <p>&copy; {new Date().getFullYear()} GeauxPlans</p>
-          <p>
-            <Link to="/privacy-policy">Privacy</Link>
-            <span aria-hidden="true"> · </span>
-            <Link to="/terms">Terms</Link>
-          </p>
           <p className="lf-disclaimer">
             This tool fills in the Louisiana Secretary of State&rsquo;s public forms with your answers. It is not legal
             advice, does not create an attorney-client relationship, and GeauxPlans does not file anything unless you

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { getArticlesByCategory, formatArticleDate } from '../data/articles';
+import { getArticlesByCategory } from '../data/articles';
 import '../styles/articles.css';
 
 const BusinessPlanningArticles: React.FC = () => {
@@ -26,7 +26,6 @@ const BusinessPlanningArticles: React.FC = () => {
             {articles.map(article => (
               <article key={article.slug} className="article-card">
                 <div className="article-content">
-                  <span className="article-date">{formatArticleDate(article.date)}</span>
                   <h2><Link to={`/${article.category}/${article.slug}`}>{article.title}</Link></h2>
                   <p>{article.excerpt}</p>
                   <Link to={`/${article.category}/${article.slug}`} className="read-more">Read More →</Link>

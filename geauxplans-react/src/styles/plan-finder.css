@@ -613,6 +613,20 @@
   flex: 1;
 }
 
+.gx-card p:has(+ .gx-card-list) {
+  flex: 0;
+  margin-bottom: 6px;
+}
+
+.gx-card-list {
+  flex: 1;
+  margin: 0 0 12px;
+  padding-left: 1.2em;
+  color: var(--gx-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
 .gx-card-actions {
   display: flex;
   flex-wrap: wrap;
