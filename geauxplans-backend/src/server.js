@@ -50,6 +50,12 @@ app.use(cors({
 // Stripe webhook needs raw body - must be before express.json()
 app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 
+// Word template uploads arrive as the raw .docx body — before express.json, like the webhook.
+app.use('/api/doc-templates', express.raw({
+  type: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/octet-stream'],
+  limit: '4mb',
+}));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -128,6 +134,9 @@ app.use('/api/doc-preview', docPreviewRoutes);
 app.use('/api/referrals', referralRoutes);
 app.use('/api/ai-attorney', aiAttorneyRoutes);
 app.use('/api/ai-assistant', aiAssistantRoutes);
+// Word template manager (staff only). Supabase-only.
+const docTemplateRoutes = require('./routes/docTemplates');
+app.use('/api/doc-templates', docTemplateRoutes);
 
 // The DB-free half of /api/business. In SQLite mode the full router above is
 // already mounted on this prefix and matches first for the paths it defines;

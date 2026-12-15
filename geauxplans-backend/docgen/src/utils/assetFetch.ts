@@ -70,7 +70,36 @@ function resolveAssetPath(url: string): string | null {
   return resolved;
 }
 
+function found(buffer: Buffer): AssetResponse {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => JSON.parse(buffer.toString('utf8')),
+    arrayBuffer: async () =>
+      buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer,
+    text: async () => buffer.toString('utf8'),
+  };
+}
+
+/**
+ * Word templates released through the template manager (services/docTemplates.js), keyed by
+ * template name without ".docx". A released version replaces the shipped file under
+ * data/templates for every document drafted after it is set — inclusions too, since they load
+ * through here as well. Empty means every template comes from data/templates.
+ */
+let templateOverrides: Map<string, Buffer> = new Map();
+
+export function setTemplateOverrides(overrides: Map<string, Buffer>): void {
+  templateOverrides = overrides;
+}
+
 export async function assetFetch(url: string): Promise<AssetResponse> {
+  const template = /^\/?data\/templates\/(.+)\.docx$/i.exec(url.split('?')[0]);
+  if (template) {
+    const override = templateOverrides.get(decodeURIComponent(template[1]));
+    if (override) return found(override);
+  }
+
   const filePath = resolveAssetPath(url);
   if (!filePath) {
     console.warn(`[assetFetch] refusing path outside data dir: ${url}`);
@@ -84,14 +113,7 @@ export async function assetFetch(url: string): Promise<AssetResponse> {
     return notFound(404);
   }
 
-  return {
-    ok: true,
-    status: 200,
-    json: async () => JSON.parse(buffer.toString('utf8')),
-    arrayBuffer: async () =>
-      buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer,
-    text: async () => buffer.toString('utf8'),
-  };
+  return found(buffer);
 }
 
 export { DATA_DIR };

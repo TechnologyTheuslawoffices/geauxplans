@@ -27,6 +27,7 @@
 
 const path = require('path');
 const { transformFormDataToKnackly, appNameForFormType } = require('./knacklyMapping');
+const { applyReleasedTemplates } = require('./docTemplates');
 
 /**
  * The engine is an esbuild bundle (`npm run docgen:build`), not a checked-in
@@ -78,8 +79,9 @@ async function processSubmission(submission) {
     const appName = appNameForFormType(submission.form_type);
     const data = transformFormDataToKnackly(submission.form_data, submission.form_type);
 
-    const { generateDocuments } = loadEngine();
-    const { documents, errors } = await generateDocuments({ appName, data });
+    const engine = loadEngine();
+    await applyReleasedTemplates(engine);
+    const { documents, errors } = await engine.generateDocuments({ appName, data });
 
     // No documents at all is always a failure. The caller would otherwise write
     // an empty bundle over whatever the submission already had and report

@@ -145,3 +145,4 @@ export async function listApps(catalogName: string = DEFAULT_CATALOG): Promise<s
 }
 
 export { zipDocuments };
+export { setTemplateOverrides } from './utils/assetFetch';

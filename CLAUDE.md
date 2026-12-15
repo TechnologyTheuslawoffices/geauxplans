@@ -209,7 +209,21 @@ DOCTOOLS_URL=doc-tools-geaux-ventures.vercel.app
 SUPABASE_URL=<supabase-url>
 SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 JWT_SECRET=<jwt-secret>
+TEMPLATE_ADMIN_EMAILS=   # staff allowed into /admin/templates, comma-separated
 ```
+
+### Word template manager
+
+Staff page `/admin/templates` (frontend `pages/admin/TemplateManager.tsx`, API
+`/api/doc-templates`, service `services/docTemplates.js`). Upload a new version
+of any `data/templates/*.docx` → it is checked against the live version and
+saved as a draft → "Make live" makes the engine draft from it (docgen
+`setTemplateOverrides`, re-read at most once a minute per instance). History is
+kept; the built-in file can always be put back. Storage is GeauxPlans' own
+Supabase (`supabase-migrations/011_doc_template_versions.sql`: table
+`doc_template_versions`, private bucket `doc-templates`) — no GeauxCounsel link.
+Only emails in `TEMPLATE_ADMIN_EMAILS` get in; everyone else gets a 404. The
+client interview is untouched.
 
 ### Submission → Document Generation Flow
 

@@ -45,6 +45,7 @@ import LlcFilingTool from './pages/LlcFilingTool';
 import FillNow from './pages/FillNow';
 import LegalEdgePlanContract from './pages/LegalEdgePlanContract';
 import Article from './pages/Article';
+import TemplateManager from './pages/admin/TemplateManager';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
@@ -78,7 +79,7 @@ const NotFound: React.FC = () => (
 const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit'];
 // The Fill Now tools keep the site's header and footer, but not the AI assistant,
 // whose floating button would cover the live preview.
-const NO_ASSISTANT_ROUTES = ['/llc/louisiana', '/louisiana-will', '/fill-now'];
+const NO_ASSISTANT_ROUTES = ['/llc/louisiana', '/louisiana-will', '/fill-now', '/admin'];
 
 const isAccountPath = (path: string) => path === '/my-account' || path.startsWith('/my-account/');
 
@@ -178,6 +179,8 @@ function App() {
               <Route path="/legal-edge-plan-contract" element={<LegalEdgePlanContract />} />
               <Route path="/estate-planning-articles/:slug" element={<Article />} />
               <Route path="/business-planning-articles/:slug" element={<Article />} />
+              {/* Staff only; the page shows NotFound to everyone else. */}
+              <Route path="/admin/templates" element={<TemplateManager />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AppLayout>

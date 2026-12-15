@@ -53,6 +53,12 @@ app.use(cors({
 // Stripe webhook needs raw body - must be before express.json()
 app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 
+// Word template uploads arrive as the raw .docx body — before express.json, like the webhook.
+app.use('/api/doc-templates', express.raw({
+  type: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/octet-stream'],
+  limit: '4mb',
+}));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -135,6 +141,12 @@ console.log('Loaded AI attorney routes');
 const aiAssistantRoutes = require('../src/routes/aiAssistant');
 app.use('/api/ai-assistant', aiAssistantRoutes);
 console.log('Loaded AI assistant routes');
+
+// Word template manager (staff only, TEMPLATE_ADMIN_EMAILS). Supabase-only, so it
+// loads in both entry points.
+const docTemplateRoutes = require('../src/routes/docTemplates');
+app.use('/api/doc-templates', docTemplateRoutes);
+console.log('Loaded template manager routes');
 
 // Note: Knackly routes are not loaded on Vercel. Documents are drafted by the
 // engine named in DOC_ENGINE, which defaults to the in-process local drafter.

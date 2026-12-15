@@ -16,6 +16,7 @@
 
 const { transformFormDataToKnackly, appNameForFormType } = require('./knacklyMapping');
 const { loadEngine } = require('./localDocgen');
+const { applyReleasedTemplates } = require('./docTemplates');
 
 /** The plans a Fill Now tool can be, and the document behind each preview tab. */
 const PLAN_DOCS = {
@@ -280,8 +281,9 @@ async function buildDocPreview(input) {
   const templates = plan[doc];
 
   const record = transformFormDataToKnackly(formData, formType);
-  const { generateDocuments } = loadEngine();
-  const { documents, errors } = await generateDocuments({
+  const engine = loadEngine();
+  await applyReleasedTemplates(engine);
+  const { documents, errors } = await engine.generateDocuments({
     appName: appNameForFormType(formType),
     data: record,
     onlyDocs: (name) => templates.includes(name),
