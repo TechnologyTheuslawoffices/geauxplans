@@ -3,56 +3,10 @@
  * the answers a new interview starts with, and a full sample interview.
  */
 
-// Form type configurations - each plan has specific pages
-export const FORM_TYPES: Record<string, { title: string; pages: string[]; planType: string }> = {
-  // POA Plans
-  powerOfAttorneyForm: {
-    title: 'Power of Attorney Supplement for One Person',
-    pages: ['start', 'personal_info', 'agents', 'plan_contents', 'fpoa', 'hcpoa', 'hcd', 'review'],
-    planType: 'poa',
-  },
-  powerOfAttorneyForm2Person: {
-    title: 'Power of Attorney Supplement for Two Persons',
-    pages: ['start', 'personal_info', 'agents', 'plan_contents', 'fpoa', 'hcpoa', 'hcd', 'review'],
-    planType: 'poa_couple',
-  },
+import { PLANS, type Plan } from './interview';
 
-  // Trust-Based Plans
-  trustBasedEstatePlanSolo: {
-    title: 'Trust-Based Estate Plan for One Person',
-    pages: ['start', 'personal_info', 'children', 'agents', 'plan_contents', 'executors', 'rlt', 'dor', 'fpoa', 'hcpoa', 'hcd', 'review'],
-    planType: 'single_trust',
-  },
-  trustBasedEstatePlan2Person: {
-    title: 'Trust-Based Estate Plan for 2 Persons',
-    pages: ['start', 'personal_info', 'spouse_info', 'children', 'agents', 'plan_contents', 'executors', 'rlt', 'dor', 'fpoa', 'hcpoa', 'hcd', 'review'],
-    planType: 'joint_trust',
-  },
-
-  // Will-Based Plans
-  willBasedEstatePlan: {
-    title: 'Will-Based Estate Plan',
-    pages: ['start', 'personal_info', 'children', 'agents', 'executors', 'guardians', 'will_distribution', 'fpoa', 'hcpoa', 'hcd', 'review'],
-    planType: 'will_based',
-  },
-  willBasedEstatePlan2Person: {
-    title: 'Will-Based Estate Plan for 2 Persons',
-    pages: ['start', 'personal_info', 'spouse_info', 'children', 'agents', 'executors', 'guardians', 'will_distribution', 'fpoa', 'hcpoa', 'hcd', 'review'],
-    planType: 'will_based_couple',
-  },
-
-  // Minor Child-Centered Plans
-  minorChildEstatePlan: {
-    title: 'Minor Child-Centered Estate Plan',
-    pages: ['start', 'personal_info', 'children', 'guardians', 'children_trusts', 'agents', 'fpoa', 'hcpoa', 'hcd', 'review'],
-    planType: 'minor_child',
-  },
-  minorChildEstatePlan2Person: {
-    title: 'Minor Child-Centered Estate Plan for 2 Persons',
-    pages: ['start', 'personal_info', 'spouse_info', 'children', 'guardians', 'children_trusts', 'agents', 'fpoa', 'hcpoa', 'hcd', 'review'],
-    planType: 'minor_child_couple',
-  },
-};
+// Each plan's title and pages (interview.json).
+export const FORM_TYPES: Record<string, Plan> = PLANS;
 
 
 export interface Party {

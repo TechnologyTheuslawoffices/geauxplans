@@ -2,6 +2,7 @@ import React from 'react';
 import { FORM_TYPES, initialFormData, TEST_PREFILL_DATA } from './formData';
 import { buildDefaults, runChecks, setAnswer } from './engine';
 import { PAGES } from './pages';
+import { stepNumber } from './interview';
 import { ctxFor, drawLegacy, drawList } from './parity';
 import { LegacyPage, legacyErrors } from './legacy/LegacyPages';
 
@@ -44,11 +45,7 @@ function datasets(page: string): Variant[] {
   ];
 }
 
-const step = (formType: string, page: string) => {
-  const key = page === 'children' || page === 'spouse_info' ? 'personal_info' : page;
-  const numbered = FORM_TYPES[formType].pages.filter((p) => p !== 'spouse_info' && p !== 'children');
-  return numbered.indexOf(key) + 1;
-};
+const step = stepNumber;
 
 for (const [page, def] of Object.entries(PAGES)) {
   if (page === 'hcd') continue; // its own test keeps the old page inline

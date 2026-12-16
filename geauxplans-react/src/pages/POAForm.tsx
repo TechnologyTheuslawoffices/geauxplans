@@ -10,6 +10,7 @@ import { clearFillNowDraft, readFillNowDraft, writeFillNowDraft, type FillNowPla
 import QuestionPage, { type PageDef, type InterviewContext } from '../interview/QuestionPage';
 import { PAGES } from '../interview/pages';
 import { runChecks } from '../interview/engine';
+import { applyPlanAnswers, pageName, stepNumber } from '../interview/interview';
 import { SUFFIX_OPTIONS, RELATIONSHIP_OPTIONS, ENTITY_TYPE_OPTIONS, ENTITY_ROLE_OPTIONS, US_STATES, getCountiesForState, handlePhoneChange } from '../interview/lists';
 import { FORM_TYPES, initialFormData, TEST_PREFILL_DATA, createEmptyParty, type FormData, type Party } from '../interview/formData';
 import '../styles/poa-form.css';
@@ -59,30 +60,6 @@ function stripRemovedHcdCodes(data: FormData): FormData {
   return next;
 }
 
-// Page display names for progress bar
-const PAGE_NAMES: Record<string, string> = {
-  start: 'Start',
-  personal_info: 'Personal',
-  spouse_info: 'Second Person',
-  children: 'Children',
-  agents: 'Other Parties',
-  plan_contents: 'Contents',
-  // POA Pages
-  fpoa: 'FPOA',
-  hcpoa: 'HCPOA',
-  hcd: 'HCD',
-  // Trust Pages
-  rlt: 'RLT',
-  dor: 'DOR',
-  // Will Pages
-  executors: 'Executors',
-  guardians: 'Guardians',
-  will_distribution: 'Distribution',
-  // Minor Child Pages
-  children_trusts: 'Children Trusts',
-  // Review
-  review: 'Review',
-};
 
 
 interface POAFormProps {
@@ -154,12 +131,7 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
   // separately. This keeps Executors=5, RLT=6, DOR=7, FPOA=8, HCPOA=9, HCD=10 on
   // the trust flow (and FPOA=5 on the POA-only flow) regardless of solo vs
   // 2-person, matching the legacy site.
-  const getStepNumber = (pageKey: string): number => {
-    const key = pageKey === 'children' || pageKey === 'spouse_info' ? 'personal_info' : pageKey;
-    const numbered = pages.filter((p) => p !== 'spouse_info' && p !== 'children');
-    const idx = numbered.indexOf(key);
-    return idx >= 0 ? idx + 1 : 0;
-  };
+  const getStepNumber = (pageKey: string): number => stepNumber(formType, pageKey);
 
   // Load existing submission
   useEffect(() => {
@@ -262,21 +234,9 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
   };
 
 
-  // Set married flag based on form type
-  // For POA forms: always false (matching WordPress behavior)
-  // For Trust/Will forms: true for 2-person plans
+  // Answers the plan decides (interview.json planAnswers), e.g. married.
   useEffect(() => {
-    const isTwoPerson = formType.includes('2Person');
-    const isPOA = formType.includes('powerOfAttorney');
-
-    // POA forms always have married = false per WordPress
-    // Trust/Will forms set married based on 2-person status
-    const marriedValue = isPOA ? false : isTwoPerson;
-
-    setFormData(prev => ({
-      ...prev,
-      married: marriedValue,
-    }));
+    setFormData((prev) => applyPlanAnswers(prev, formType));
   }, [formType]);
 
   const updateFormData = useCallback((section: string, field: string, value: any) => {
@@ -1225,14 +1185,7 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
     return [pi.first_name, pi.middle_name, pi.surname].filter(Boolean).join(' ') || 'Principal';
   };
 
-  // Get page display name based on form type (POA uses "Principal 2" instead of "Spouse")
-  const getPageDisplayName = (page: string): string => {
-    const isPOA = formType.includes('powerOfAttorney');
-    if (page === 'spouse_info') {
-      return isPOA ? 'Principal 2' : 'Second Person';
-    }
-    return PAGE_NAMES[page] || page;
-  };
+  const getPageDisplayName = (page: string): string => pageName(formType, page);
 
   const renderStartPage = () => renderListPage(PAGES.start, 'start');
 

@@ -1,0 +1,192 @@
+{
+  "plans": {
+    "powerOfAttorneyForm": {
+      "title": "Power of Attorney Supplement for One Person",
+      "pages": [
+        "start",
+        "personal_info",
+        "agents",
+        "plan_contents",
+        "fpoa",
+        "hcpoa",
+        "hcd",
+        "review"
+      ],
+      "planType": "poa"
+    },
+    "powerOfAttorneyForm2Person": {
+      "title": "Power of Attorney Supplement for Two Persons",
+      "pages": [
+        "start",
+        "personal_info",
+        "agents",
+        "plan_contents",
+        "fpoa",
+        "hcpoa",
+        "hcd",
+        "review"
+      ],
+      "planType": "poa_couple"
+    },
+    "trustBasedEstatePlanSolo": {
+      "title": "Trust-Based Estate Plan for One Person",
+      "pages": [
+        "start",
+        "personal_info",
+        "children",
+        "agents",
+        "plan_contents",
+        "executors",
+        "rlt",
+        "dor",
+        "fpoa",
+        "hcpoa",
+        "hcd",
+        "review"
+      ],
+      "planType": "single_trust"
+    },
+    "trustBasedEstatePlan2Person": {
+      "title": "Trust-Based Estate Plan for 2 Persons",
+      "pages": [
+        "start",
+        "personal_info",
+        "spouse_info",
+        "children",
+        "agents",
+        "plan_contents",
+        "executors",
+        "rlt",
+        "dor",
+        "fpoa",
+        "hcpoa",
+        "hcd",
+        "review"
+      ],
+      "planType": "joint_trust"
+    },
+    "willBasedEstatePlan": {
+      "title": "Will-Based Estate Plan",
+      "pages": [
+        "start",
+        "personal_info",
+        "children",
+        "agents",
+        "executors",
+        "guardians",
+        "will_distribution",
+        "fpoa",
+        "hcpoa",
+        "hcd",
+        "review"
+      ],
+      "planType": "will_based"
+    },
+    "willBasedEstatePlan2Person": {
+      "title": "Will-Based Estate Plan for 2 Persons",
+      "pages": [
+        "start",
+        "personal_info",
+        "spouse_info",
+        "children",
+        "agents",
+        "executors",
+        "guardians",
+        "will_distribution",
+        "fpoa",
+        "hcpoa",
+        "hcd",
+        "review"
+      ],
+      "planType": "will_based_couple"
+    },
+    "minorChildEstatePlan": {
+      "title": "Minor Child-Centered Estate Plan",
+      "pages": [
+        "start",
+        "personal_info",
+        "children",
+        "guardians",
+        "children_trusts",
+        "agents",
+        "fpoa",
+        "hcpoa",
+        "hcd",
+        "review"
+      ],
+      "planType": "minor_child"
+    },
+    "minorChildEstatePlan2Person": {
+      "title": "Minor Child-Centered Estate Plan for 2 Persons",
+      "pages": [
+        "start",
+        "personal_info",
+        "spouse_info",
+        "children",
+        "guardians",
+        "children_trusts",
+        "agents",
+        "fpoa",
+        "hcpoa",
+        "hcd",
+        "review"
+      ],
+      "planType": "minor_child_couple"
+    }
+  },
+  "pageNames": {
+    "start": "Start",
+    "personal_info": "Personal",
+    "spouse_info": "Second Person",
+    "children": "Children",
+    "agents": "Other Parties",
+    "plan_contents": "Contents",
+    "fpoa": "FPOA",
+    "hcpoa": "HCPOA",
+    "hcd": "HCD",
+    "rlt": "RLT",
+    "dor": "DOR",
+    "executors": "Executors",
+    "guardians": "Guardians",
+    "will_distribution": "Distribution",
+    "children_trusts": "Children Trusts",
+    "review": "Review"
+  },
+  "pageNamesWhen": [
+    {
+      "when": {
+        "flag": "isPOA"
+      },
+      "names": {
+        "spouse_info": "Principal 2"
+      }
+    }
+  ],
+  "stepSharedWith": {
+    "spouse_info": "personal_info",
+    "children": "personal_info"
+  },
+  "answers": {
+    "esign": false,
+    "married": false,
+    "governing_law": "Louisiana"
+  },
+  "planAnswers": [
+    {
+      "field": "married",
+      "when": {
+        "all": [
+          {
+            "flag": "twoPerson"
+          },
+          {
+            "flag": "isPOA",
+            "is": false
+          }
+        ]
+      },
+      "value": true,
+      "otherwise": false
+    }
+  ]
+}
