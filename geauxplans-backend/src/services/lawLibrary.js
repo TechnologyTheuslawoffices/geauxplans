@@ -380,9 +380,18 @@ async function anchorSeeds(limit = 10) {
   }
   // Empty parts of the library first, then the longest gaps; single missing numbers
   // (usually repealed and never reused) only after everything else.
-  const wanted = runs
+  // Each part gets its turn before any part gets a second lookup.
+  const turn = new Map();
+  const ranked = runs
     .filter((r) => r.empty || r.length >= 3)
     .sort((a, b) => Number(!!b.empty) - Number(!!a.empty) || b.length - a.length)
+    .map((r) => {
+      const t = turn.get(r.scope) || 0;
+      turn.set(r.scope, t + 1);
+      return { ...r, t };
+    });
+  const wanted = ranked
+    .sort((a, b) => a.t - b.t || Number(!!b.empty) - Number(!!a.empty) || b.length - a.length)
     .map((r) => r.citation);
   // { citation: { at, id } } — pages found before are reused without asking again.
   const found = await getState('anchors', {});
