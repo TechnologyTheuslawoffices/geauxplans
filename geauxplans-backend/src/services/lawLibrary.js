@@ -199,7 +199,7 @@ function parseLaw(html, hint) {
   }
   heading = (heading || '').trim();
   const repealed = /^\[?\s*repealed/i.test(heading) || /^\[?\s*repealed/i.test(rest);
-  const acts = [...history.matchAll(/Acts\s+(\d{4})(?:,\s*[^,]*?Ex\.\s*Sess\.)?,\s*No\.\s*(\d+)/gi)].map((m) => ({ y: +m[1], n: +m[2], t: m[0] }));
+  const acts = [...history.replace(/\{\{[\s\S]*?\}\}/g, ' ').matchAll(/Acts\s+(\d{4})(?:,\s*[^,]*?Ex\.\s*Sess\.)?,\s*No\.\s*(\d+)/gi)].map((m) => ({ y: +m[1], n: +m[2], t: m[0] }));
   acts.sort((a, b) => a.y - b.y || a.n - b.n);
   return {
     code,
@@ -307,6 +307,79 @@ async function seeds() {
     if (id && c) items.push({ id, hint: c.code });
   }
   for (const r of await getState('roots', [])) items.push({ toc: r.url, hint: r.code });
+  items.push(...(await gapSeeds()));
+  items.push(...(await anchorSeeds()));
+  return items;
+}
+
+/**
+ * Pages between two stored articles of the same range: when art. 1570 is page A
+ * and art. 1580 is page B, the missing 1571-1579 are almost always pages A..B.
+ */
+async function gapSeeds() {
+  const { data } = await supabase.from('law_articles').select('code, title_no, number, doc_id').not('doc_id', 'is', null);
+  const items = [];
+  const groups = new Map();
+  for (const a of data || []) {
+    const k = `${a.code}|${a.title_no || ''}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(a);
+  }
+  for (const list of groups.values()) {
+    list.sort((x, y) => parseFloat(x.number) - parseFloat(y.number));
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1];
+      const b = list[i];
+      const numberGap = parseFloat(b.number) - parseFloat(a.number);
+      const lo = Math.min(+a.doc_id, +b.doc_id);
+      const hi = Math.max(+a.doc_id, +b.doc_id);
+      if (numberGap <= 1 || hi - lo <= 1 || hi - lo > 80) continue;
+      for (let id = lo + 1; id < hi; id++) items.push({ id: String(id), hint: a.code });
+    }
+  }
+  return items;
+}
+
+/**
+ * A first page for each part of SCOPE with nothing stored (or a long run of
+ * missing articles), found by one small AI web search restricted to legis.la.gov.
+ * At most `limit` searches per cycle.
+ */
+async function anchorSeeds(limit = 6) {
+  const { data } = await supabase.from('law_articles').select('code, title_no, number');
+  const have = new Set((data || []).map((a) => `${a.code}|${a.title_no || ''}|${parseFloat(a.number)}`));
+  const wanted = [];
+  for (const s of SCOPE) {
+    const step = s.code === 'RS' && s.to - s.from < 1 ? 0.1 : 1;
+    let run = 0;
+    for (let n = s.from; n <= s.to + 1e-9; n = Math.round((n + step) * 10) / 10) {
+      const key = `${s.code}|${s.title || ''}|${n}`;
+      if (have.has(key)) {
+        run = 0;
+        continue;
+      }
+      run++;
+      // The first missing article of a range, then one every 40 missing in a row.
+      if (run === 1 || run % 40 === 0) wanted.push(cite(s.code, String(n), s.title));
+    }
+  }
+  const tried = await getState('anchors_tried', {});
+  const items = [];
+  const ai = require('./lawDrafterAI');
+  for (const citation of wanted) {
+    if (items.length >= limit) break;
+    if (tried[citation] && Date.now() - tried[citation] < 30 * 24 * 3600 * 1000) continue;
+    tried[citation] = Date.now();
+    try {
+      const url = await ai.findLawUrl(citation);
+      const id = url && docIdOf(url);
+      if (id) items.push({ id, hint: citation.startsWith('R.S.') ? 'RS' : 'CC' });
+    } catch (e) {
+      console.error('law library anchor', citation, e.message);
+      break;
+    }
+  }
+  await setState('anchors_tried', tried);
   return items;
 }
 
@@ -325,7 +398,7 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     seen = new Set();
   }
   const definitions = await getState('definitions', {});
-  const summary = { fetched: 0, stored: 0, new: 0, changed: 0, repealed: 0, skipped: 0, errors: 0, siteDown: false, startedAt: now() };
+  const summary = { fetched: 0, stored: 0, new: 0, changed: 0, repealed: 0, skipped: 0, errors: 0, failures: [], siteDown: false, startedAt: now() };
   let failures = 0;
 
   const key = (it) => (it.toc ? `toc:${it.toc}` : `d:${it.id}`);
@@ -365,7 +438,7 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     }
     // Neighbouring documents are usually the neighbouring articles.
     const n = Number(it.id);
-    for (const d of [1, 2, -1, -2]) {
+    for (const d of [1, 2, 3, 4, -1, -2, -3, -4]) {
       const next = String(n + d);
       if (!probes[next]) push({ id: next, hint: parsed.code });
     }
@@ -381,6 +454,12 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
       batch.push(it);
     }
     const results = await Promise.allSettled(batch.map(visit));
+    results.forEach((r, i) => {
+      if (r.status === 'rejected' && summary.failures.length < 15) {
+        const it = batch[i];
+        summary.failures.push({ page: it.toc || printUrl(it.id), error: String(r.reason?.message || r.reason).slice(0, 200) });
+      }
+    });
     for (const r of results) {
       if (r.status === 'rejected') {
         summary.errors++;
@@ -471,7 +550,7 @@ async function search(q, limit = 8) {
   if (words.length > 2 && exact.length < limit) {
     const { data, error } = await supabase.rpc('search_law', { q: words, lim: limit });
     if (error) throw error;
-    text = (data || []).filter((r) => !exact.some((e) => e.citation === r.citation)).map((r) => compact(r, r.snippet));
+    text = (data || []).filter((r) => !exact.some((e) => e.citation === r.citation)).map((r) => compact(r, String(r.snippet || '').replace(/<\/?b>/g, '')));
   }
   return [...exact, ...text].slice(0, limit);
 }

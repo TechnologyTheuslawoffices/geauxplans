@@ -44,6 +44,7 @@ interface Status {
     errors: number;
     siteDown: boolean;
     cycleDone: boolean;
+    failures?: { page: string; error: string }[];
   };
 }
 
@@ -190,7 +191,19 @@ const LawLibrary: React.FC = () => {
                       {run.fetched} pages read · {run.stored} laws · {run.new} new · {run.changed} changed · {run.repealed} repealed
                     </div>
                     {run.siteDown && <div className="text-danger">legis.la.gov was not answering.</div>}
-                    {run.errors > 0 && <div className="text-warning">{run.errors} pages failed.</div>}
+                    {run.errors > 0 && (
+                      <details className="text-warning">
+                        <summary>{run.errors} pages failed</summary>
+                        {(run.failures || []).map((f, i) => (
+                          <div key={i} className="text-muted" style={{ wordBreak: 'break-all' }}>
+                            <a href={f.page} target="_blank" rel="noreferrer">
+                              {f.page.replace(/^https?:\/\/legis\.la\.gov/, '')}
+                            </a>
+                            : {f.error}
+                          </div>
+                        ))}
+                      </details>
+                    )}
                     <div className="text-muted">{status.queued ? `${status.queued} pages queued for the next run` : 'Full pass complete'}</div>
                   </>
                 ) : (
