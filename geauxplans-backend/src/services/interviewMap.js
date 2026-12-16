@@ -325,7 +325,7 @@ function getCatalog() {
   const addModel = (m) => {
     if (!m) return;
     rules.add(m.name);
-    for (const p of m.properties || []) if (!questions.has(p.name)) questions.set(p.name, { label: plainLabel(p.label), type: p.type, model: m.name });
+    for (const p of m.properties || []) if (!questions.has(p.name)) questions.set(p.name, { label: plainLabel(p.label), type: p.type, model: m.name, isList: Boolean(p.isList), options: p.options });
     for (const f of m.formulas || []) rules.add(f.name);
     for (const t of m.templates || []) rules.add(t.name);
     for (const a of m.apps || []) rules.add(a.name);
@@ -500,7 +500,36 @@ function exportMap(templates) {
   };
 }
 
+/**
+ * The catalog for the Interview Designer: every catalog property with its label
+ * and type, and per plan the GeauxPlans questions that fill it ('(plan)' when the
+ * plan itself sets it); plus the names worked out by rules.
+ */
+function designerCatalog() {
+  const { questions, rules } = getCatalog();
+  const { forms } = getMap();
+  const properties = [...questions.entries()]
+    .map(([name, q]) => {
+      const filledBy = {};
+      for (const [formType, f] of Object.entries(forms)) {
+        const hits = f.byName.get(name);
+        if (hits && hits.length) filledBy[formType] = hits;
+      }
+      let options = [];
+      try {
+        const raw = typeof q.options === 'string' ? JSON.parse(q.options) : q.options;
+        if (Array.isArray(raw)) options = raw.map((o) => ({ value: String(o.Name ?? o.name ?? ''), label: String(o.Description ?? o.Name ?? '') })).filter((o) => o.value);
+      } catch {
+        options = [];
+      }
+      return { name, label: q.label, type: q.type, model: q.model, isList: q.isList, options, filledBy };
+    })
+    .sort((a, b) => a.model.localeCompare(b.model) || a.name.localeCompare(b.name));
+  return { properties, rules: [...rules].sort() };
+}
+
 module.exports = {
+  designerCatalog,
   getMap,
   classifyNames,
   blankNames,

@@ -323,6 +323,12 @@ const TemplateManager: React.FC = () => {
             The Word files GeauxPlans drafts clients&rsquo; documents from. Changes here affect documents drafted
             after a version is made live; the questions clients answer stay the same.
           </p>
+          <p>
+            <Link to="/admin/interview-designer" className="btn btn-solid tm-btn">
+              Open the Interview Designer
+            </Link>{' '}
+            <span className="tm-muted">to change the questions clients answer.</span>
+          </p>
         </header>
 
         {state === 'loading' && <p className="tm-muted">Loading templates…</p>}

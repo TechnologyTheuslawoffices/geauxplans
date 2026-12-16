@@ -11,38 +11,12 @@
  */
 
 const express = require('express');
-const { supabase } = require('../config/supabase');
 const templates = require('../services/docTemplates');
 const lawWatch = require('../services/lawWatch');
 const interviewMap = require('../services/interviewMap');
+const { requireTemplateAdmin } = require('../middleware/templateAdmin');
 
 const router = express.Router();
-
-function adminEmails() {
-  return (process.env.TEMPLATE_ADMIN_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-function notFound(res) {
-  return res.status(404).json({ success: false, error: 'Not found' });
-}
-
-async function requireTemplateAdmin(req, res, next) {
-  const header = req.headers.authorization || '';
-  const allowed = adminEmails();
-  if (!supabase || !allowed.length || !header.startsWith('Bearer ')) return notFound(res);
-  try {
-    const { data, error } = await supabase.auth.getUser(header.slice(7));
-    const email = data?.user?.email?.toLowerCase();
-    if (error || !email || !allowed.includes(email)) return notFound(res);
-    req.user = { id: data.user.id, email };
-    next();
-  } catch {
-    return notFound(res);
-  }
-}
 
 router.use(requireTemplateAdmin);
 

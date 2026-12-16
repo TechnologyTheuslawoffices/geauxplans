@@ -59,6 +59,8 @@ app.use('/api/doc-templates', express.raw({
   limit: '4mb',
 }));
 
+// The Interview Designer saves the whole interview (a few hundred KB) at once.
+app.use('/api/interview-designer', express.json({ limit: '4mb' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -147,6 +149,12 @@ console.log('Loaded AI assistant routes');
 const docTemplateRoutes = require('../src/routes/docTemplates');
 app.use('/api/doc-templates', docTemplateRoutes);
 console.log('Loaded template manager routes');
+
+// Interview Designer (staff) and the live interview the client form loads.
+const interviewDesignerRoutes = require('../src/routes/interviewDesigner');
+app.use('/api/interview-designer', interviewDesignerRoutes.designer);
+app.use('/api/interview', interviewDesignerRoutes.live);
+console.log('Loaded interview designer routes');
 
 // Scheduled jobs (Vercel Cron, CRON_SECRET). Supabase-only.
 const cronRoutes = require('../src/routes/cron');

@@ -588,7 +588,31 @@ function transformFormDataToKnackly(formData, formType) {
 
   record.ESignTF = data.esign === true;
 
+  applyCatalogAnswers(record, data.catalog);
+
   return record;
+}
+
+/**
+ * Questions added in the Interview Designer straight from the catalog store
+ * their answer at `catalog.<Property>` (or `catalog.<Object>.<Property>`); the
+ * value goes to that catalog property as-is. Answers the mapping above already
+ * set are left alone, so a designer question can never override a built-in one.
+ */
+function applyCatalogAnswers(record, answers) {
+  if (!answers || typeof answers !== 'object') return;
+  const walk = (src, dest) => {
+    for (const [key, value] of Object.entries(src)) {
+      if (value === undefined || value === null || value === '') continue;
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        if (dest[key] === undefined) dest[key] = {};
+        if (dest[key] && typeof dest[key] === 'object' && !Array.isArray(dest[key])) walk(value, dest[key]);
+      } else if (dest[key] === undefined) {
+        dest[key] = value;
+      }
+    }
+  };
+  walk(answers, record);
 }
 
 /** Address fields only, for the "same address as the principal" case. */

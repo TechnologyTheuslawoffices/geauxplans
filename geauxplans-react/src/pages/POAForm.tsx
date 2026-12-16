@@ -11,6 +11,7 @@ import QuestionPage, { type PageDef, type InterviewContext } from '../interview/
 import { PAGES } from '../interview/pages';
 import { dropRetiredChoices, mergeSaved, runChecks } from '../interview/engine';
 import { applyPlanAnswers, pageName, stepNumber } from '../interview/interview';
+import { loadLiveInterview } from '../interview/live';
 import { FORM_TYPES, initialFormData, TEST_PREFILL_DATA, type FormData } from '../interview/formData';
 import '../styles/poa-form.css';
 
@@ -27,7 +28,7 @@ interface POAFormProps {
 const loadAnswers = (saved: Partial<FormData>): FormData =>
   dropRetiredChoices(mergeSaved(initialFormData, saved), Object.values(PAGES));
 
-const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
+const POAFormInner: React.FC<POAFormProps> = ({ fillNow }) => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -822,6 +823,27 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
       </div>
     </div>
   );
+};
+
+/** Waits for the live interview (Interview Designer) before the form starts. */
+const POAForm: React.FC<POAFormProps> = (props) => {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let on = true;
+    loadLiveInterview().then(() => on && setReady(true));
+    return () => {
+      on = false;
+    };
+  }, []);
+  if (!ready) {
+    return (
+      <div className="container py-5 text-center text-muted">
+        <div className="spinner-border spinner-border-sm me-2" role="status"></div>
+        Loading your interview...
+      </div>
+    );
+  }
+  return <POAFormInner {...props} />;
 };
 
 export default POAForm;

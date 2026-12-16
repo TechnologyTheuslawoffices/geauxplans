@@ -279,6 +279,18 @@ see `src/interview/README.md`. `pages.parity.test.tsx` compares every page with 
 old hand-written one (`interview/legacy/`); a deliberate wording change will fail it,
 so update the legacy copy (or drop that page's comparison) in the same change.
 
+**Interview Designer** — staff page `/admin/interview-designer`
+(`pages/admin/InterviewDesigner.tsx`, API `/api/interview-designer`, service
+`services/interviewVersions.js`, table `supabase-migrations/014_interview_versions.sql`,
+same `TEMPLATE_ADMIN_EMAILS` gate as the template manager). Edits pages, plans and
+page names in a GeauxCounsel-Designer-style layout with a live preview; its Catalog
+tab turns a catalog property into a question whose answer is stored at
+`catalog.<Property>` and passed straight to the document (`knacklyMapping`
+`applyCatalogAnswers`, never overriding a built-in answer). Saves are drafts; "Make
+live" serves that version from `GET /api/interview/live`, which the client form
+loads before it starts (`interview/live.ts`); "Use built-in lists" goes back to the
+JSON shipped with the app.
+
 ### Submission → Document Generation Flow
 
 1. User completes form in `geauxplans-react`

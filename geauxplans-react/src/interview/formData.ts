@@ -273,7 +273,12 @@ export interface FormData {
 }
 
 /** The answers a new interview starts with — built from the question lists. */
-export const initialFormData: FormData = startingAnswers() as FormData;
+export let initialFormData: FormData = startingAnswers() as FormData;
+
+/** Rebuild the starting answers after the lists change (a live Designer version loaded). */
+export function refreshStartingAnswers() {
+  initialFormData = startingAnswers() as FormData;
+}
 
 /** A blank Other Parties entry, as the list's "Add Party" button makes it. */
 export const createEmptyParty = (): Party => newItemFor(PAGES.agents, 'people_or_entities_who_will_serve_as_agents.parties') as unknown as Party;
