@@ -1,0 +1,108 @@
+{
+  "page": "hcd",
+  "title": "Advance Healthcare Directive",
+  "blocks": [
+    { "type": "heading", "level": 2, "text": "{step}. Advance Healthcare Directive" },
+    { "type": "text", "className": "text-muted mb-3", "text": "*Also known as a \"Living Will\".*" },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "A Healthcare Directive (sometimes referred to as a \"Living Will\") is a document that instructs your healthcare provider to withhold life sustaining procedures in the event two (2) physicians certify that you are in a terminal and irreversible condition and that your death will occur whether or not life-sustaining procedures are utilized or artificially prolong your life. A statement of your wishes regarding the types of medical life support measures you prefer to have, or have withheld if you are in a terminal condition and cannot express your wishes yourself. Without this legal document, your physician will spare no expense to prolong your life."
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "If you wish to make that directive, you essentially have two choices: (1) to withhold all life sustaining procedures, including nutrition and hydration; or (2) to withhold all life-sustaining procedures, except nutrition and hydration. You will not be conscious or able to communicate in this end-of-life state, so nutrition connotes a feeding tube and hydration would be administered intravenously. You must initial next to your choice as indicated on the form."
+    },
+
+    { "type": "heading", "level": 4, "className": "mt-4 mb-3", "text": "{client}'s Healthcare Directive." },
+    { "type": "text", "className": "text-muted mb-3", "text": "For {client}, select whether to withdraw life support entirely or choose which support options to permit:" },
+    {
+      "type": "select",
+      "id": "client_life_support",
+      "field": "hcd.life_support_option",
+      "fills": ["GeauxHCDClientNone", "GeauxClientHCDs"],
+      "label": "Life Support Preference",
+      "required": true,
+      "placeholder": "Select your preference...",
+      "options": [
+        { "value": "WITHDRAW", "label": "WITHDRAW - withhold and remove all life support" },
+        { "value": "CHOOSE", "label": "Choose all that apply from the options below:" }
+      ]
+    },
+    {
+      "type": "card",
+      "header": "Specific Preferences",
+      "showIf": { "field": "hcd.life_support_option", "equals": "CHOOSE" },
+      "blocks": [
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "Indicate which of the following specific treatments and procedures {client} wishes to CONTINUE in the event two (2) physicians certify that the individual is in a terminal and irreversible condition and that death will occur whether or not life-sustaining procedures are utilized to artificially prolong their life:"
+        },
+        {
+          "type": "checkboxes",
+          "id": "client_hcds",
+          "field": "hcd.client_hcds",
+          "fills": ["GeauxClientHCDs"],
+          "options": [
+            { "value": "Nutr", "label": "**Nutrition**, so that food can be administered invasively" },
+            { "value": "Hydr", "label": "**Hydration**, so that water can be administered invasively" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "type": "group",
+      "showIf": { "twoPerson": true },
+      "blocks": [
+        { "type": "divider", "className": "my-5" },
+        { "type": "heading", "level": 4, "className": "mb-3", "text": "{spouse}'s Healthcare Directive." },
+        { "type": "text", "className": "text-muted mb-3", "text": "For {spouse}, select whether to withdraw life support entirely or choose which support options to permit:" },
+        {
+          "type": "select",
+          "id": "spouse_life_support",
+          "field": "spouse_hcd.life_support_option",
+          "fills": ["GeauxHCDSpouseNone", "GeauxSpouseHCDs"],
+          "label": "Life Support Preference",
+          "required": true,
+          "placeholder": "Select preference...",
+          "options": [
+            { "value": "WITHDRAW", "label": "WITHDRAW - withhold and remove all life support" },
+            { "value": "CHOOSE", "label": "Choose all that apply from the options below:" }
+          ]
+        },
+        {
+          "type": "card",
+          "header": "Specific Preferences",
+          "showIf": { "field": "spouse_hcd.life_support_option", "equals": "CHOOSE" },
+          "blocks": [
+            {
+              "type": "checkboxes",
+              "id": "spouse_hcds",
+              "field": "spouse_hcd.spouse_hcds",
+              "fills": ["GeauxSpouseHCDs"],
+              "options": [
+                { "value": "Nutr", "label": "**Nutrition**" },
+                { "value": "Hydr", "label": "**Hydration**" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "type": "alert",
+      "variant": "success",
+      "className": "mt-4",
+      "icon": "fas fa-check-circle me-2",
+      "title": "Review and Submit",
+      "blocks": [
+        { "type": "text", "text": "You have completed all sections of the form. Please review your information and click \"Submit Form\" when ready." },
+        { "type": "text", "className": "mb-0", "text": "**After submission, your documents will be generated and available for download.**" }
+      ]
+    }
+  ]
+}

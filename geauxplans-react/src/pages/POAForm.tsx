@@ -8,6 +8,8 @@ import DocPreviewPane from '../components/DocPreviewPane';
 import FillNowReminder from '../components/FillNowReminder';
 import { LA_CITIES } from '../data/louisianaCities';
 import { clearFillNowDraft, readFillNowDraft, writeFillNowDraft, type FillNowPlan } from '../data/fillNow';
+import QuestionPage, { type PageDef } from '../interview/QuestionPage';
+import hcdPage from '../interview/pages/hcd.json';
 import '../styles/poa-form.css';
 
 /**
@@ -3953,165 +3955,21 @@ const POAForm: React.FC<POAFormProps> = ({ fillNow }) => {
     );
   };
 
+  // Drawn from its question list (src/interview/pages/hcd.json).
   const renderHCDPage = () => {
-    const isTwoPerson = formType.includes('2Person');
     const isPOA = formType.includes('powerOfAttorney');
-    const secondPersonLabel = isPOA ? 'Second Principal' : 'Second Person';
-    const getSecondPersonName = () => formData.spouse_info.first_name || secondPersonLabel;
-
     return (
-      <div className="poa-page">
-        <h2>{getStepNumber('hcd')}. Advance Healthcare Directive</h2>
-        <p className="text-muted mb-3">
-          <em>Also known as a "Living Will".</em>
-        </p>
-        <p className="text-muted mb-3">
-          A Healthcare Directive (sometimes referred to as a "Living Will") is a document that instructs your healthcare
-          provider to withhold life sustaining procedures in the event two (2) physicians certify that you are in a
-          terminal and irreversible condition and that your death will occur whether or not life-sustaining procedures
-          are utilized or artificially prolong your life. A statement of your wishes regarding the types of medical life
-          support measures you prefer to have, or have withheld if you are in a terminal condition and cannot express
-          your wishes yourself. Without this legal document, your physician will spare no expense to prolong your life.
-        </p>
-        <p className="text-muted mb-3">
-          If you wish to make that directive, you essentially have two choices: (1) to withhold all life sustaining
-          procedures, including nutrition and hydration; or (2) to withhold all life-sustaining procedures, except
-          nutrition and hydration. You will not be conscious or able to communicate in this end-of-life state, so
-          nutrition connotes a feeding tube and hydration would be administered intravenously. You must initial next to
-          your choice as indicated on the form.
-        </p>
-        <h4 className="mt-4 mb-3">{getPrincipalFullName()}'s Healthcare Directive.</h4>
-        <p className="text-muted mb-3">
-          For {getPrincipalFullName()}, select whether to withdraw life support entirely or choose which support options
-          to permit:
-        </p>
-
-        <div className="mb-3">
-          <label className="form-label">Life Support Preference <span className="text-danger">*</span></label>
-          <select
-            className="form-select"
-            value={formData.hcd.life_support_option}
-            onChange={(e) => updateNestedFormData('hcd.life_support_option', e.target.value)}
-          >
-            <option value="">Select your preference...</option>
-            <option value="WITHDRAW">WITHDRAW - withhold and remove all life support</option>
-            <option value="CHOOSE">Choose all that apply from the options below:</option>
-          </select>
-        </div>
-
-        {formData.hcd.life_support_option === 'CHOOSE' && (
-          <div className="card mb-3">
-            <div className="card-header">Specific Preferences</div>
-            <div className="card-body">
-              <p className="text-muted">
-                Indicate which of the following specific treatments and procedures {getPrincipalFullName()} wishes to
-                CONTINUE in the event two (2) physicians certify that the individual is in a terminal and irreversible
-                condition and that death will occur whether or not life-sustaining procedures are utilized to
-                artificially prolong their life:
-              </p>
-              <div className="form-check mb-2">
-                <input
-                  type="checkbox"
-                  className="form-check-input"
-                  checked={formData.hcd.client_hcds.includes('Nutr')}
-                  onChange={(e) => {
-                    const newHcds = e.target.checked
-                      ? [...formData.hcd.client_hcds, 'Nutr']
-                      : formData.hcd.client_hcds.filter(h => h !== 'Nutr');
-                    updateNestedFormData('hcd.client_hcds', newHcds);
-                  }}
-                />
-                <label className="form-check-label">
-                  <strong>Nutrition</strong>, so that food can be administered invasively
-                </label>
-              </div>
-              <div className="form-check mb-2">
-                <input
-                  type="checkbox"
-                  className="form-check-input"
-                  checked={formData.hcd.client_hcds.includes('Hydr')}
-                  onChange={(e) => {
-                    const newHcds = e.target.checked
-                      ? [...formData.hcd.client_hcds, 'Hydr']
-                      : formData.hcd.client_hcds.filter(h => h !== 'Hydr');
-                    updateNestedFormData('hcd.client_hcds', newHcds);
-                  }}
-                />
-                <label className="form-check-label">
-                  <strong>Hydration</strong>, so that water can be administered invasively
-                </label>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Second Principal HCD Section for 2-person forms */}
-        {isTwoPerson && (
-          <>
-            <hr className="my-5" />
-            <h4 className="mb-3">{getSecondPersonName()}'s Healthcare Directive.</h4>
-            <p className="text-muted mb-3">
-              For {getSecondPersonName()}, select whether to withdraw life support entirely or choose which support
-              options to permit:
-            </p>
-
-            <div className="mb-3">
-              <label className="form-label">Life Support Preference <span className="text-danger">*</span></label>
-              <select
-                className="form-select"
-                value={formData.spouse_hcd.life_support_option}
-                onChange={(e) => updateNestedFormData('spouse_hcd.life_support_option', e.target.value)}
-              >
-                <option value="">Select preference...</option>
-                <option value="WITHDRAW">WITHDRAW - withhold and remove all life support</option>
-                <option value="CHOOSE">Choose all that apply from the options below:</option>
-              </select>
-            </div>
-
-            {formData.spouse_hcd.life_support_option === 'CHOOSE' && (
-              <div className="card mb-3">
-                <div className="card-header">Specific Preferences</div>
-                <div className="card-body">
-                  <div className="form-check mb-2">
-                    <input
-                      type="checkbox"
-                      className="form-check-input"
-                      checked={formData.spouse_hcd.spouse_hcds.includes('Nutr')}
-                      onChange={(e) => {
-                        const newHcds = e.target.checked
-                          ? [...formData.spouse_hcd.spouse_hcds, 'Nutr']
-                          : formData.spouse_hcd.spouse_hcds.filter(h => h !== 'Nutr');
-                        updateNestedFormData('spouse_hcd.spouse_hcds', newHcds);
-                      }}
-                    />
-                    <label className="form-check-label"><strong>Nutrition</strong></label>
-                  </div>
-                  <div className="form-check mb-2">
-                    <input
-                      type="checkbox"
-                      className="form-check-input"
-                      checked={formData.spouse_hcd.spouse_hcds.includes('Hydr')}
-                      onChange={(e) => {
-                        const newHcds = e.target.checked
-                          ? [...formData.spouse_hcd.spouse_hcds, 'Hydr']
-                          : formData.spouse_hcd.spouse_hcds.filter(h => h !== 'Hydr');
-                        updateNestedFormData('spouse_hcd.spouse_hcds', newHcds);
-                      }}
-                    />
-                    <label className="form-check-label"><strong>Hydration</strong></label>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        <div className="alert alert-success mt-4">
-          <h5><i className="fas fa-check-circle me-2"></i>Review and Submit</h5>
-          <p>You have completed all sections of the form. Please review your information and click "Submit Form" when ready.</p>
-          <p className="mb-0"><strong>After submission, your documents will be generated and available for download.</strong></p>
-        </div>
-      </div>
+      <QuestionPage
+        def={hcdPage as PageDef}
+        data={formData}
+        context={{
+          step: getStepNumber('hcd'),
+          client: getPrincipalFullName(),
+          spouse: formData.spouse_info.first_name || (isPOA ? 'Second Principal' : 'Second Person'),
+          twoPerson: formType.includes('2Person'),
+        }}
+        onChange={updateNestedFormData}
+      />
     );
   };
 
