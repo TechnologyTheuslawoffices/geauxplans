@@ -162,7 +162,7 @@ const HISTORY_START = /^(Acts\s+\d{4}|Amended by|Added by|Enacted by|Redesignate
 function parseLaw(html, hint) {
   const text = pageText(html).split(/\nIf you experience any technical difficulties/i)[0];
   // R.S.: "RS 9:1725" label and a "§1725. Definitions" heading.
-  const rsLabel = text.match(/\bRS\s*(\d+)\s*:\s*(\d+(?:\.\d+)?)\b/);
+  const rsLabel = text.match(/\bRS\s+(\d+)\s*[: ]\s*(\d+(?:\.\d+)?)\b/);
   const sect = text.match(/^§\s*(\d+(?:\.\d+)?)\.\s*(.*)$/m);
   // Civil Code: "CC 1577" label (other codes: CCP, CHC, CE...) and an "Art. 1577. Heading" line.
   const codeLabel = text.match(/\b(CCRP|CCP|CHC|CE|CC|CONST)\s+(\d+(?:\.\d+)?)\b/);
@@ -188,7 +188,9 @@ function parseLaw(html, hint) {
     heading = art[2];
     start = art.index + art[0].length;
   } else {
-    return null;
+    // Another code (Constitution, Children's Code...) labels its pages the same way.
+    const other = text.match(/\b(CONST|CHC|CCRP|CCP|CE)\s+\d/);
+    return other ? { otherCode: other[1] } : null;
   }
   let rest = text.slice(start).trim();
   let history = '';
@@ -345,24 +347,43 @@ async function gapSeeds() {
  * missing articles), found by one small AI web search restricted to legis.la.gov.
  * At most `limit` searches per cycle.
  */
-async function anchorSeeds(limit = 6) {
+async function anchorSeeds(limit = 10) {
   const { data } = await supabase.from('law_articles').select('code, title_no, number');
   const have = new Set((data || []).map((a) => `${a.code}|${a.title_no || ''}|${parseFloat(a.number)}`));
-  const wanted = [];
+  // Runs of missing article numbers per range: { citation (first missing), length, empty }.
+  const runs = [];
   for (const s of SCOPE) {
     const step = s.code === 'RS' && s.to - s.from < 1 ? 0.1 : 1;
-    let run = 0;
+    let start = null;
+    let length = 0;
+    let stored = 0;
+    const close = () => {
+      if (start !== null) runs.push({ citation: cite(s.code, String(start), s.title), length, scope: s.name });
+      start = null;
+      length = 0;
+    };
     for (let n = s.from; n <= s.to + 1e-9; n = Math.round((n + step) * 10) / 10) {
-      const key = `${s.code}|${s.title || ''}|${n}`;
-      if (have.has(key)) {
-        run = 0;
+      if (have.has(`${s.code}|${s.title || ''}|${n}`)) {
+        stored++;
+        close();
         continue;
       }
-      run++;
-      // The first missing article of a range, then one every 40 missing in a row.
-      if (run === 1 || run % 40 === 0) wanted.push(cite(s.code, String(n), s.title));
+      if (start === null) start = n;
+      length++;
+      // Long runs get a lookup every 40 numbers.
+      if (length % 40 === 0) {
+        runs.push({ citation: cite(s.code, String(Math.round((start + length - 1) * 10) / 10), s.title), length: 40, scope: s.name });
+      }
     }
+    close();
+    if (!stored) runs.forEach((r) => r.scope === s.name && (r.empty = true));
   }
+  // Empty parts of the library first, then the longest gaps; single missing numbers
+  // (usually repealed and never reused) only after everything else.
+  const wanted = runs
+    .filter((r) => r.empty || r.length >= 3)
+    .sort((a, b) => Number(!!b.empty) - Number(!!a.empty) || b.length - a.length)
+    .map((r) => r.citation);
   // { citation: { at, id } } — pages found before are reused without asking again.
   const found = await getState('anchors', {});
   const items = [];
