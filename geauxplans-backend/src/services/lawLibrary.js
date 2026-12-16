@@ -168,7 +168,8 @@ function parseLaw(html, hint) {
   const sect = text.match(/^§\s*(\d+(?:\.\d+)?)\.\s*(.*)$/m);
   // Civil Code: "CC 1577" label (other codes: CCP, CHC, CE...) and an "Art. 1577. Heading" line.
   const codeLabel = text.match(/\b(CCRP|CCP|CHC|CE|CC|CONST)\s+(\d+(?:\.\d+)?)\b/);
-  const art = text.match(/^Art\.\s*(\d+(?:\.\d+)?)\.\s*(.*)$/m);
+  // "Art. 1576. Heading" — repealed articles are printed "Art 877. Repealed by ..." (no period).
+  const art = text.match(/^Art\.?\s*(\d+(?:\.\d+)?)\.\s*(.*)$/m);
 
   let code;
   let title = null;
@@ -192,7 +193,10 @@ function parseLaw(html, hint) {
   } else {
     // Another code (Constitution, Children's Code...) labels its pages the same way.
     const other = text.match(/\b(CONST|CHC|CCRP|CCP|CE)\s+\d/);
-    return other ? { otherCode: other[1] } : null;
+    if (other) return { otherCode: other[1] };
+    // A heading page for a part of a code ("RS 9 TITLE 9. CIVIL CODE-ANCILLARIES"): no law of its own.
+    if (/\b(RS|CC|CCP|CHC|CE|CONST)\s+\d+\s+(TITLE|CHAPTER|BOOK|PART|SUBPART|SECTION|SUBTITLE)\b/i.test(text)) return { heading: true };
+    return null;
   }
   let rest = text.slice(start).trim();
   let history = '';
@@ -203,7 +207,8 @@ function parseLaw(html, hint) {
   }
   heading = (heading || '').trim();
   const repealed = /^\[?\s*repealed/i.test(heading) || /^\[?\s*repealed/i.test(rest);
-  const acts = [...history.replace(/\{\{[\s\S]*?\}\}/g, ' ').matchAll(/Acts\s+(\d{4})(?:,\s*[^,]*?Ex\.\s*Sess\.)?,\s*No\.\s*(\d+)/gi)].map((m) => ({ y: +m[1], n: +m[2], t: m[0] }));
+  // A repealed article names the repealing act in its heading, not a history line.
+  const acts = [...`${repealed ? heading : ''} ${history}`.replace(/\{\{[\s\S]*?\}\}/g, ' ').matchAll(/Acts\s+(\d{4})(?:,\s*[^,]*?Ex\.\s*Sess\.)?,\s*No\.\s*(\d+)/gi)].map((m) => ({ y: +m[1], n: +m[2], t: m[0] }));
   acts.sort((a, b) => a.y - b.y || a.n - b.n);
   return {
     code,
@@ -478,6 +483,10 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
       }
       // A page we expected a law on came back without one: a block/error page.
       throw new SiteError(`no law on the page: "${pageText(html).slice(0, 120).replace(/\s+/g, ' ')}"`);
+    }
+    if (parsed.heading === true) {
+      summary.skipped++;
+      return;
     }
     if (parsed.otherCode || !inScope(parsed.code, parsed.number, parsed.title)) {
       summary.skipped++;
