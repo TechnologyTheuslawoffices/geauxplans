@@ -13,6 +13,7 @@ import {
   fill,
   read,
   resolve,
+  shown,
   test,
   write,
 } from './engine';
@@ -244,14 +245,15 @@ function block(b: Block, env: Env): React.ReactNode {
       );
     }
     case 'select': {
-      const err = errorOf(env, b.field);
-      const value = read(env, b.field);
+      const err = b.inlineError === false ? undefined : errorOf(env, b.field);
+      const value = shown(b, read(env, b.field));
       return wrap(
         b,
         <>
           {label(b, env, tokens(b.id))}
           <select
             className={withError(b.controlClassName ?? 'form-select', err)}
+            style={b.controlStyle}
             id={tokens(b.id)}
             value={value == null ? '' : String(value)}
             onChange={(e) => write(env, b.field, e.target.value, b.onSet)}
@@ -300,7 +302,7 @@ function block(b: Block, env: Env): React.ReactNode {
     }
     case 'radio': {
       const err = errorOf(env, b.field);
-      const value = read(env, b.field);
+      const value = shown(b, read(env, b.field));
       const name = fill(b.name, env);
       const opts = choices(b.options, env).map((c, i) => {
         const id = c.id === undefined ? undefined : fill(c.id, env);

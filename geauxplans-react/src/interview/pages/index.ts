@@ -12,6 +12,9 @@ import executors from './executors.json';
 import guardians from './guardians.json';
 import dor from './dor.json';
 import review from './review.json';
+import rlt from './rlt.json';
+import willDistribution from './will_distribution.json';
+import childrenTrusts from './children_trusts.json';
 
 /** Every interview page drawn from a question list, by page key. */
 export const PAGES: Record<string, PageDef> = {
@@ -28,4 +31,7 @@ export const PAGES: Record<string, PageDef> = {
   guardians: guardians as PageDef,
   dor: dor as PageDef,
   review: review as PageDef,
+  rlt: rlt as PageDef,
+  will_distribution: willDistribution as PageDef,
+  children_trusts: childrenTrusts as PageDef,
 };

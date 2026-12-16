@@ -266,6 +266,19 @@ question GeauxPlans never asks) or *unknown*. Uses:
 When the interview gains a question, add its answer to `sampleForm` in
 `interviewMap.js` so the map sees it.
 
+### Interview question lists
+
+The client interview (`pages/POAForm.tsx`) is drawn from JSON:
+`geauxplans-react/src/interview/interview.json` (plans and their page order, page
+names, step numbering, plan-set answers) and one list per page in
+`src/interview/pages/*.json` (questions, wording, conditions, answer paths, starting
+answers, blank list entries, effects, checks). `QuestionPage.tsx` draws them;
+`engine.ts` holds the rules; `sources.ts` the named tokens, dropdown lists and effects.
+`initialFormData` is built from the lists. To change the interview, edit the JSON —
+see `src/interview/README.md`. `pages.parity.test.tsx` compares every page with the
+old hand-written one (`interview/legacy/`); a deliberate wording change will fail it,
+so update the legacy copy (or drop that page's comparison) in the same change.
+
 ### Submission → Document Generation Flow
 
 1. User completes form in `geauxplans-react`

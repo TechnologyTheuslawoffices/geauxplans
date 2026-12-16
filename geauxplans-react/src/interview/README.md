@@ -7,13 +7,15 @@ stored, what it starts as, and what is checked before the client moves on.
 
 | File | What it holds |
 |------|---------------|
-| `pages/*.json` | The question lists |
+| `interview.json` | The interview as a whole: each plan's pages in order, progress-bar names, step numbering, answers no page asks, answers the plan sets (married) |
+| `pages/*.json` | The question lists, one per page |
 | `engine.ts` | The list format (types) and the rules: conditions, `{tokens}`, writing answers, adding/removing entries, starting answers, checks |
 | `QuestionPage.tsx` | Draws a list with the same Bootstrap markup the hand-written pages used |
 | `sources.ts` | Named pieces lists refer to: `VARS` ({tokens}), `SOURCES` (answer lists for dropdowns), `EFFECTS` (follow-ups after an answer), `ROWS` (display lines) |
 | `lists.ts` | Fixed lists (states, parishes, suffixes...) and phone/digit formatting |
-| `formData.ts` | Plans and their pages, the answer shapes, `initialFormData`, a full sample interview |
-| `legacy/LegacyPages.tsx` | Test-only copy of the old hand-written pages and their checks |
+| `interview.ts` | Reads interview.json: `stepNumber`, `pageName`, `applyPlanAnswers`, `startingAnswers` |
+| `formData.ts` | The answer shapes, `initialFormData` and `createEmptyParty` (both built from the lists), a full sample interview |
+| `legacy/` | Test-only copies of the old hand-written pages, checks and starting answers |
 | `pages.parity.test.tsx` | Draws every list page next to its old page on every plan and answer set; same markup, same errors, same starting answers |
 
 ## Format in short
@@ -36,15 +38,17 @@ A page: `{ page, title, answers?, derived?, checks?, blocks }`.
   Arrays join pieces.
 - **Blocks**: `heading`, `text`, `divider`, `group`, `el` (any element), `list`,
   `card` (optional `collapse` key), `alert`, `button` (`add`, `remove`, `goTo`, `set`,
-  `toggle`), `error`, `repeat`, `rows` (display lines from a named `ROWS` list, `@.x` reads
-  the line), and the questions `input`, `textarea`, `select`,
+  `toggle`, `run` a named effect), `error`, `repeat`, `rows` (display lines from a named `ROWS`
+  list, `@.x` reads the line), and the questions `input`, `textarea`, `select`,
   `county`, `radio`, `checkbox`, `checkboxes`.
 - **Dropdown choices**: fixed `{ value, label, showIf }` or `{ from: "<source>", arg }`.
   `unique: [paths]` hides a choice already picked elsewhere (except this one's own).
+- **Shown while blank**: a select/radio's `blankAs` is the answer it shows while the stored one
+  is blank (the old `value || 'No'`); nothing is written until the client answers.
 - **Starting answers**: a question's `default`; a `repeat`'s `default` (usually `[]`)
   and `newItem` (the blank entry its add button appends; `{now}` → a time stamp);
-  page `answers` for answers with no question on screen. Together they must equal
-  `initialFormData`.
+  page `answers` for answers with no question on screen, plus interview.json `answers`.
+  `initialFormData` is built from them.
 - **Loading saved answers** (`mergeSaved`): objects merge field by field, lists and
   plain answers replace, missing/null keep the starting answer. Checkbox picks a list
   no longer offers are dropped (`dropRetiredChoices`).

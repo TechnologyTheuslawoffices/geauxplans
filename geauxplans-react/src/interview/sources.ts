@@ -177,6 +177,15 @@ export const SOURCES: Record<string, Source> = {
   beneficiaries: (_, { ctx }) => asOptions(beneficiaryNames(ctx.data)),
   /** Who can be an executor in a principal's will (arg `client` or `spouse`). */
   executors: (arg, { ctx }) => asOptions(executorNames(ctx.data, arg)),
+  /**
+   * Children's trust trustee choices: every Other Parties entry, valued "first surname"
+   * (or the entity name when that is blank) and labelled by entity name for entities.
+   */
+  childrenTrustees: (_, { ctx }) =>
+    parties(ctx.data).map((p: any) => {
+      const person = `${p.first_name} ${p.surname}`.trim();
+      return { value: person || p.entity_name, label: p.type_of_party === 'An entity' ? p.entity_name : person };
+    }),
   /** The names of the entries of the list at the path (`a.*.b` allowed). */
   answers: (arg, env) => asOptions(getAll(env.ctx.data, resolve(arg || '', env.scope)).filter(Boolean)),
 };
@@ -252,5 +261,24 @@ export const EFFECTS: Record<string, Effect> = {
       return setAnswer(data, list, rows.map((r) => (r.initial_executor === name ? { ...r, initial_executor: '' } : r)));
     }
     return data;
+  },
+  /** Empty the list at `field` (e.g. answering "No" drops the entries). */
+  clearList: (data, { field }) => setAnswer(data, field, []),
+  /**
+   * "+ Add another age" on an In Trust row: a blank age after the ages, or after
+   * the single legacy age (`first`) when there is no age list yet.
+   */
+  addAge: (data, { ages, first }) => {
+    const list = getAnswer(data, ages);
+    const base = Array.isArray(list) && list.length ? [...list] : [getAnswer(data, first) || ''];
+    return setAnswer(data, ages, [...base, '']);
+  },
+  /** Remove the age at `at` and keep the single legacy age (`first`) equal to the new first age. */
+  removeAge: (data, { at, first }) => {
+    const cut = at.lastIndexOf('.');
+    const listPath = at.slice(0, cut);
+    const index = Number(at.slice(cut + 1));
+    const next = ((getAnswer(data, listPath) as unknown[]) || []).filter((_, i) => i !== index);
+    return setAnswer(setAnswer(data, listPath, next), first, next[0] || '');
   },
 };

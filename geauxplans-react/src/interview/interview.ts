@@ -1,5 +1,6 @@
 import interview from './interview.json';
-import { setAnswer, test, TOP } from './engine';
+import { buildDefaults, setAnswer, test, TOP } from './engine';
+import { PAGES } from './pages';
 import type { Cond, InterviewContext } from './engine';
 
 /**
@@ -54,4 +55,11 @@ export function applyPlanAnswers<T>(data: T, formType: string): T {
     next = setAnswer(next, rule.field, test(rule.when, planEnv(formType)) ? rule.value : rule.otherwise);
   }
   return next;
+}
+
+/** The answers a new interview starts with: every list's starting answers plus interview.json `answers`. */
+export function startingAnswers(): any {
+  let data = buildDefaults(Object.values(PAGES));
+  for (const [field, value] of Object.entries(INTERVIEW.answers)) data = setAnswer(data, field, value);
+  return data;
 }
