@@ -148,6 +148,11 @@ const docTemplateRoutes = require('../src/routes/docTemplates');
 app.use('/api/doc-templates', docTemplateRoutes);
 console.log('Loaded template manager routes');
 
+// Scheduled jobs (Vercel Cron, CRON_SECRET). Supabase-only.
+const cronRoutes = require('../src/routes/cron');
+app.use('/api/cron', cronRoutes);
+console.log('Loaded cron routes');
+
 // Note: Knackly routes are not loaded on Vercel. Documents are drafted by the
 // engine named in DOC_ENGINE, which defaults to the in-process local drafter.
 console.log(`Vercel mode: document engine = ${process.env.DOC_ENGINE || 'local'}`);

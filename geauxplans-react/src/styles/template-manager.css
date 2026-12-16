@@ -342,3 +342,279 @@
     margin-left: 0;
   }
 }
+
+/* ─── AI drafter (LawDrafter.tsx) ─────────────────────────────────────────────
+   Red: raised by the daily law check. Yellow: asked for by a person. */
+
+.tm-state {
+  flex-wrap: wrap;
+}
+
+.tm-run-summary {
+  margin: -6px 0 14px;
+  font-size: 0.85rem;
+}
+
+.ld-badge-ai {
+  background: #fde8e8;
+  color: #b42318;
+}
+
+.ld-badge-human {
+  background: #fff7cc;
+  color: #8a6100;
+}
+
+.ld {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color);
+}
+
+.ld-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.ld-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 0.82rem;
+  color: #4b5563;
+}
+
+.ld-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+
+.ld-swatch-ai {
+  background: #fca5a5;
+}
+
+.ld-swatch-human {
+  background: #fde68a;
+}
+
+.ld-laws {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.ld-law {
+  font-size: 0.75rem;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #eef0ff;
+  color: #3730a3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ld-law i {
+  margin-left: 4px;
+}
+
+.ld-law-unreachable,
+.ld-law-not_found {
+  background: #fff4e5;
+  color: #a15c07;
+}
+
+.ld-law-pending {
+  background: #f1f2f4;
+  color: #6b7280;
+}
+
+.ld-reviewed {
+  font-size: 0.8rem;
+}
+
+.ld-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 0.88rem;
+  margin: 12px 0 8px;
+}
+
+.ld-count-ai {
+  color: #b42318;
+}
+
+.ld-count-human {
+  color: #8a6100;
+}
+
+.ld-doc {
+  max-height: 640px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px;
+}
+
+.ld-empty {
+  padding: 16px;
+  margin: 0;
+}
+
+.ld-para {
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin-bottom: 4px;
+}
+
+.ld-para.ld-ai {
+  border-left-color: #dc2626;
+  background: #fef6f6;
+}
+
+.ld-para.ld-human {
+  border-left-color: #d4a106;
+  background: #fffbea;
+}
+
+.ld-para.ld-rejected {
+  opacity: 0.6;
+}
+
+.ld-para.ld-selected {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.ld-text {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.ld-text:hover {
+  background: rgba(26, 26, 204, 0.04);
+}
+
+.ld-ai .ld-del {
+  color: #b42318;
+  text-decoration: line-through;
+  background: #fde8e8;
+}
+
+.ld-ai .ld-add {
+  text-decoration: none;
+  background: #fecaca;
+  color: #7f1d1d;
+}
+
+.ld-human .ld-del {
+  color: #8a6100;
+  text-decoration: line-through;
+  background: #fff7cc;
+}
+
+.ld-human .ld-add {
+  text-decoration: none;
+  background: #fde68a;
+  color: #5c4100;
+}
+
+.ld-meta {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.ld-why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ld-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.ld-tag-ai {
+  background: #fde8e8;
+  color: #b42318;
+}
+
+.ld-tag-human {
+  background: #fff7cc;
+  color: #8a6100;
+}
+
+.ld-tag-review {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.ld-reason {
+  margin: 6px 0;
+  color: #374151;
+}
+
+.ld-history {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.ld-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+
+.ld-prompt {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ld-prompt input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.ld-approve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+
+.ld-approve .tm-check {
+  flex-basis: 100%;
+}
+
+@media (max-width: 600px) {
+  .ld-prompt {
+    flex-direction: column;
+  }
+}

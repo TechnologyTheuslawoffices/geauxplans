@@ -1,0 +1,706 @@
+/**
+ * AI drafter with human approval, behind the template editor
+ * (geauxplans-react pages/admin/TemplateEditor.tsx).
+ *
+ * Once a day (routes/cron.js) this fetches the Louisiana laws each template is
+ * checked against (table template_law_watch) from legis.la.gov. When a law's
+ * text changes, or a template has not been reviewed against the current text,
+ * Claude reviews the template (services/lawDrafterAI.js) and its proposals are
+ * stored as edits. Staff can also ask for changes in the editor's chat or on a
+ * single paragraph.
+ *
+ * Every edit replaces a paragraph, inserts paragraph(s) after one, or deletes
+ * one (services/docxModel.js keeps Word formatting, fields and links). Colours:
+ *   red    — raised by the daily law check (origin 'ai')
+ *   yellow — asked for by a person (origin 'human')
+ * Staff accept or reject edits; an approver (an @theuslawoffices.com account)
+ * turns the accepted ones into a new version through the template manager's own
+ * path: upload → check → make live. Nothing reaches clients before that.
+ */
+
+const crypto = require('crypto');
+const { supabase } = require('../config/supabase');
+const templates = require('./docTemplates');
+const docx = require('./docxModel');
+const ai = require('./lawDrafterAI');
+
+const APPROVER_DOMAIN = '@theuslawoffices.com';
+const isApprover = (email) => typeof email === 'string' && email.toLowerCase().endsWith(APPROVER_DOMAIN);
+
+const LAW_CHECK = 'GeauxPlans law check';
+const OPEN_STATES = ['open', 'accepted', 'rejected'];
+const KINDS = ['replace', 'insert_after', 'delete'];
+
+const err = (message, status) => Object.assign(new Error(message), { status });
+
+function requireStore() {
+  if (!supabase) throw err('The database is not configured.', 503);
+}
+
+function requireApprover(email) {
+  if (!isApprover(email)) throw err(`Only ${APPROVER_DOMAIN} accounts can do that.`, 403);
+}
+
+function templateOrThrow(name) {
+  const t = templates.getLibrary().byName.get(name);
+  if (!t) throw err('Not found', 404);
+  return t;
+}
+
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const now = () => new Date().toISOString();
+
+// ─── Citations ────────────────────────────────────────────────────────────────
+
+/** "C.C. art. 1577" or "R.S. 40:1151.2", normalised; null if not one of those. */
+function normaliseCitation(input) {
+  const s = String(input || '').trim();
+  const cc = s.match(/^(?:La\.?\s*)?C\.?\s*C\.?\s*(?:art\.?|article)\s*(\d+(?:\.\d+)?)$/i) || s.match(/^(?:Civil Code\s*)?(?:art\.?|article)\s*(\d+(?:\.\d+)?)$/i);
+  if (cc) return `C.C. art. ${cc[1]}`;
+  const rs = s.match(/^(?:La\.?\s*)?R\.?\s*S\.?\s*(\d+)\s*:\s*(\d+(?:\.\d+)?)$/i);
+  if (rs) return `R.S. ${rs[1]}:${rs[2]}`;
+  return null;
+}
+
+/** How the law's own page heads it, to confirm we fetched the right one. */
+function headingPattern(citation) {
+  const cc = citation.match(/^C\.C\. art\. (\d+(?:\.\d+)?)$/);
+  if (cc) return new RegExp(`Art\\.\\s*${cc[1].replace('.', '\\.')}\\b`);
+  const rs = citation.match(/^R\.S\. (\d+):(\d+(?:\.\d+)?)$/);
+  if (rs) return new RegExp(`RS\\s*${rs[1]}:${rs[2].replace('.', '\\.')}\\b`);
+  return null;
+}
+
+// ─── What to watch ────────────────────────────────────────────────────────────
+
+async function watchMap() {
+  const { data, error } = await supabase.from('template_law_watch').select('template_name, citation');
+  if (error) throw err(`Law list unavailable: ${error.message}`, 500);
+  const map = new Map();
+  for (const r of data || []) {
+    if (!map.has(r.template_name)) map.set(r.template_name, []);
+    map.get(r.template_name).push(r.citation);
+  }
+  return map;
+}
+
+async function lawsOf(name) {
+  const { data } = await supabase.from('template_law_watch').select('citation').eq('template_name', name);
+  return (data || []).map((r) => r.citation).sort();
+}
+
+// ─── Fetching the law ─────────────────────────────────────────────────────────
+
+const decodeHtml = (s) =>
+  s
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+
+function pageText(html) {
+  return decodeHtml(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|tr|li|h\d)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+  )
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s*\n\s*/g, '\n')
+    .trim();
+}
+
+async function fetchLawText(url, citation) {
+  const id = (url.match(/[?&]d=(\d+)/) || [])[1];
+  if (!id) throw err('Not a legis.la.gov law page.', 422);
+  const res = await fetch(`https://legis.la.gov/legis/LawPrint.aspx?d=${id}`, {
+    headers: { 'User-Agent': 'GeauxPlans law check (+https://geauxplans.com)' },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw err(`legis.la.gov answered ${res.status}.`, 502);
+  const text = pageText(await res.text());
+  const heading = headingPattern(citation);
+  const at = heading ? text.search(heading) : -1;
+  if (at < 0) throw err(`That page is not ${citation}.`, 404);
+  return text.slice(at, at + 30000).split(/\nIf you experience any technical difficulties/i)[0].trim();
+}
+
+async function loadSources() {
+  const { data, error } = await supabase.from('law_sources').select('*');
+  if (error) throw err(`Law sources unavailable: ${error.message}`, 500);
+  return new Map((data || []).map((r) => [r.citation, r]));
+}
+
+/** Fetch one law (finding its page first if needed) and store what changed. */
+async function refreshSource(citation, row) {
+  const update = { citation, updated_at: now() };
+  try {
+    let url = row?.url;
+    if (!url) {
+      url = await ai.findLawUrl(citation);
+      if (!url) throw err('No legis.la.gov page found.', 404);
+      update.url = url;
+    }
+    const text = await fetchLawText(url, citation);
+    const hash = sha256(text.replace(/\s+/g, ' ').toLowerCase());
+    Object.assign(update, { status: 'ok', error: null, fetched_at: update.updated_at });
+    if (row?.text_hash && row.text_hash !== hash) {
+      Object.assign(update, { previous_text: row.text, changed_at: update.updated_at });
+    }
+    Object.assign(update, { text, text_hash: hash });
+  } catch (e) {
+    Object.assign(update, { status: e.status === 404 ? 'not_found' : 'unreachable', error: e.message });
+    // A page that turned out to be the wrong law is forgotten, so it is looked up again.
+    if (e.status === 404 && !row?.url_set_by) update.url = null;
+  }
+  const { error } = await supabase.from('law_sources').upsert(update);
+  if (error) console.error(`law_sources ${citation}:`, error.message);
+  return { ...(row || {}), ...update };
+}
+
+// ─── Reviews ──────────────────────────────────────────────────────────────────
+
+const liveBuffer = (name) => templates.getFile(name, 'live');
+
+/** What a review covers: the live file and the text of each law it relies on. */
+function signatureOf(buffer, citations, sources) {
+  const laws = citations.map((c) => `${c}=${sources.get(c)?.text_hash || ''}`).sort();
+  return sha256(`${sha256(buffer)}|${laws.join('|')}`);
+}
+
+/** Validate one AI proposal against the paragraphs; returns a row or a reason it was left out. */
+function proposalRow(name, byIndex, f, base) {
+  const kind = KINDS.includes(f.kind) ? f.kind : 'replace';
+  const p = byIndex.get(f.paragraph);
+  if (!p) return { dropped: 'unknown paragraph' };
+  const text = (f.proposedText || '').trim();
+  if (kind === 'replace') {
+    if (!text || text === p.text.trim()) return { dropped: 'no change' };
+    if (!sameFields(p.text, text)) return { dropped: 'changed merge fields' };
+  }
+  if (kind === 'insert_after' && !text) return { dropped: 'empty insert' };
+  if (kind === 'insert_after' && /\{\[/.test(text)) return { dropped: 'new merge fields' };
+  if (kind === 'delete' && /\{\[/.test(p.text)) return { dropped: 'delete with merge fields' };
+  return {
+    row: {
+      template_name: name,
+      paragraph_index: p.index,
+      kind,
+      original_text: p.text,
+      proposed_text: kind === 'delete' ? '' : text,
+      citations: f.citations || [],
+      reason: f.reason,
+      attorney_review: !!f.attorneyReview,
+      ...base,
+    },
+  };
+}
+
+/** The `{[...]}` fields in a passage, in order. */
+const fieldsOf = (text) => (text.match(/\{\[[\s\S]*?\]\}/g) || []).map((f) => f.replace(/\s+/g, ''));
+
+function sameFields(a, b) {
+  const fa = fieldsOf(a);
+  const fb = fieldsOf(b);
+  return fa.length === fb.length && fa.every((f, i) => f === fb[i]);
+}
+
+/**
+ * Save edits, merging into an existing open edit of the same kind on the same
+ * paragraph (which then becomes a human edit if a person asked for it).
+ */
+async function saveEdits(name, rows, { by, human }) {
+  if (!rows.length) return [];
+  const { data: existing } = await supabase
+    .from('template_law_edits')
+    .select('*')
+    .eq('template_name', name)
+    .in('status', OPEN_STATES);
+  const saved = [];
+  for (const r of rows) {
+    const same = (existing || []).find((e) => e.paragraph_index === r.paragraph_index && e.kind === r.kind);
+    const turn = { role: 'assistant', text: r.reason || '', at: now(), by: human ? 'AI' : LAW_CHECK };
+    if (same) {
+      const { data, error } = await supabase
+        .from('template_law_edits')
+        .update({
+          proposed_text: r.proposed_text,
+          origin: human ? 'human' : same.origin,
+          citations: [...new Set([...(same.citations || []), ...(r.citations || [])])],
+          reason: r.reason || same.reason,
+          attorney_review: r.attorney_review || same.attorney_review,
+          history: [...(same.history || []), ...(r.prompt ? [{ role: 'user', text: r.prompt, at: now(), by }] : []), turn],
+          status: 'open',
+          decided_by: null,
+          decided_at: null,
+          updated_at: now(),
+        })
+        .eq('id', same.id)
+        .select()
+        .single();
+      if (error) throw err(`Could not save: ${error.message}`, 500);
+      saved.push(data);
+    } else {
+      const { prompt, ...row } = r;
+      const { data, error } = await supabase
+        .from('template_law_edits')
+        .insert({
+          ...row,
+          origin: human ? 'human' : 'ai',
+          raised_by_ai: !human,
+          history: [...(prompt ? [{ role: 'user', text: prompt, at: now(), by }] : []), turn],
+          created_by: human ? by : LAW_CHECK,
+        })
+        .select()
+        .single();
+      if (error) throw err(`Could not save: ${error.message}`, 500);
+      saved.push(data);
+    }
+  }
+  return saved;
+}
+
+async function reviewTemplate(name, citations, sources) {
+  const buffer = await liveBuffer(name);
+  const paragraphs = docx.paragraphsOf(buffer).filter((p) => p.text.trim());
+  const byIndex = new Map(paragraphs.map((p) => [p.index, p]));
+  const last = (await supabase.from('template_law_reviews').select('reviewed_at').eq('template_name', name).maybeSingle()).data;
+  const since = last?.reviewed_at ? new Date(last.reviewed_at) : null;
+
+  const laws = citations.map((c) => {
+    const s = sources.get(c);
+    const changed = !!(s.changed_at && since && new Date(s.changed_at) > since);
+    return { citation: c, text: s.text, changed, previousText: changed ? s.previous_text : null };
+  });
+
+  const findings = await ai.reviewTemplate({ title: templateOrThrow(name).title || name, paragraphs, laws });
+  const rows = [];
+  const dropped = [];
+  for (const f of findings) {
+    const r = proposalRow(name, byIndex, { ...f, citations: (f.citations || []).filter((c) => citations.includes(c)) }, {});
+    if (r.row) rows.push(r.row);
+    else if (r.dropped !== 'no change') dropped.push(r.dropped);
+  }
+
+  // Earlier open law-check proposals are superseded by this review.
+  await supabase
+    .from('template_law_edits')
+    .update({ status: 'stale', updated_at: now() })
+    .eq('template_name', name)
+    .eq('origin', 'ai')
+    .eq('status', 'open');
+  await saveEdits(name, rows, { by: LAW_CHECK, human: false });
+  await supabase.from('template_law_reviews').upsert({
+    template_name: name,
+    signature: signatureOf(buffer, citations, sources),
+    reviewed_at: now(),
+    finding_count: rows.length,
+    error: dropped.length ? `Left out ${dropped.length} proposal(s): ${[...new Set(dropped)].join(', ')}.` : null,
+  });
+  return rows.length;
+}
+
+/**
+ * The daily job: refresh every watched law, then review templates whose live
+ * file or laws changed since their last review, until the time budget runs out.
+ * Whatever is left is picked up by the next run.
+ */
+async function runDailyCheck({ budgetMs = 240000, only = null } = {}) {
+  requireStore();
+  const started = Date.now();
+  const left = () => budgetMs - (Date.now() - started);
+  const summary = { laws: { ok: 0, changed: 0, failed: [] }, reviewed: [], skipped: [], findings: 0, unfinished: [] };
+
+  const watch = await watchMap();
+  const names = [...watch.keys()].filter((n) => (!only || n === only) && templates.getLibrary().byName.has(n));
+  const citations = [...new Set(names.flatMap((n) => watch.get(n)))];
+
+  const sources = await loadSources();
+  for (const citation of citations) {
+    const before = sources.get(citation);
+    const after = await refreshSource(citation, before);
+    sources.set(citation, after);
+    if (after.status === 'ok') {
+      summary.laws.ok += 1;
+      if (after.changed_at && after.changed_at !== before?.changed_at) summary.laws.changed += 1;
+    } else {
+      summary.laws.failed.push(`${citation}: ${after.error}`);
+    }
+  }
+
+  const { data: reviews } = await supabase.from('template_law_reviews').select('template_name, signature');
+  const lastSignature = new Map((reviews || []).map((r) => [r.template_name, r.signature]));
+
+  for (const name of names) {
+    const cites = watch.get(name);
+    if (cites.some((c) => sources.get(c)?.status !== 'ok' || !sources.get(c)?.text)) {
+      summary.skipped.push(name); // never review against a partial picture of the law
+      continue;
+    }
+    const buffer = await liveBuffer(name);
+    if (lastSignature.get(name) === signatureOf(buffer, cites, sources)) continue;
+    if (left() < 90000) {
+      summary.unfinished.push(name);
+      continue;
+    }
+    try {
+      summary.findings += await reviewTemplate(name, cites, sources);
+      summary.reviewed.push(name);
+    } catch (e) {
+      console.error(`Law review of ${name} failed:`, e.message);
+      await supabase.from('template_law_reviews').upsert({
+        template_name: name,
+        signature: 'failed',
+        reviewed_at: now(),
+        finding_count: 0,
+        error: e.message,
+      });
+    }
+  }
+  return summary;
+}
+
+// ─── The editor's view ────────────────────────────────────────────────────────
+
+/**
+ * Edits whose paragraph moved (an approved version added or removed paragraphs
+ * above it) are re-anchored to the paragraph that now has their text, when
+ * exactly one does; the rest are marked stale.
+ */
+async function reconcileEdits(name, paragraphs) {
+  const { data: edits, error } = await supabase
+    .from('template_law_edits')
+    .select('*')
+    .eq('template_name', name)
+    .in('status', OPEN_STATES)
+    .order('paragraph_index');
+  if (error) throw err(`Edits unavailable: ${error.message}`, 500);
+  const live = [];
+  for (const e of edits || []) {
+    if (paragraphs[e.paragraph_index]?.text === e.original_text) {
+      live.push(e);
+      continue;
+    }
+    const matches = paragraphs.filter((p) => p.text === e.original_text);
+    if (matches.length === 1) {
+      await supabase.from('template_law_edits').update({ paragraph_index: matches[0].index, updated_at: now() }).eq('id', e.id);
+      live.push({ ...e, paragraph_index: matches[0].index });
+    } else {
+      await supabase.from('template_law_edits').update({ status: 'stale', updated_at: now() }).eq('id', e.id);
+    }
+  }
+  return live;
+}
+
+/** Everything the editor shows for a template. */
+async function editorView(name) {
+  requireStore();
+  const t = templateOrThrow(name);
+  const buffer = await liveBuffer(name);
+  const blocks = docx.readDocument(buffer);
+  const paragraphs = docx.paragraphsOf(buffer);
+  const edits = await reconcileEdits(name, paragraphs);
+  const citations = await lawsOf(name);
+  const sources = citations.length
+    ? (await supabase.from('law_sources').select('citation, url, status, error, fetched_at, changed_at').in('citation', citations)).data || []
+    : [];
+  const review = (await supabase.from('template_law_reviews').select('*').eq('template_name', name).maybeSingle()).data;
+  const chat = (await supabase.from('template_chats').select('messages').eq('template_name', name).maybeSingle()).data?.messages || [];
+  const versions = await templates.listVersions(name);
+  const live = versions.find((v) => v.status === 'released');
+  return {
+    name,
+    title: t.title || name,
+    plans: t.plans || [],
+    live: live ? { version: live.version, releasedAt: live.released_at } : null,
+    versions: versions.map((v) => ({ version: v.version, status: v.status, note: v.note, created_at: v.created_at })),
+    blocks,
+    edits,
+    citations: citations.map((c) => ({ citation: c, ...(sources.find((s) => s.citation === c) || { status: 'pending' }) })),
+    review,
+    chat,
+  };
+}
+
+// ─── Making changes ───────────────────────────────────────────────────────────
+
+async function lawTexts(name) {
+  const citations = await lawsOf(name);
+  if (!citations.length) return [];
+  const { data } = await supabase.from('law_sources').select('citation, text').in('citation', citations).eq('status', 'ok');
+  return (data || []).filter((l) => l.text);
+}
+
+async function getEdit(id) {
+  const { data, error } = await supabase.from('template_law_edits').select('*').eq('id', id).maybeSingle();
+  if (error || !data) throw err('Not found', 404);
+  return data;
+}
+
+/** A person's prompt on one existing edit: rework its wording (the edit turns yellow). */
+async function promptEdit({ editId, instruction, by }) {
+  requireStore();
+  const text = String(instruction || '').trim().slice(0, 2000);
+  if (!text) throw err('Say what you want changed.', 400);
+  const edit = await getEdit(editId);
+  if (!OPEN_STATES.includes(edit.status)) throw err('That change is closed.', 409);
+  if (edit.kind === 'delete') throw err('That change deletes the paragraph; reject it, or ask in the chat for different wording instead.', 400);
+  const paragraphs = docx.paragraphsOf(await liveBuffer(edit.template_name));
+  if (paragraphs[edit.paragraph_index]?.text !== edit.original_text) throw err('That paragraph changed since this was proposed.', 409);
+
+  const result = await ai.revisePassage({
+    originalText: edit.kind === 'replace' ? edit.original_text : '',
+    currentProposal: edit.proposed_text,
+    instruction: text,
+    history: (edit.history || []).map((h) => ({ role: h.role, text: h.text })),
+    laws: await lawTexts(edit.template_name),
+  });
+  if (edit.kind === 'replace' && !sameFields(edit.original_text, result.proposedText)) {
+    throw err('The AI changed the merge fields in that paragraph, so its wording was not used. Try asking again.', 422);
+  }
+  const [saved] = await saveEdits(
+    edit.template_name,
+    [{ paragraph_index: edit.paragraph_index, kind: edit.kind, original_text: edit.original_text, proposed_text: result.proposedText, reason: result.note, attorney_review: !!result.attorneyReview, citations: [], prompt: text }],
+    { by, human: true }
+  );
+  return saved;
+}
+
+/**
+ * The editor chat. The message goes to the AI with the whole template, its laws,
+ * the changes already proposed and the conversation so far; edits it proposes
+ * are saved as yellow (human) edits.
+ */
+async function chat({ name, message, focus, by }) {
+  requireStore();
+  const t = templateOrThrow(name);
+  const text = String(message || '').trim().slice(0, 4000);
+  if (!text) throw err('Type a message.', 400);
+  const buffer = await liveBuffer(name);
+  const paragraphs = docx.paragraphsOf(buffer);
+  const nonEmpty = paragraphs.filter((p) => p.text.trim());
+  const byIndex = new Map(nonEmpty.map((p) => [p.index, p]));
+  const pending = await reconcileEdits(name, paragraphs);
+  const thread = (await supabase.from('template_chats').select('messages').eq('template_name', name).maybeSingle()).data?.messages || [];
+
+  const result = await ai.chatTemplate({
+    title: t.title || name,
+    paragraphs: nonEmpty,
+    laws: await lawTexts(name),
+    history: thread.map((m) => ({ role: m.role, text: m.text })),
+    pending: pending.map((e) => ({ paragraph: e.paragraph_index, kind: e.kind, text: e.proposed_text, origin: e.origin, status: e.status })),
+    focus: Number.isInteger(focus) ? focus : null,
+    message: text,
+  });
+
+  const rows = [];
+  const dropped = [];
+  for (const f of result.edits || []) {
+    const r = proposalRow(name, byIndex, f, {});
+    if (r.row) rows.push({ ...r.row, prompt: text });
+    else if (r.dropped !== 'no change') dropped.push(r.dropped);
+  }
+  const saved = await saveEdits(name, rows, { by, human: true });
+  const reply = dropped.length
+    ? `${result.reply}\n\n(${dropped.length} suggestion(s) were left out: ${[...new Set(dropped)].join(', ')}.)`
+    : result.reply;
+  const messages = [
+    ...thread,
+    { role: 'user', text, at: now(), by },
+    { role: 'assistant', text: reply, at: now(), by: 'AI', editIds: saved.map((e) => e.id) },
+  ].slice(-200);
+  await supabase.from('template_chats').upsert({ template_name: name, messages, updated_at: now() });
+  return { reply, edits: saved };
+}
+
+async function decideEdit(id, decision, by) {
+  requireStore();
+  if (!['accepted', 'rejected', 'open'].includes(decision)) throw err('Unknown decision.', 400);
+  const edit = await getEdit(id);
+  if (!OPEN_STATES.includes(edit.status)) throw err('That change is closed.', 409);
+  const { data, error } = await supabase
+    .from('template_law_edits')
+    .update({
+      status: decision,
+      decided_by: decision === 'open' ? null : by,
+      decided_at: decision === 'open' ? null : now(),
+      updated_at: now(),
+    })
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw err(`Could not save: ${error.message}`, 500);
+  return data;
+}
+
+async function clearChat(name) {
+  requireStore();
+  templateOrThrow(name);
+  await supabase.from('template_chats').upsert({ template_name: name, messages: [], updated_at: now() });
+}
+
+/**
+ * Approve: write the accepted edits into a new version, run the template
+ * manager's check, and make it live. Approvers only.
+ */
+async function approveTemplate(name, by) {
+  requireStore();
+  requireApprover(by);
+  templateOrThrow(name);
+  const paragraphs = docx.paragraphsOf(await liveBuffer(name));
+  const accepted = (await reconcileEdits(name, paragraphs)).filter((e) => e.status === 'accepted');
+  if (!accepted.length) throw err('Accept at least one change first.', 400);
+
+  const buffer = docx.applyEdits(await liveBuffer(name), accepted);
+  const cites = [...new Set(accepted.flatMap((e) => e.citations || []))];
+  const fromCheck = accepted.filter((e) => e.raised_by_ai).length;
+  const note = [
+    `Approved ${accepted.length} change(s) in the editor`,
+    fromCheck ? `${fromCheck} from the law check` : null,
+    cites.length ? `(${cites.join(', ')})` : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+    .slice(0, 500);
+
+  const result = await templates.uploadVersion(name, buffer, { note, by });
+  if (!result.stored || result.report?.ok === false) {
+    return { released: false, version: result.version || null, report: result.report };
+  }
+  await templates.releaseVersion(name, result.version, by);
+  await supabase
+    .from('template_law_edits')
+    .update({ status: 'applied', applied_version: result.version, updated_at: now() })
+    .in('id', accepted.map((e) => e.id));
+  return { released: true, version: result.version, report: result.report };
+}
+
+/** The live template with open and accepted changes as Word tracked changes and comments. */
+async function redlineFile(name, { include = 'pending' } = {}) {
+  requireStore();
+  templateOrThrow(name);
+  const buffer = await liveBuffer(name);
+  const edits = (await reconcileEdits(name, docx.paragraphsOf(buffer))).filter((e) =>
+    include === 'accepted' ? e.status === 'accepted' : e.status !== 'rejected'
+  );
+  if (!edits.length) throw err('There are no changes to show.', 400);
+  return docx.redline(buffer, edits, {
+    author: (e) => (e.origin === 'ai' ? LAW_CHECK : (e.history || []).filter((h) => h.role === 'user').pop()?.by || e.created_by || 'GeauxPlans staff'),
+    comment: (e) =>
+      [
+        e.origin === 'ai' ? 'Raised by the daily Louisiana law check.' : e.raised_by_ai ? 'Raised by the law check, reworded on request.' : 'Requested in the template editor.',
+        e.reason ? `Why: ${e.reason}` : null,
+        e.citations?.length ? `Law: ${e.citations.join(', ')}` : null,
+        e.attorney_review ? 'Needs attorney review.' : null,
+        `Status: ${e.status}.`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+  });
+}
+
+// ─── Versions ─────────────────────────────────────────────────────────────────
+
+/** Paragraph differences between two versions ("built-in", "live" or a number). */
+async function compareVersions(name, a, b) {
+  requireStore();
+  templateOrThrow(name);
+  const [fa, fb] = await Promise.all([templates.getFile(name, String(a)), templates.getFile(name, String(b))]);
+  return docx.compareDocuments(fa, fb);
+}
+
+// ─── Law lists ────────────────────────────────────────────────────────────────
+
+async function addLaw(name, input, by) {
+  requireStore();
+  requireApprover(by);
+  templateOrThrow(name);
+  const citation = normaliseCitation(input);
+  if (!citation) throw err('Write it like "C.C. art. 1577" or "R.S. 40:1151.2".', 400);
+  const { error } = await supabase.from('template_law_watch').upsert({ template_name: name, citation, added_by: by });
+  if (error) throw err(`Could not save: ${error.message}`, 500);
+  const sources = await loadSources();
+  if (!sources.get(citation)?.text) await refreshSource(citation, sources.get(citation));
+  return citation;
+}
+
+async function removeLaw(name, citation, by) {
+  requireStore();
+  requireApprover(by);
+  const { error } = await supabase.from('template_law_watch').delete().eq('template_name', name).eq('citation', citation);
+  if (error) throw err(`Could not save: ${error.message}`, 500);
+}
+
+/** Point a citation at a specific legis.la.gov page (when the automatic search picks the wrong one). */
+async function setLawUrl(citation, url, by) {
+  requireStore();
+  requireApprover(by);
+  if (!/^https:\/\/(www\.)?legis\.la\.gov\/legis\/Law(Print)?\.aspx\?(.*&)?d=\d+/i.test(url || '')) {
+    throw err('Paste a legis.la.gov law page link (it contains "Law.aspx?d=").', 400);
+  }
+  const sources = await loadSources();
+  const row = { ...(sources.get(citation) || {}), url };
+  await supabase.from('law_sources').upsert({ citation, url, url_set_by: by, updated_at: now() });
+  return refreshSource(citation, { ...row, url_set_by: by });
+}
+
+async function listSources() {
+  requireStore();
+  const watch = await watchMap();
+  const rows = await loadSources();
+  const citations = [...new Set([...watch.values()].flat())].sort();
+  return citations.map((c) => {
+    const r = rows.get(c);
+    return {
+      citation: c,
+      url: r?.url || null,
+      status: r?.status || 'pending',
+      error: r?.error || null,
+      fetchedAt: r?.fetched_at || null,
+      changedAt: r?.changed_at || null,
+      templates: [...watch.keys()].filter((t) => watch.get(t).includes(c)),
+    };
+  });
+}
+
+/** Per template: is it watched, and how many changes are waiting. For the template list. */
+async function listSummary() {
+  if (!supabase) return {};
+  const [watch, edits] = await Promise.all([
+    supabase.from('template_law_watch').select('template_name'),
+    supabase.from('template_law_edits').select('template_name, origin, status').in('status', ['open', 'accepted']),
+  ]);
+  const out = {};
+  for (const w of watch.data || []) out[w.template_name] ||= { watched: true, ai: 0, human: 0, accepted: 0 };
+  for (const e of edits.data || []) {
+    const c = (out[e.template_name] ||= { watched: false, ai: 0, human: 0, accepted: 0 });
+    if (e.status === 'accepted') c.accepted += 1;
+    else c[e.origin] += 1;
+  }
+  return out;
+}
+
+module.exports = {
+  isApprover,
+  runDailyCheck,
+  editorView,
+  promptEdit,
+  chat,
+  clearChat,
+  decideEdit,
+  approveTemplate,
+  redlineFile,
+  compareVersions,
+  addLaw,
+  removeLaw,
+  setLawUrl,
+  listSources,
+  listSummary,
+  // for tests
+  _internal: { normaliseCitation, headingPattern, pageText, sameFields, proposalRow },
+};

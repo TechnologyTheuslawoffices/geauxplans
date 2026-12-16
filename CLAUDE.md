@@ -210,6 +210,8 @@ SUPABASE_URL=<supabase-url>
 SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 JWT_SECRET=<jwt-secret>
 TEMPLATE_ADMIN_EMAILS=   # staff allowed into /admin/templates, comma-separated
+ANTHROPIC_API_KEY=       # AI drafter (and the AI attorney/assistant)
+CRON_SECRET=             # Vercel Cron auth for /api/cron/*
 ```
 
 ### Word template manager
@@ -224,6 +226,25 @@ Supabase (`supabase-migrations/011_doc_template_versions.sql`: table
 `doc_template_versions`, private bucket `doc-templates`) — no GeauxCounsel link.
 Only emails in `TEMPLATE_ADMIN_EMAILS` get in; everyone else gets a 404. The
 client interview is untouched.
+
+### AI drafter (law watch)
+
+Full-screen editor at `/admin/template-editor/:name` (`pages/admin/TemplateEditor.tsx`):
+Word-like preview, AI chat, change list, version compare, per-template law list,
+and a Word redline download (tracked changes + comments). The Word work —
+preview model, formatting/field-preserving edits, redline, compare — is
+`services/docxModel.js`. Law lists live in `template_law_watch`. A daily Vercel cron
+(`vercel.json` → `GET /api/cron/law-watch`, `routes/cron.js`, needs `CRON_SECRET`)
+runs `services/lawWatch.js`: it fetches the Louisiana laws in its `WATCH` map
+from legis.la.gov (page found once by Claude web search, then fetched directly and
+checked against the citation heading), and when a law's text or a template's live
+file changed since the last review, Claude (`services/lawDrafterAI.js`,
+`claude-opus-5-5`, needs `ANTHROPIC_API_KEY`) proposes whole-paragraph edits.
+Edits are **red** when the law check raised them and **yellow** when a person
+asked for them with a prompt. Staff accept/reject; only `@theuslawoffices.com`
+accounts can "Approve and make live", which writes the accepted edits into a new
+version through the normal upload → check → release path. Proposals that change a
+paragraph's `{[...]}` fields are refused. Tables: `supabase-migrations/012_law_watch.sql`.
 
 ### Submission → Document Generation Flow
 

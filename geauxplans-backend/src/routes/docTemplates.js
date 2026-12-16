@@ -13,6 +13,7 @@
 const express = require('express');
 const { supabase } = require('../config/supabase');
 const templates = require('../services/docTemplates');
+const lawWatch = require('../services/lawWatch');
 
 const router = express.Router();
 
@@ -52,7 +53,85 @@ function fail(res, err) {
 
 router.get('/', async (req, res) => {
   try {
-    res.json({ success: true, data: await templates.listTemplates() });
+    const [list, summary] = await Promise.all([templates.listTemplates(), lawWatch.listSummary()]);
+    res.json({
+      success: true,
+      data: list.map((t) => {
+        const s = summary[t.name];
+        return { ...t, lawWatched: !!s?.watched, lawEdits: s ? { ai: s.ai, human: s.human, accepted: s.accepted } : null };
+      }),
+    });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// ─── Template editor + AI drafter (services/lawWatch.js) ──────────────────────
+// Registered before the /:name routes so "law" is never read as a template name.
+
+const ok = (res, data) => res.json({ success: true, data });
+const handle = (fn) => async (req, res) => {
+  try {
+    ok(res, await fn(req));
+  } catch (err) {
+    fail(res, err);
+  }
+};
+
+/** Who may approve and manage laws: an @theuslawoffices.com account. Others review and accept. */
+router.get('/law/me', (req, res) => ok(res, { email: req.user.email, canApprove: lawWatch.isApprover(req.user.email) }));
+
+router.get('/law/sources', handle(() => lawWatch.listSources()));
+
+// Run the law check now, for every template or one (approvers only; it spends AI credits).
+router.post(
+  '/law/run',
+  handle((req) => {
+    if (!lawWatch.isApprover(req.user.email)) throw Object.assign(new Error('Only approvers can run the check.'), { status: 403 });
+    return lawWatch.runDailyCheck({ budgetMs: 240000, only: req.body?.template || null });
+  })
+);
+
+router.post('/law/sources/:citation/url', handle((req) => lawWatch.setLawUrl(req.params.citation, req.body?.url, req.user.email)));
+
+router.post('/law/edits/:id/prompt', handle((req) => lawWatch.promptEdit({ editId: req.params.id, instruction: req.body?.instruction, by: req.user.email })));
+
+router.post('/law/edits/:id/decision', handle((req) => lawWatch.decideEdit(req.params.id, req.body?.decision, req.user.email)));
+
+router.get('/:name/editor', handle((req) => lawWatch.editorView(req.params.name)));
+
+router.post(
+  '/:name/chat',
+  handle((req) => lawWatch.chat({ name: req.params.name, message: req.body?.message, focus: req.body?.focus, by: req.user.email }))
+);
+
+router.post('/:name/chat/clear', handle((req) => lawWatch.clearChat(req.params.name)));
+
+router.post('/:name/laws', handle((req) => lawWatch.addLaw(req.params.name, req.body?.citation, req.user.email)));
+
+router.post('/:name/laws/remove', handle((req) => lawWatch.removeLaw(req.params.name, req.body?.citation, req.user.email)));
+
+// ?a=&b= : a version number, "live" or "built-in".
+router.get('/:name/compare', handle((req) => lawWatch.compareVersions(req.params.name, req.query.a, req.query.b)));
+
+router.post('/:name/approve', async (req, res) => {
+  try {
+    const result = await lawWatch.approveTemplate(req.params.name, req.user.email);
+    res.status(result.released ? 200 : 422).json({ success: result.released, data: result });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// The live template with the proposed changes as Word tracked changes and comments.
+// ?include=accepted for accepted changes only; otherwise everything not rejected.
+router.get('/:name/redline', async (req, res) => {
+  try {
+    const buffer = await lawWatch.redlineFile(req.params.name, { include: req.query.include });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.setHeader('Content-Disposition', `attachment; filename="${req.params.name} (proposed changes).docx"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(buffer);
   } catch (err) {
     fail(res, err);
   }

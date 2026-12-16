@@ -3,11 +3,14 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   CheckReport,
+  RunSummary,
   TemplateApiError,
   TemplateSummary,
   TemplateVersion,
   downloadFile,
+  lawMe,
   listTemplates,
+  runLawCheck,
   listVersions,
   releaseVersion,
   uploadVersion,
@@ -21,6 +24,10 @@ import '../../styles/template-manager.css';
  * Upload a new version → it is checked and saved as a draft → "Make live" switches every plan
  * drafted afterwards to it. Any earlier version, or the built-in file, can be put back the same
  * way. The client interview is not affected: only the finished documents change.
+ *
+ * Each template also opens in the full-screen editor (TemplateEditor.tsx): a daily Louisiana law
+ * check proposes changes (red), staff ask the AI for their own (yellow), and an
+ * @theuslawoffices.com approver makes accepted changes live.
  *
  * Not linked anywhere. The backend answers 404 to anyone not on its staff list, and so does
  * this page.
@@ -123,6 +130,9 @@ const TemplateDetail: React.FC<{ template: TemplateSummary; onChanged: () => voi
   return (
     <div className="tm-detail">
       <div className="tm-detail-actions">
+        <Link to={`/admin/template-editor/${encodeURIComponent(template.name)}`} className="btn btn-solid tm-btn">
+          <i className="fas fa-pen" /> Open editor
+        </Link>
         <button className="btn btn-outline tm-btn" onClick={() => download('live')} disabled={!!busy}>
           <i className="fas fa-download" /> Download the live version
         </button>
@@ -250,11 +260,16 @@ const TemplateManager: React.FC = () => {
   const [query, setQuery] = useState('');
   const [plansOnly, setPlansOnly] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
+  const [canApprove, setCanApprove] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [lastRun, setLastRun] = useState<RunSummary | null>(null);
+  const [runError, setRunError] = useState('');
 
   const load = useCallback(async () => {
     try {
       setTemplates(await listTemplates());
       setState('ready');
+      lawMe().then((me) => setCanApprove(me.canApprove)).catch(() => setCanApprove(false));
     } catch (e) {
       if (e instanceof TemplateApiError && e.status === 404) setState('hidden');
       else {
@@ -281,6 +296,19 @@ const TemplateManager: React.FC = () => {
         (!q || t.title.toLowerCase().includes(q) || t.name.toLowerCase().includes(q))
     );
   }, [templates, query, plansOnly]);
+
+  const runCheck = async () => {
+    setChecking(true);
+    setRunError('');
+    try {
+      setLastRun(await runLawCheck());
+      await load();
+    } catch (e) {
+      setRunError((e as Error).message);
+    } finally {
+      setChecking(false);
+    }
+  };
 
   if (state === 'hidden') return <NotFound />;
 
@@ -317,7 +345,21 @@ const TemplateManager: React.FC = () => {
               <span className="tm-muted tm-count">
                 {shown.length} shown · {liveCount} using an uploaded version
               </span>
+              {canApprove && (
+                <button className="btn btn-outline tm-btn" onClick={runCheck} disabled={checking}>
+                  {checking ? 'Checking Louisiana law…' : 'Run law check now'}
+                </button>
+              )}
             </div>
+            {runError && <p className="tm-error">{runError}</p>}
+            {lastRun && (
+              <p className="tm-muted tm-run-summary">
+                Law check: {lastRun.laws.ok} law(s) fetched, {lastRun.laws.changed} changed · {lastRun.reviewed.length} template(s)
+                reviewed · {lastRun.findings} change(s) proposed
+                {lastRun.laws.failed.length > 0 && ` · could not fetch: ${lastRun.laws.failed.join('; ')}`}
+                {lastRun.unfinished.length > 0 && ` · still to review: ${lastRun.unfinished.join(', ')} (run again)`}
+              </p>
+            )}
 
             <ul className="tm-list">
               {shown.map((t) => (
@@ -333,6 +375,9 @@ const TemplateManager: React.FC = () => {
                     <span className="tm-state">
                       {t.live ? <span className="tm-badge tm-badge-live">Version {t.live.version}</span> : <span className="tm-badge">Built-in</span>}
                       {t.drafts > 0 && <span className="tm-badge tm-badge-draft">{t.drafts} draft{t.drafts > 1 ? 's' : ''}</span>}
+                      {t.lawEdits && t.lawEdits.ai > 0 && <span className="tm-badge ld-badge-ai">{t.lawEdits.ai} law change{t.lawEdits.ai > 1 ? 's' : ''}</span>}
+                      {t.lawEdits && t.lawEdits.human > 0 && <span className="tm-badge ld-badge-human">{t.lawEdits.human} prompted</span>}
+                      {t.lawEdits && t.lawEdits.accepted > 0 && <span className="tm-badge tm-badge-live">{t.lawEdits.accepted} accepted</span>}
                     </span>
                     <i className={`fas fa-chevron-${open === t.name ? 'up' : 'down'} tm-chevron`} />
                   </button>

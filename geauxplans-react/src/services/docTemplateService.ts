@@ -26,6 +26,10 @@ export interface TemplateSummary {
   live: { version: number; releasedAt: string; releasedBy: string | null } | null;
   versionCount: number;
   drafts: number;
+  /** Checked against Louisiana law by the daily AI drafter. */
+  lawWatched: boolean;
+  /** Edits waiting: open AI (red), open human (yellow), accepted. */
+  lawEdits: { ai: number; human: number; accepted: number } | null;
 }
 
 export interface TemplateVersion {
@@ -95,6 +99,167 @@ export async function downloadFile(name: string, version: number | 'live' | 'bui
   const a = document.createElement('a');
   a.href = url;
   a.download = version === 'built-in' ? `${name}.docx` : `${name} (${version}).docx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+// ─── Template editor + AI drafter (backend services/lawWatch.js) ──────────────
+
+export interface LawEditTurn {
+  role: 'user' | 'assistant';
+  text: string;
+  at: string;
+  by: string;
+}
+
+export interface LawEdit {
+  id: string;
+  template_name: string;
+  paragraph_index: number;
+  /** replace the paragraph, insert new paragraph(s) after it, or delete it. */
+  kind: 'replace' | 'insert_after' | 'delete';
+  /** The paragraph's text when proposed (for insert_after, the paragraph it follows). */
+  original_text: string;
+  proposed_text: string;
+  /** 'ai' = raised by the daily law check (red); 'human' = asked for by a person (yellow). */
+  origin: 'ai' | 'human';
+  raised_by_ai: boolean;
+  citations: string[];
+  reason: string | null;
+  attorney_review: boolean;
+  history: LawEditTurn[];
+  status: 'open' | 'accepted' | 'rejected';
+  decided_by: string | null;
+}
+
+export interface Run {
+  text: string;
+  b?: boolean;
+  i?: boolean;
+  u?: boolean;
+  caps?: boolean;
+  smallCaps?: boolean;
+  strike?: boolean;
+  size?: number;
+  /** A Word cross-reference or link: shown, never edited. */
+  ref?: boolean;
+}
+
+export interface ParagraphBlock {
+  type: 'p';
+  index: number;
+  text: string;
+  style: string | null;
+  level: number | null;
+  align: string | null;
+  indent: number;
+  firstLine: number;
+  marker: string | null;
+  runs: Run[];
+  toc: boolean;
+  locked: boolean;
+}
+
+export interface TableBlock {
+  type: 'table';
+  rows: ParagraphBlock[][][];
+}
+
+export type DocBlock = ParagraphBlock | TableBlock;
+
+export interface LawStatus {
+  citation: string;
+  url?: string | null;
+  status: 'ok' | 'unreachable' | 'not_found' | 'pending';
+  error?: string | null;
+  fetched_at?: string | null;
+  changed_at?: string | null;
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+  at: string;
+  by: string;
+  editIds?: string[];
+}
+
+export interface EditorView {
+  name: string;
+  title: string;
+  plans: string[];
+  live: { version: number; releasedAt: string } | null;
+  versions: { version: number; status: string; note: string | null; created_at: string }[];
+  blocks: DocBlock[];
+  edits: LawEdit[];
+  citations: LawStatus[];
+  review: { reviewed_at: string; finding_count: number; error: string | null } | null;
+  chat: ChatMessage[];
+}
+
+export interface CompareRow {
+  kind: 'same' | 'changed' | 'added' | 'removed';
+  a?: string;
+  b?: string;
+  diff?: { kind: 'same' | 'del' | 'add'; text: string }[];
+}
+
+export interface RunSummary {
+  laws: { ok: number; changed: number; failed: string[] };
+  reviewed: string[];
+  skipped: string[];
+  findings: number;
+  unfinished: string[];
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+export const lawMe = () => call<{ email: string; canApprove: boolean }>('/law/me');
+
+export const editorView = (name: string) => call<EditorView>(`/${enc(name)}/editor`);
+
+export const runLawCheck = (template?: string) => call<RunSummary>('/law/run', json({ template: template || null }));
+
+export const sendChat = (name: string, message: string, focus: number | null) =>
+  call<{ reply: string; edits: LawEdit[] }>(`/${enc(name)}/chat`, json({ message, focus }));
+
+export const clearChat = (name: string) => call<void>(`/${enc(name)}/chat/clear`, { method: 'POST' });
+
+export const promptEdit = (id: string, instruction: string) =>
+  call<LawEdit>(`/law/edits/${enc(id)}/prompt`, json({ instruction }));
+
+export const decideEdit = (id: string, decision: 'accepted' | 'rejected' | 'open') =>
+  call<LawEdit>(`/law/edits/${enc(id)}/decision`, json({ decision }));
+
+export const approveEdits = (name: string) =>
+  call<{ released: boolean; version: number | null; report: CheckReport }>(`/${enc(name)}/approve`, { method: 'POST' });
+
+export const compareVersions = (name: string, a: string, b: string) =>
+  call<CompareRow[]>(`/${enc(name)}/compare?a=${enc(a)}&b=${enc(b)}`);
+
+export const addLaw = (name: string, citation: string) => call<string>(`/${enc(name)}/laws`, json({ citation }));
+
+export const removeLaw = (name: string, citation: string) => call<void>(`/${enc(name)}/laws/remove`, json({ citation }));
+
+export const setLawUrl = (citation: string, url: string) => call<LawStatus>(`/law/sources/${enc(citation)}/url`, json({ url }));
+
+/** Download the live template with the proposed changes as Word tracked changes and comments. */
+export async function downloadRedline(name: string, include: 'pending' | 'accepted'): Promise<void> {
+  const res = await fetch(`${BASE}/${enc(name)}/redline?include=${include}`, { headers: await authHeader() });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new TemplateApiError(body.error || 'The redline could not be made.', res.status);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name} (proposed changes).docx`;
   document.body.appendChild(a);
   a.click();
   a.remove();

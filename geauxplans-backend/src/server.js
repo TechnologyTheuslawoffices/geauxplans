@@ -137,6 +137,9 @@ app.use('/api/ai-assistant', aiAssistantRoutes);
 // Word template manager (staff only). Supabase-only.
 const docTemplateRoutes = require('./routes/docTemplates');
 app.use('/api/doc-templates', docTemplateRoutes);
+// Scheduled jobs (Vercel Cron, CRON_SECRET). Supabase-only.
+const cronRoutes = require('./routes/cron');
+app.use('/api/cron', cronRoutes);
 
 // The DB-free half of /api/business. In SQLite mode the full router above is
 // already mounted on this prefix and matches first for the paths it defines;

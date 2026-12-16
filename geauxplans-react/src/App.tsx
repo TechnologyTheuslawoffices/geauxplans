@@ -46,6 +46,7 @@ import FillNow from './pages/FillNow';
 import LegalEdgePlanContract from './pages/LegalEdgePlanContract';
 import Article from './pages/Article';
 import TemplateManager from './pages/admin/TemplateManager';
+import TemplateEditor from './pages/admin/TemplateEditor';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
@@ -76,7 +77,7 @@ const NotFound: React.FC = () => (
 // Routes where we hide the header/footer (design mode). The starter-kit pages
 // are paid-ad landing pages: one message, one form, no site navigation to wander
 // off into, so they render its own minimal brand bar instead.
-const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit'];
+const DESIGN_MODE_ROUTES = ['/poa-form', '/starter-kit', '/admin/template-editor'];
 // The Fill Now tools keep the site's header and footer, but not the AI assistant,
 // whose floating button would cover the live preview.
 const NO_ASSISTANT_ROUTES = ['/llc/louisiana', '/louisiana-will', '/fill-now', '/admin'];
@@ -181,6 +182,7 @@ function App() {
               <Route path="/business-planning-articles/:slug" element={<Article />} />
               {/* Staff only; the page shows NotFound to everyone else. */}
               <Route path="/admin/templates" element={<TemplateManager />} />
+              <Route path="/admin/template-editor/:name" element={<TemplateEditor />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AppLayout>
