@@ -186,7 +186,9 @@ function runFormat(rPr) {
 
 // ─── Rewriting text while keeping formatting ──────────────────────────────────
 
-const tokens = (s) => s.split(/(\s+)/).filter((t) => t !== '');
+// Words and spaces; a {[field]} is always one token, so a moved or kept field is
+// never shown as half struck out ("EstateAppTF &&" as loose words).
+const tokens = (s) => s.match(/\{\[[\s\S]*?\]\}|\s+|[^\s{]+|\{/g) || [];
 
 /** Word-level LCS diff of two strings: [{ kind: 'same'|'del'|'add', text }]. */
 function diffText(before, after) {
