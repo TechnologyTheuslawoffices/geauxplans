@@ -711,6 +711,7 @@ const InterviewDesigner: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [lastSaved, setLastSaved] = useState<InterviewVersion | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   // catalog tab
   const [cq, setCq] = useState('');
@@ -804,7 +805,8 @@ const InterviewDesigner: React.FC = () => {
       const v = await saveDraft(content, note);
       setBase({ json: JSON.stringify(content), label: `Version ${v.version} (draft)` });
       setNote('');
-      setMessage({ kind: 'ok', text: `Saved as draft version ${v.version}. Open History to make it live.` });
+      setLastSaved(v);
+      setMessage({ kind: 'ok', text: `Saved as draft version ${v.version}. Clients don't see it until you make it live.` });
       await refreshVersions();
     } catch (e: any) {
       setMessage({ kind: 'bad', text: e.message });
@@ -855,20 +857,30 @@ const InterviewDesigner: React.FC = () => {
         <div>
           <div className="idz-title">DESIGNER — GeauxPlans Interview</div>
           <div className="idz-status">
-            Editing: {base.label} · {dirty ? 'Unsaved changes — nothing is written until you click Save draft' : 'No unsaved changes'}
+            Editing: {base.label} · {dirty ? 'Unsaved changes — nothing is written until you click Save draft' : 'No unsaved changes'} · Clients only see a version after Make live
           </div>
         </div>
         <div className="idz-actions">
-          {dirty && (
-            <>
-              <input className="form-control form-control-sm" style={{ width: 220 }} placeholder="Note for this version (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-              <button type="button" className="btn btn-sm btn-light" disabled={busy} onClick={save}>
-                Save draft
-              </button>
-              <button type="button" className="btn btn-sm btn-outline-light" onClick={() => setContent(JSON.parse(base.json))}>
-                Revert
-              </button>
-            </>
+          <input className="form-control form-control-sm" style={{ width: 220 }} placeholder="Note for this version (optional)" value={note} onChange={(e) => setNote(e.target.value)} disabled={!dirty} />
+          <button type="button" className="btn btn-sm btn-light" disabled={busy || !dirty} onClick={save} title={dirty ? '' : 'No changes to save'}>
+            <i className="fas fa-save me-1"></i>Save draft
+          </button>
+          <button type="button" className="btn btn-sm btn-outline-light" disabled={!dirty} onClick={() => setContent(JSON.parse(base.json))}>
+            Revert
+          </button>
+          {lastSaved && !dirty && lastSaved.status !== 'released' && (
+            <button
+              type="button"
+              className={`btn btn-sm ${confirm === lastSaved.id ? 'btn-warning' : 'btn-success'}`}
+              disabled={busy}
+              onClick={() =>
+                run(lastSaved.id, () => releaseVersion(lastSaved.id), `Version ${lastSaved.version} is live. New client interviews use it within a minute.`).then(() =>
+                  setLastSaved((v) => (v && confirm === v.id ? { ...v, status: 'released' } : v))
+                )
+              }
+            >
+              {confirm === lastSaved.id ? 'Click again: clients get this version' : `Make version ${lastSaved.version} live`}
+            </button>
           )}
           <Link to="/admin/templates" className="btn btn-sm btn-outline-light">
             Word templates
