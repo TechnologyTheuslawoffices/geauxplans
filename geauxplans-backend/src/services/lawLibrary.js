@@ -23,6 +23,8 @@ const crypto = require('crypto');
 const { supabase } = require('../config/supabase');
 
 const SITE = 'https://legis.la.gov';
+/** Stored laws are re-read from the site once they are this many days old. */
+const REFRESH_DAYS = 6;
 const UA = 'GeauxPlans law library (+https://geauxplans.com)';
 
 /** What the library keeps. Ranges are inclusive; R.S. ranges are within one title. */
@@ -437,6 +439,15 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     queue = await seeds();
     seen = new Set();
   }
+  // Finding what's missing comes first; re-reading stored laws only once they are
+  // a week old (the laws templates rely on are re-read by the law check itself).
+  const { data: fresh } = await supabase
+    .from('law_articles')
+    .select('doc_id')
+    .gt('fetched_at', new Date(Date.now() - REFRESH_DAYS * 24 * 3600 * 1000).toISOString());
+  const recent = new Set((fresh || []).map((a) => a.doc_id));
+  const rank = (it) => (it.anchor ? 0 : it.toc ? 1 : it.probe ? 2 : 3);
+  queue = queue.filter((it) => it.toc || it.probe || it.anchor || !recent.has(it.id)).sort((a, b) => rank(a) - rank(b));
   const definitions = await getState('definitions', {});
   const summary = { fetched: 0, stored: 0, new: 0, changed: 0, repealed: 0, skipped: 0, errors: 0, empty: 0, failures: [], notes: [], siteDown: false, startedAt: now() };
   let failures = 0;
