@@ -102,3 +102,15 @@
   .idz-grid { grid-template-columns: 1fr; height: auto; }
   .idz-work.both { grid-template-columns: 1fr; }
 }
+
+/* The selected row, outlined in the preview. */
+.qp-highlight {
+  outline: 2px solid #0000ff;
+  outline-offset: 4px;
+  background: rgba(234, 234, 255, 0.55);
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+/* The step a new page will be added after (Plans tab). */
+.idz-plan-page.is-insert { border-bottom: 2px solid #2563eb; }

@@ -246,6 +246,10 @@ export interface Env {
   ctx: InterviewContext;
   scope: Scope;
   page?: PageDef;
+  /** Where the block being drawn sits in the page's block tree (Designer highlight). */
+  at?: number[];
+  /** The block path to highlight, joined with '.' (Designer only). */
+  mark?: string;
 }
 
 /** Plan facts conditions can test with `flag`. */

@@ -13,15 +13,64 @@ const ResetPassword: React.FC = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [hasRecoverySession, setHasRecoverySession] = useState<boolean | null>(null);
+  // Why the link failed, in plain words (from Supabase's error in the URL).
+  const [linkProblem, setLinkProblem] = useState('');
+  // A scanner-safe link (?token_hash=...&type=recovery) waiting for the client's click.
+  const [pendingToken, setPendingToken] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
 
-  // Supabase places the recovery token in the URL hash and (with
-  // detectSessionInUrl: true) creates a session automatically. We just
-  // need to check that a session is present before allowing a password reset.
+  // Three kinds of reset link can arrive here:
+  // 1. ?token_hash=...&type=recovery — the reset email template's link. Nothing is
+  //    used up until the client clicks "Continue", so email security scanners
+  //    (Microsoft Defender / Safe Links) that open links ahead of the client can't
+  //    spend it.
+  // 2. #access_token=...&type=recovery — Supabase's default link; supabase-js
+  //    (detectSessionInUrl) turns it into a session on load.
+  // 3. ?code=... — the PKCE form; exchanged here.
+  // A link Supabase refused arrives as #error=...&error_code=otp_expired.
   useEffect(() => {
     let cancelled = false;
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!cancelled) setHasRecoverySession(!!session);
-    });
+    const query = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const errorCode = hash.get('error_code') || query.get('error_code');
+    const errorText = hash.get('error_description') || query.get('error_description');
+    const tokenHash = query.get('token_hash');
+    const code = query.get('code');
+
+    if (errorCode || errorText) {
+      setLinkProblem(
+        errorCode === 'otp_expired'
+          ? 'This reset link was already used or has expired. Links in email are sometimes opened by email security scanners before you click them, which uses them up.'
+          : (errorText || 'This password reset link is invalid or has expired.').replace(/\+/g, ' ')
+      );
+      setHasRecoverySession(false);
+      return;
+    }
+
+    if (tokenHash && (query.get('type') || 'recovery') === 'recovery') {
+      setPendingToken(tokenHash);
+      return;
+    }
+
+    const settle = () =>
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (!cancelled) setHasRecoverySession(!!session);
+      });
+
+    if (code) {
+      supabase.auth
+        .exchangeCodeForSession(code)
+        .then(({ error: exchangeError }) => {
+          if (cancelled) return;
+          if (exchangeError) {
+            setLinkProblem(exchangeError.message);
+            setHasRecoverySession(false);
+          } else setHasRecoverySession(true);
+        })
+        .catch(() => settle());
+    } else {
+      settle();
+    }
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY' || session) {
@@ -35,24 +84,76 @@ const ResetPassword: React.FC = () => {
     };
   }, []);
 
+  const continueWithLink = async () => {
+    if (!pendingToken) return;
+    setVerifying(true);
+    const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: pendingToken, type: 'recovery' });
+    setVerifying(false);
+    // Drop the token from the address bar so a refresh doesn't try it again.
+    window.history.replaceState(null, '', window.location.pathname);
+    setPendingToken(null);
+    if (verifyError) {
+      setLinkProblem(
+        /expired|invalid/i.test(verifyError.message)
+          ? 'This reset link was already used or has expired. Request a new one below.'
+          : verifyError.message
+      );
+      setHasRecoverySession(false);
+    } else {
+      setHasRecoverySession(true);
+    }
+  };
+
+  const card: React.CSSProperties = {
+    maxWidth: '400px',
+    margin: '0 auto',
+    padding: '40px',
+    border: '1px solid #eaeaea',
+    borderRadius: '8px',
+    textAlign: 'center',
+  };
+
+  if (pendingToken) {
+    return (
+      <main>
+        <section className="plans-section">
+          <div className="container">
+            <div style={card}>
+              <h1 style={{ marginBottom: '20px' }}>Reset Password</h1>
+              <p style={{ color: '#707070', marginBottom: '30px' }}>Click below to choose a new password.</p>
+              <button type="button" className="btn btn-primary btn-lg" style={{ width: '100%' }} disabled={verifying} onClick={continueWithLink}>
+                {verifying ? 'Checking your link...' : 'Continue to reset password'}
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (hasRecoverySession === null) {
+    return (
+      <main>
+        <section className="plans-section">
+          <div className="container">
+            <div style={card}>
+              <p style={{ color: '#707070' }}>Checking your reset link...</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (hasRecoverySession === false) {
     return (
       <main>
         <section className="plans-section">
           <div className="container">
-            <div
-              style={{
-                maxWidth: '400px',
-                margin: '0 auto',
-                padding: '40px',
-                border: '1px solid #eaeaea',
-                borderRadius: '8px',
-                textAlign: 'center',
-              }}
-            >
+            <div style={card}>
               <h1 style={{ marginBottom: '20px', color: '#721c24' }}>Invalid Link</h1>
               <p style={{ color: '#707070', marginBottom: '30px' }}>
-                This password reset link is invalid or has expired.
+                {linkProblem || 'This password reset link is invalid or has expired.'}
               </p>
               <Link to="/forgot-password" className="btn btn-primary">
                 Request New Reset Link

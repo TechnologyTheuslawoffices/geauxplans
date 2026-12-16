@@ -229,7 +229,21 @@ function stepIn(content: InterviewContent, formType: string, page: string) {
   return idx >= 0 ? idx + 1 : 0;
 }
 
-const Preview: React.FC<{ content: InterviewContent; pageKey: string; formType: string; sample: boolean }> = ({ content, pageKey, formType, sample }) => {
+const Preview: React.FC<{ content: InterviewContent; pageKey: string; formType: string; sample: boolean; highlight: Path | null }> = ({
+  content,
+  pageKey,
+  formType,
+  sample,
+  highlight,
+}) => {
+  const box = useRef<HTMLDivElement>(null);
+  const mark = highlight ? highlight.join('.') : '';
+  // Bring the selected row into view in the preview.
+  useEffect(() => {
+    if (!mark) return;
+    const el = box.current?.querySelector('.qp-highlight');
+    if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [mark, pageKey, content]);
   const start = useMemo(() => {
     const defaults = buildDefaults(Object.values(content.pages));
     return sample ? mergeSaved(defaults, TEST_PREFILL_DATA) : defaults;
@@ -250,9 +264,9 @@ const Preview: React.FC<{ content: InterviewContent; pageKey: string; formType: 
   };
   if (!def) return null;
   return (
-    <div className="idz-preview poa-form-container">
+    <div className="idz-preview poa-form-container" ref={box}>
       <PreviewBoundary resetKey={JSON.stringify(def).length + pageKey}>
-        <QuestionPage def={def} ctx={ctx} />
+        <QuestionPage def={def} ctx={ctx} highlight={highlight} />
       </PreviewBoundary>
     </div>
   );
@@ -699,7 +713,36 @@ const InterviewDesigner: React.FC = () => {
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied' | 'error'>('checking');
   const [catalog, setCatalog] = useState<DesignerCatalog | null>(null);
   const [versions, setVersions] = useState<InterviewVersion[]>([]);
-  const [content, setContent] = useState<InterviewContent>(() => clone(BUILT_IN));
+  const [content, setContentNow] = useState<InterviewContent>(() => clone(BUILT_IN));
+  // Undo / redo: every change keeps the version before it (up to 100).
+  const past = useRef<InterviewContent[]>([]);
+  const future = useRef<InterviewContent[]>([]);
+  const current = useRef(content);
+  current.current = content;
+  const setContent = useCallback((next: InterviewContent | ((prev: InterviewContent) => InterviewContent)) => {
+    const prev = current.current;
+    const value = typeof next === 'function' ? next(prev) : next;
+    if (value === prev) return;
+    past.current.push(prev);
+    if (past.current.length > 100) past.current.shift();
+    future.current = [];
+    current.current = value;
+    setContentNow(value);
+  }, []);
+  const undo = () => {
+    const prev = past.current.pop();
+    if (!prev) return;
+    future.current.push(current.current);
+    current.current = prev;
+    setContentNow(prev);
+  };
+  const redo = () => {
+    const next = future.current.pop();
+    if (!next) return;
+    past.current.push(current.current);
+    current.current = next;
+    setContentNow(next);
+  };
   const [base, setBase] = useState<{ json: string; label: string }>(() => ({ json: JSON.stringify(BUILT_IN), label: 'Built-in lists' }));
   const [tab, setTab] = useState<Tab>('pages');
   const [pageKey, setPageKey] = useState('start');
@@ -713,6 +756,8 @@ const InterviewDesigner: React.FC = () => {
   const [message, setMessage] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [lastSaved, setLastSaved] = useState<InterviewVersion | null>(null);
+  // Per plan: the step a new page goes after (unset = just before Review).
+  const [addAfter, setAddAfter] = useState<Record<string, number>>({});
   const [addOpen, setAddOpen] = useState(false);
   // catalog tab
   const [cq, setCq] = useState('');
@@ -753,7 +798,7 @@ const InterviewDesigner: React.FC = () => {
       setContent(clone(v.content));
       setBase({ json: JSON.stringify(v.content), label: `Version ${v.version} (live)` });
     });
-  }, [versions]);
+  }, [versions, setContent]);
 
   const setPage = (fn: (p: PageDef) => PageDef) => setContent((c) => ({ ...c, pages: { ...c.pages, [pageKey]: fn(c.pages[pageKey]) } }));
   const setBlocks = (fn: (blocks: AnyBlock[]) => AnyBlock[]) => setPage((p) => ({ ...p, blocks: fn(p.blocks as AnyBlock[]) as any }));
@@ -777,12 +822,14 @@ const InterviewDesigner: React.FC = () => {
     const parent = from.slice(0, -1);
     const a = from[from.length - 1];
     const b = to[to.length - 1];
+    const siblings = parent.length ? kids(getAt(page!.blocks as AnyBlock[], parent)) || [] : (page!.blocks as AnyBlock[]);
+    if (b < 0 || b >= siblings.length || a === b) return;
     setBlocks((blocks) => {
       const moved = getAt(blocks, from);
       const without = updateAt(blocks, from, () => null);
       return insertAt(without, parent, b, moved);
     });
-    setSelected([...parent, b > a ? b : b]);
+    setSelected([...parent, b]);
   };
 
   const addBlock = (tpl: AnyBlock, inside = false) => {
@@ -804,6 +851,78 @@ const InterviewDesigner: React.FC = () => {
     setBlocks((bs) => insertAt(bs, parent, index, clone(tpl)));
     setSelected([...parent, index]);
   };
+
+  const deleteSelected = () => {
+    if (!selected || !page) return;
+    const at = selected;
+    setBlocks((bs) => updateAt(bs, at, () => null));
+    // Select the row that took its place (or the one before), so Delete can repeat.
+    const parentPath = at.slice(0, -1);
+    const siblings = parentPath.length ? kids(getAt(page.blocks as AnyBlock[], parentPath)) || [] : (page.blocks as AnyBlock[]);
+    const i = at[at.length - 1];
+    if (siblings.length > 1) setSelected([...parentPath, Math.min(i, siblings.length - 2)]);
+    else setSelected(parentPath.length ? parentPath : null);
+    setMessage({ kind: 'ok', text: 'Row deleted. Ctrl+Z puts it back.' });
+  };
+
+  // Every row's path in screen order, for the up / down arrow keys.
+  const order = useMemo(() => {
+    const out: Path[] = [];
+    const walk = (blocks: AnyBlock[], parent: Path) =>
+      (blocks || []).forEach((b, i) => {
+        out.push([...parent, i]);
+        if (kids(b)) walk(kids(b) as AnyBlock[], [...parent, i]);
+      });
+    if (page) walk(page.blocks as AnyBlock[], []);
+    return out;
+  }, [page]);
+
+  // Keyboard shortcuts (Pages tab). The handler is refreshed every render so it
+  // always sees the current selection; the listener itself is added once.
+  const onKey = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  onKey.current = (e: KeyboardEvent) => {
+    const mod = e.ctrlKey || e.metaKey;
+    const el = e.target as HTMLElement;
+    const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+    if (mod && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (dirty && !busy) save();
+      return;
+    }
+    if (typing || tab !== 'pages') return;
+    const key = e.key;
+    if (mod && key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if (mod && (key.toLowerCase() === 'y' || (key.toLowerCase() === 'z' && e.shiftKey))) {
+      e.preventDefault();
+      redo();
+    } else if (mod && key.toLowerCase() === 'd' && selected && page) {
+      e.preventDefault();
+      addBlock(getAt(page.blocks as AnyBlock[], selected));
+    } else if ((key === 'Delete' || key === 'Backspace') && selected) {
+      e.preventDefault();
+      deleteSelected();
+    } else if (key === 'Escape') {
+      setSelected(null);
+      setAddOpen(false);
+    } else if ((key === 'ArrowUp' || key === 'ArrowDown') && e.altKey && selected) {
+      e.preventDefault();
+      const i = selected[selected.length - 1];
+      move(selected, [...selected.slice(0, -1), key === 'ArrowUp' ? i - 1 : i + 1]);
+    } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+      if (!order.length) return;
+      e.preventDefault();
+      const at = selected ? order.findIndex((p) => p.join('.') === selected.join('.')) : -1;
+      const next = key === 'ArrowDown' ? Math.min(at + 1, order.length - 1) : Math.max(at - 1, 0);
+      setSelected(order[next]);
+    }
+  };
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => onKey.current(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const save = async () => {
     setBusy(true);
@@ -1006,6 +1125,19 @@ const InterviewDesigner: React.FC = () => {
                   </button>
                 </>
               )}
+              <span
+                className="idz-hint ms-2"
+                title={'Delete: delete row\nUp / Down: select previous / next row\nAlt+Up / Alt+Down: move row\nCtrl+D: duplicate row\nCtrl+Z / Ctrl+Y: undo / redo\nCtrl+S: save draft\nEsc: deselect'}
+                style={{ cursor: 'help' }}
+              >
+                ⌨ Shortcuts
+              </span>
+              <button type="button" className="btn btn-sm btn-outline-secondary" title="Undo (Ctrl+Z)" disabled={!past.current.length} onClick={undo}>
+                ↶
+              </button>
+              <button type="button" className="btn btn-sm btn-outline-secondary" title="Redo (Ctrl+Y)" disabled={!future.current.length} onClick={redo}>
+                ↷
+              </button>
               <div className="ms-auto d-flex gap-1">
                 {(['rows', 'both', 'preview'] as const).map((v) => (
                   <button key={v} type="button" className={`btn btn-sm ${view === v ? 'btn-primary' : 'btn-outline-secondary'}`} onClick={() => setView(v)}>
@@ -1036,7 +1168,7 @@ const InterviewDesigner: React.FC = () => {
                     </label>
                   </div>
                   {!content.interview.plans[formType]?.pages.includes(pageKey) && <div className="idz-warn">This plan doesn&rsquo;t show this page.</div>}
-                  <Preview content={content} pageKey={pageKey} formType={formType} sample={sample} />
+                  <Preview content={content} pageKey={pageKey} formType={formType} sample={sample} highlight={selected} />
                 </div>
               )}
             </div>
@@ -1050,10 +1182,7 @@ const InterviewDesigner: React.FC = () => {
                 answerPaths={answerPaths}
                 catalogNames={catalog?.properties.map((p) => p.name) || []}
                 onChange={(b) => setBlocks((bs) => updateAt(bs, selected!, () => b))}
-                onDelete={() => {
-                  setBlocks((bs) => updateAt(bs, selected!, () => null));
-                  setSelected(null);
-                }}
+                onDelete={deleteSelected}
               />
             ) : (
               <div className="idz-empty">
@@ -1105,11 +1234,19 @@ const InterviewDesigner: React.FC = () => {
                 {p.pages.map((pg, i) => {
                   const setPages = (pages: string[]) => setContent((c) => ({ ...c, interview: { ...c.interview, plans: { ...c.interview.plans, [k]: { ...p, pages } } } }));
                   return (
-                    <div key={pg + i} className="idz-plan-page">
+                    <div key={pg + i} className={`idz-plan-page ${addAfter[k] === i ? 'is-insert' : ''}`}>
                       <span>
                         {i + 1}. {content.interview.pageNames[pg] || pg}
                       </span>
                       <span>
+                        <button
+                          type="button"
+                          className="idz-x"
+                          title="Add the next page after this one"
+                          onClick={() => setAddAfter((a) => ({ ...a, [k]: a[k] === i ? -2 : i }))}
+                        >
+                          ＋
+                        </button>
                         <button type="button" className="idz-x" disabled={i === 0} onClick={() => setPages(p.pages.map((x, j) => (j === i - 1 ? pg : j === i ? p.pages[i - 1] : x)))}>
                           ↑
                         </button>
@@ -1130,12 +1267,21 @@ const InterviewDesigner: React.FC = () => {
                     const pg = e.target.value;
                     if (!pg) return;
                     const pages = [...p.pages];
-                    const at = pages.indexOf('review');
-                    pages.splice(at >= 0 ? at : pages.length, 0, pg);
+                    const after = addAfter[k];
+                    const review = pages.indexOf('review');
+                    const at = after !== undefined && after >= 0 ? after + 1 : review >= 0 ? review : pages.length;
+                    pages.splice(at, 0, pg);
+                    setAddAfter((a) => ({ ...a, [k]: at }));
                     setContent((c) => ({ ...c, interview: { ...c.interview, plans: { ...c.interview.plans, [k]: { ...p, pages } } } }));
                   }}
                 >
-                  <option value="">+ Add a page (before Review)…</option>
+                  <option value="">
+                    {addAfter[k] !== undefined && addAfter[k] >= 0 && p.pages[addAfter[k]]
+                      ? `+ Add a page after ${addAfter[k] + 1}. ${content.interview.pageNames[p.pages[addAfter[k]]] || p.pages[addAfter[k]]}…`
+                      : p.pages.includes('review')
+                        ? '+ Add a page just before Review…'
+                        : '+ Add a page at the end…'}
+                  </option>
                   {pageKeys
                     .filter((x) => !p.pages.includes(x))
                     .map((x) => (

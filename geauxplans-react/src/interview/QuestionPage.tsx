@@ -36,6 +36,8 @@ export { getAnswer } from './engine';
 interface Props {
   def: PageDef;
   ctx: InterviewContext;
+  /** Interview Designer: outline the block at this path (indexes into blocks). */
+  highlight?: number[] | null;
 }
 
 /** **bold**, *italic*, ***both*** → <strong>/<em>; everything else is plain text. */
@@ -66,13 +68,26 @@ function inline(value: Inline | undefined, env: Env): React.ReactNode {
 
 const isBlocks = (h: unknown): h is Block[] => Array.isArray(h) && h.every((x) => x && typeof x === 'object' && 'type' in x);
 
-const QuestionPage: React.FC<Props> = ({ def, ctx }) => {
-  const top: Env = { ctx, scope: TOP, page: def };
+const QuestionPage: React.FC<Props> = ({ def, ctx, highlight }) => {
+  const top: Env = { ctx, scope: TOP, page: def, at: [], mark: highlight ? highlight.join('.') : undefined };
   return <div className="poa-page">{render(def.blocks, top)}</div>;
 };
 
 function render(blocks: Block[], env: Env): React.ReactNode {
-  return blocks.map((b, i) => (test(b.showIf, env) ? <React.Fragment key={i}>{block(b, env)}</React.Fragment> : null));
+  return blocks.map((b, i) => {
+    if (!test(b.showIf, env)) return null;
+    const at = [...(env.at || []), i];
+    const drawn = block(b, { ...env, at });
+    // The Designer's selected row; clients never get a highlight.
+    if (env.mark !== undefined && env.mark === at.join('.')) {
+      return (
+        <div key={i} className="qp-highlight">
+          {drawn}
+        </div>
+      );
+    }
+    return <React.Fragment key={i}>{drawn}</React.Fragment>;
+  });
 }
 
 function errorOf(env: Env, field: string): string | undefined {
