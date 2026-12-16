@@ -839,6 +839,40 @@ const TemplateEditor: React.FC = () => {
                 Last law review {when(view.review.reviewed_at)}{view.review.error ? ` · ${view.review.error}` : ''}
               </span>
             )}
+            {view.lawCoverage && !view.lawCoverage.complete && (
+              <details className="te-coverage">
+                <summary>⚠ Incomplete law behind this review</summary>
+                {view.lawCoverage.unresolved.length > 0 && (
+                  <div>
+                    <strong>Unresolved — attorney review:</strong>
+                    <ul>
+                      {view.lawCoverage.unresolved.map((m, i) => (
+                        <li key={i}>
+                          ¶{m.paragraph}: {m.claim} (needs {m.citation})
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {view.lawCoverage.waiting.length > 0 && (
+                  <div>
+                    <strong>Waiting for law the AI asked for</strong> (the review runs again once it arrives):
+                    <ul>
+                      {view.lawCoverage.waiting.map((m, i) => (
+                        <li key={i}>
+                          {m.citation} — for ¶{m.paragraph}: {m.claim}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {view.lawCoverage.refsMissing.length > 0 && (
+                  <div>
+                    <strong>Referred to by this template's laws, not in the library yet:</strong> {view.lawCoverage.refsMissing.join(', ')}
+                  </div>
+                )}
+              </details>
+            )}
           </div>
           <div className="te-scroll">
             {tab === 'doc' ? (

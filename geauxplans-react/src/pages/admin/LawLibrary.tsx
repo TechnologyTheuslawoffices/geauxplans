@@ -34,6 +34,8 @@ interface Status {
   roots: { url: string; code: string }[];
   recentChanges: { citation: string; kind: string; last_act: string | null; detected_at: string }[];
   templateIndex?: { templates: number; paragraphs: number; linked: number };
+  referenced?: number;
+  wanted?: number;
   lastRun: null | {
     startedAt: string;
     finishedAt: string;
@@ -178,6 +180,11 @@ const LawLibrary: React.FC = () => {
                 <div className="text-muted small">Laws stored</div>
                 <div className="h3 mb-1">{status.total}</div>
                 <div className="small text-muted">{status.repealed} marked repealed</div>
+                {(status.referenced || status.wanted) ? (
+                  <div className="small text-muted">
+                    {status.referenced || 0} referenced from other codes · {status.wanted || 0} waiting to be fetched
+                  </div>
+                ) : null}
                 <ul className="small mb-0 mt-2 ps-3">
                   {status.byScope.map((s) => (
                     <li key={s.name}>

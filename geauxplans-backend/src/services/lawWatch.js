@@ -369,11 +369,50 @@ async function linkedLawTexts(name, exclude, { paragraph = null, limit = 6 } = {
   }
 }
 
+/** Most review rounds spent fetching laws for the same claims before they are left to an attorney. */
+const MAX_LAW_ROUNDS = 2;
+
+/**
+ * The AI's requests for laws it wasn't given, kept only when tied to a claim, in a
+ * citation form the library understands, not already provided, and at most 3 per
+ * claim — so a review can't wander off chasing laws its claims don't need.
+ */
+function lawRequests(raw, provided) {
+  const out = [];
+  const perClaim = new Map();
+  for (const r of raw || []) {
+    const claim = String(r?.claim || '').trim();
+    const [citation] = lawLibrary.citationsIn(String(r?.citation || ''));
+    if (!claim || !citation || provided.includes(citation)) continue;
+    const n = perClaim.get(claim) || 0;
+    if (n >= 3 || out.some((o) => o.citation === citation && o.claim === claim)) continue;
+    perClaim.set(claim, n + 1);
+    out.push({ citation, claim, paragraph: Number.isInteger(r.paragraph) ? r.paragraph : -1 });
+  }
+  return out;
+}
+
+/** "I need C.C.P. art. 2883 (for: ...)" lines for chat replies. */
+function missingNote(requests) {
+  if (!requests.length) return '';
+  return `\n\nTo settle this I need law I wasn't given: ${requests.map((r) => `${r.citation} (for: ${r.claim})`).join('; ')}. It is being fetched from legis.la.gov into the law library; ask again after the next library run.`;
+}
+
+/** Save a review row; before migration 017 the missing/rounds/unresolved columns don't exist. */
+async function saveReview(row) {
+  let { error } = await supabase.from('template_law_reviews').upsert(row);
+  if (error && /missing|rounds|unresolved/.test(error.message || '')) {
+    const { missing, rounds, unresolved, ...rest } = row;
+    ({ error } = await supabase.from('template_law_reviews').upsert(rest));
+  }
+  if (error) throw error;
+}
+
 async function reviewTemplate(name, citations, sources) {
   const buffer = await liveBuffer(name);
   const paragraphs = docx.paragraphsOf(buffer).filter((p) => p.text.trim());
   const byIndex = new Map(paragraphs.map((p) => [p.index, p]));
-  const last = (await supabase.from('template_law_reviews').select('reviewed_at').eq('template_name', name).maybeSingle()).data;
+  const last = (await supabase.from('template_law_reviews').select('*').eq('template_name', name).maybeSingle()).data;
   const since = last?.reviewed_at ? new Date(last.reviewed_at) : null;
 
   const listed = citations.map((c) => {
@@ -393,32 +432,67 @@ async function reviewTemplate(name, citations, sources) {
       l.previousText = l.changed ? a.previous_body : null;
     }
   }
-  const laws = await withHeaders([...listed, ...linked]);
+  // Laws the previous round asked for, now in the library.
+  const asked = Array.isArray(last?.missing) ? last.missing : [];
+  const have = new Set([...citations, ...linked.map((l) => l.citation)]);
+  const askedCites = [...new Set(asked.map((m) => m.citation))].filter((c) => !have.has(c));
+  let requested = [];
+  if (askedCites.length) {
+    const arts = await lawLibrary.getArticles(askedCites).catch(() => []);
+    requested = arts.map((a) => ({ citation: a.citation, text: libraryText(a, a.citation), requested: true }));
+  }
+  const laws = await withHeaders([...listed, ...linked, ...requested]);
   const allowed = laws.map((l) => l.citation);
 
-  const findings = await ai.reviewTemplate({ title: templateOrThrow(name).title || name, paragraphs, laws, fields: fieldGuide(name) });
+  // After laws arrive for an earlier round, every open law-check change is re-checked.
+  let earlier = [];
+  if (asked.length) {
+    const { data: open } = await supabase.from('template_law_edits').select('*').eq('template_name', name).eq('origin', 'ai').eq('status', 'open');
+    earlier = (open || []).map((e) => ({ id: e.id, paragraph: e.paragraph_index, kind: e.kind, text: e.proposed_text, reason: e.reason, history: e.history }));
+  }
+
+  const findings = await ai.reviewTemplate({ title: templateOrThrow(name).title || name, paragraphs, laws, fields: fieldGuide(name), earlier });
   const rows = [];
   const dropped = [];
   for (const f of findings) {
-    const r = proposalRow(name, byIndex, { ...f, citations: (f.citations || []).filter((c) => allowed.includes(c)) }, {});
+    const reason = f.claim && !String(f.reason || '').startsWith('Claim:') ? `Claim: ${f.claim}\n${f.reason || ''}` : f.reason;
+    const r = proposalRow(name, byIndex, { ...f, reason, citations: (f.citations || []).filter((c) => allowed.includes(c)) }, {});
     if (r.row) rows.push(r.row);
     else if (r.dropped !== 'no change') dropped.push(r.dropped);
   }
 
-  // Earlier open law-check proposals are superseded by this review.
-  await supabase
-    .from('template_law_edits')
-    .update({ status: 'stale', updated_at: now() })
-    .eq('template_name', name)
-    .eq('origin', 'ai')
-    .eq('status', 'open');
+  // Earlier open law-check proposals are superseded by this review — except ones the
+  // re-check confirmed and no new finding replaces, which stay open with a note.
+  const verdicts = new Map((findings.verdicts || []).map((v) => [v.paragraph, v]));
+  const keep = [];
+  for (const e of earlier) {
+    const v = verdicts.get(e.paragraph);
+    const replaced = rows.some((r) => r.paragraph_index === e.paragraph);
+    const note = v ? { role: 'assistant', text: `Re-checked against the law now available: ${v.verdict}. ${v.reason}`, at: now(), by: LAW_CHECK } : null;
+    if (v?.verdict === 'confirmed' && !replaced) {
+      keep.push(e.id);
+      await supabase.from('template_law_edits').update({ history: [...(e.history || []), note], updated_at: now() }).eq('id', e.id);
+    } else if (note) {
+      await supabase.from('template_law_edits').update({ history: [...(e.history || []), note] }).eq('id', e.id);
+    }
+  }
+  let stale = supabase.from('template_law_edits').update({ status: 'stale', updated_at: now() }).eq('template_name', name).eq('origin', 'ai').eq('status', 'open');
+  if (keep.length) stale = stale.not('id', 'in', `(${keep.join(',')})`);
+  await stale;
   await saveEdits(name, rows, { by: LAW_CHECK, human: false });
-  await supabase.from('template_law_reviews').upsert({
+  const wantLaws = lawRequests(findings.missingLaws, allowed);
+  const round = wantLaws.length ? (asked.length ? (last?.rounds || 0) + 1 : 1) : 0;
+  const giveUp = round > MAX_LAW_ROUNDS;
+  if (wantLaws.length && !giveUp) await lawLibrary.request(wantLaws.map((w) => w.citation), `ai:${name}`).catch(() => []);
+  await saveReview({
     template_name: name,
     signature: signatureOf(buffer, citations, sources),
     reviewed_at: now(),
     finding_count: rows.length,
     error: dropped.length ? `Left out ${dropped.length} proposal(s): ${[...new Set(dropped)].join(', ')}.` : null,
+    missing: giveUp ? [] : wantLaws,
+    rounds: giveUp ? 0 : round,
+    unresolved: giveUp ? wantLaws : [],
   });
   return rows.length;
 }
@@ -511,7 +585,57 @@ async function runDailyCheck({ budgetMs = 240000, only = null } = {}) {
   } catch (e) {
     console.error('Linked-law check failed:', e.message);
   }
+
+  // Reviews that asked for laws: run again once at least one has arrived.
+  try {
+    const { data: waiting } = await supabase.from('template_law_reviews').select('template_name, missing').neq('missing', '[]');
+    for (const r of waiting || []) {
+      const name = r.template_name;
+      if (summary.reviewed.includes(name) || (only && name !== only) || !templates.getLibrary().byName.has(name)) continue;
+      const cites = [...new Set((r.missing || []).map((m) => m.citation))];
+      const still = await lawLibrary.missingOf(cites);
+      if (still.length === cites.length) continue; // nothing new yet
+      if (left() < 90000) {
+        summary.unfinished.push(name);
+        continue;
+      }
+      const listed = (watch.get(name) || []).filter((c) => sources.get(c)?.status === 'ok' && sources.get(c)?.text);
+      try {
+        summary.findings += await reviewTemplate(name, listed, sources);
+        summary.reviewed.push(name);
+      } catch (e) {
+        console.error(`Law review of ${name} (laws arrived) failed:`, e.message);
+      }
+    }
+  } catch (e) {
+    // Before migration 017 there is no missing column.
+    if (!/missing/.test(e.message || '')) console.error('Missing-law recheck failed:', e.message);
+  }
   return summary;
+}
+
+/**
+ * How complete the law behind a template's review is: laws its last review asked
+ * for and is waiting on, claims left unproven after the last round, and laws its
+ * laws refer to that aren't in the library yet.
+ */
+async function lawCoverage(name) {
+  const review = (await supabase.from('template_law_reviews').select('*').eq('template_name', name).maybeSingle()).data || {};
+  const cites = [...new Set([...(await lawsOf(name)), ...(await templateIndex.linkedLaws(name, 8).catch(() => [])).map((l) => l.citation)])];
+  let refsMissing = [];
+  if (cites.length) {
+    const { data } = await supabase.from('law_articles').select('cross_refs').in('citation', cites);
+    const refs = [...new Set((data || []).flatMap((a) => a.cross_refs || []))];
+    refsMissing = (await lawLibrary.missingOf(refs)).slice(0, 12);
+  }
+  const asked = Array.isArray(review.missing) ? review.missing : [];
+  const stillMissing = new Set(await lawLibrary.missingOf([...new Set(asked.map((m) => m.citation))]));
+  return {
+    waiting: asked.filter((m) => stillMissing.has(m.citation)),
+    unresolved: Array.isArray(review.unresolved) ? review.unresolved : [],
+    refsMissing,
+    complete: !asked.length && !(review.unresolved || []).length && !refsMissing.length,
+  };
 }
 
 // ─── The editor's view ────────────────────────────────────────────────────────
@@ -567,6 +691,7 @@ async function editorView(name) {
     title: t.title || name,
     interview: interview.classifyNames(t.plans, templates.fieldNames(buffer)),
     lawLinks: await templateIndex.lawLinks(name).catch(() => ({})),
+    lawCoverage: await lawCoverage(name).catch(() => null),
     plans: t.plans || [],
     live: live ? { version: live.version, releasedAt: live.released_at } : null,
     versions: versions.map((v) => ({ version: v.version, status: v.status, note: v.note, created_at: v.created_at })),
@@ -616,6 +741,8 @@ async function promptEdit({ editId, instruction, by }) {
     laws: await lawTexts(edit.template_name, { paragraph: edit.paragraph_index }),
     fields: fieldGuide(edit.template_name),
   });
+  const reviseWants = lawRequests(result.missingLaws, []);
+  if (reviseWants.length) await lawLibrary.request(reviseWants.map((w) => w.citation), `ai:${edit.template_name}`).catch(() => []);
   const fields = fieldCheck(edit.template_name, edit.kind === 'replace' ? edit.original_text : '', result.proposedText);
   if (fields.dropped) {
     throw err(
@@ -627,7 +754,7 @@ async function promptEdit({ editId, instruction, by }) {
   }
   const [saved] = await saveEdits(
     edit.template_name,
-    [{ paragraph_index: edit.paragraph_index, kind: edit.kind, original_text: edit.original_text, proposed_text: result.proposedText, reason: result.note, attorney_review: !!result.attorneyReview, citations: [], needs_question: fields.needsQuestion, prompt: text }],
+    [{ paragraph_index: edit.paragraph_index, kind: edit.kind, original_text: edit.original_text, proposed_text: result.proposedText, reason: result.note + missingNote(reviseWants), attorney_review: !!result.attorneyReview, citations: [], needs_question: fields.needsQuestion, prompt: text }],
     { by, human: true }
   );
   return saved;
@@ -669,9 +796,12 @@ async function chat({ name, message, focus, by }) {
     else if (r.dropped !== 'no change') dropped.push(r.dropped);
   }
   const saved = await saveEdits(name, rows, { by, human: true });
-  const reply = dropped.length
+  const base = dropped.length
     ? `${result.reply}\n\n(${dropped.length} suggestion(s) were left out: ${[...new Set(dropped)].join(', ')}.)`
     : result.reply;
+  const chatWants = lawRequests(result.missingLaws, []);
+  if (chatWants.length) await lawLibrary.request(chatWants.map((w) => w.citation), `ai:${name}`).catch(() => []);
+  const reply = base + missingNote(chatWants);
   const messages = [
     ...thread,
     { role: 'user', text, at: now(), by },
@@ -870,5 +1000,5 @@ module.exports = {
   listSources,
   listSummary,
   // for tests
-  _internal: { normaliseCitation, headingPattern, pageText, sameFields, proposalRow, fieldCheck },
+  _internal: { normaliseCitation, headingPattern, pageText, sameFields, proposalRow, fieldCheck, lawRequests, missingNote },
 };

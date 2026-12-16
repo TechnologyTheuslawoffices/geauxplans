@@ -34,7 +34,24 @@ const SCOPE = [
   { code: 'CC', from: 2985, to: 3032, name: 'Civil Code — Mandate (powers of attorney)' },
   { code: 'RS', title: '9', from: 1721, to: 2252, name: 'R.S. Title 9 — Louisiana Trust Code' },
   { code: 'RS', title: '40', from: 1151, to: 1151.99, name: 'R.S. Title 40 — Advance directives (Natural Death Act)' },
+  { code: 'CCP', from: 2811, to: 3462, name: 'Code of Civil Procedure — Successions (probate)' },
 ];
+
+/**
+ * Louisiana codes the library reads, by the label legis.la.gov prints on each page.
+ * Laws outside SCOPE are kept too when a stored law refers to them (in_scope false).
+ */
+const CODES = {
+  CC: { name: 'Civil Code', cite: (n) => `C.C. art. ${n}` },
+  CCP: { name: 'Code of Civil Procedure', cite: (n) => `C.C.P. art. ${n}` },
+  CE: { name: 'Code of Evidence', cite: (n) => `C.E. art. ${n}` },
+  CHC: { name: "Children's Code", cite: (n) => `Ch.C. art. ${n}` },
+};
+
+/** How far the library follows references: in-scope law (0) -> its references (1) -> theirs (2), then stop. */
+const MAX_REF_DEPTH = 2;
+/** AI page lookups for referenced or requested laws, per run. */
+const REF_LOOKUPS_PER_RUN = 15;
 
 // ─── Small helpers ──────────────────────────────────────────────────────────
 
@@ -50,44 +67,65 @@ function need() {
   }
 }
 
-const cite = (code, number, title) => (code === 'CC' ? `C.C. art. ${number}` : `R.S. ${title}:${number}`);
+const cite = (code, number, title) =>
+  code === 'RS' ? `R.S. ${title}:${number}` : code === 'CONST' ? `La. Const. art. ${title}, §${number}` : (CODES[code] || CODES.CC).cite(number);
 const sortKey = (code, number, title) => {
   const [whole, frac = '0'] = String(number).split('.');
   return `${code}|${String(title || '').padStart(3, '0')}|${whole.padStart(10, '0')}.${frac.padStart(4, '0')}`;
 };
 
-/** "C.C. art. 1577" -> {code, number}; "R.S. 9:1725" -> {code, title, number}. */
+/** A stored citation back to its parts ("C.C.P. art. 2883" -> {code:'CCP', number:'2883'}). */
 function parseCitation(c) {
-  let m = String(c).match(/^C\.C\. art\. (\d+(?:\.\d+)?)$/);
-  if (m) return { code: 'CC', number: m[1] };
-  m = String(c).match(/^R\.S\. (\d+):(\d+(?:\.\d+)?)$/);
+  const t = String(c);
+  let m = t.match(/^R\.S\. (\d+):(\d+(?:\.\d+)?)$/);
   if (m) return { code: 'RS', title: m[1], number: m[2] };
+  m = t.match(/^La\. Const\. art\. (\d+), §(\d+(?:\.\d+)?)$/);
+  if (m) return { code: 'CONST', title: m[1], number: m[2] };
+  for (const [code, def] of Object.entries(CODES)) {
+    const prefix = def.cite('');
+    if (t.startsWith(prefix) && /^\d+(?:\.\d+)?$/.test(t.slice(prefix.length))) return { code, number: t.slice(prefix.length) };
+  }
   return null;
 }
 
 function inScope(code, number, title) {
   const n = parseFloat(number);
-  return SCOPE.some((s) => s.code === code && (code !== 'RS' || s.title === String(title)) && n >= s.from && n <= s.to);
+  return SCOPE.some((s) => s.code === code && (s.title === undefined || s.title === String(title)) && n >= s.from && n <= s.to);
 }
 
 function scopeName(code, number, title) {
   const n = parseFloat(number);
-  return SCOPE.find((s) => s.code === code && (code !== 'RS' || s.title === String(title)) && n >= s.from && n <= s.to)?.name || '';
+  const sc = SCOPE.find((s) => s.code === code && (s.title === undefined || s.title === String(title)) && n >= s.from && n <= s.to);
+  if (sc) return sc.name;
+  return code === 'RS' ? `R.S. Title ${title} (referenced)` : code === 'CONST' ? 'Louisiana Constitution (referenced)' : `${(CODES[code] || CODES.CC).name} (referenced)`;
 }
 
 /**
- * Citations mentioned in free text: "art. 1577", "C.C. 1577", "Civil Code article 1577",
- * "R.S. 9:1725", "9:1725", "La. R.S. 40:1151.2".
+ * Citations mentioned in free text, every code: "C.C.P. art. 2883", "Code of Evidence
+ * art. 803", "Ch.C. art. 101", "La. Const. art. 12, §5", "R.S. 9:1725", "9:1725",
+ * and Civil Code forms ("art. 1577", "C.C. 1577", "Civil Code article 1577").
+ * Each match is blanked out before the next pattern, so "C.C.P. art. 2883" is never
+ * also read as Civil Code art. 2883.
  */
 function citationsIn(text) {
-  const out = new Set();
-  const s = String(text || '');
-  for (const m of s.matchAll(/\b(?:La\.?\s*)?R\.?\s*S\.?\s*(\d+)\s*:\s*(\d+(?:\.\d+)?)|\b(\d{1,2})\s*:\s*(\d{3,4}(?:\.\d+)?)\b/gi)) {
-    out.add(cite('RS', m[2] || m[4], m[1] || m[3]));
-  }
-  for (const m of s.matchAll(/\b(?:C\.?\s*C\.?|Civil\s+Code)?\s*(?:art(?:icle)?s?\.?)\s*(\d{1,4}(?:\.\d+)?)\b/gi)) out.add(cite('CC', m[1]));
-  for (const m of s.matchAll(/\b(?:La\.?\s*)?C\.\s*C\.\s*(\d{1,4}(?:\.\d+)?)\b/gi)) out.add(cite('CC', m[1]));
-  return [...out];
+  const out = [];
+  let s = String(text || '');
+  const take = (re, make) => {
+    s = s.replace(re, (...m) => {
+      const c = make(m);
+      if (c && !out.includes(c)) out.push(c);
+      return ' '.repeat(m[0].length);
+    });
+  };
+  const num = '(\\d{1,4}(?:\\.\\d+)?)';
+  take(new RegExp(`\\bLa\\.?\\s*Const\\.?\\s*art\\.?\\s*(\\d+)\\s*,?\\s*§\\s*${num}`, 'gi'), (m) => cite('CONST', m[2], m[1]));
+  take(new RegExp(`\\b(?:La\\.?\\s*)?(?:C\\.\\s*C\\.\\s*P\\.|Code of Civil Procedure)\\s*(?:art(?:icle)?s?\\.?)?\\s*${num}`, 'gi'), (m) => cite('CCP', m[1]));
+  take(new RegExp(`\\b(?:La\\.?\\s*)?(?:C\\.\\s*E\\.|Code of Evidence)\\s*(?:art(?:icle)?s?\\.?)?\\s*${num}`, 'gi'), (m) => cite('CE', m[1]));
+  take(new RegExp(`\\b(?:La\\.?\\s*)?(?:Ch\\.\\s*C\\.|Children'?s Code)\\s*(?:art(?:icle)?s?\\.?)?\\s*${num}`, 'gi'), (m) => cite('CHC', m[1]));
+  take(/\b(?:La\.?\s*)?R\.?\s*S\.?\s*(\d+)\s*:\s*(\d+(?:\.\d+)?)|\b(\d{1,2})\s*:\s*(\d{3,4}(?:\.\d+)?)\b/gi, (m) => cite('RS', m[2] || m[4], m[1] || m[3]));
+  take(new RegExp(`\\b(?:La\\.?\\s*)?C\\.\\s*C\\.\\s*(?:art(?:icle)?s?\\.?)?\\s*${num}`, 'gi'), (m) => cite('CC', m[1]));
+  take(new RegExp(`\\b(?:Civil\\s+Code\\s*)?art(?:icle)?s?\\.?\\s*${num}`, 'gi'), (m) => cite('CC', m[1]));
+  return out;
 }
 
 // ─── Fetching and reading pages ─────────────────────────────────────────────
@@ -166,8 +204,9 @@ function parseLaw(html, hint) {
   // R.S.: "RS 9:1725" label and a "§1725. Definitions" heading.
   const rsLabel = text.match(/\bRS\s+(\d+)\s*[: ]\s*(\d+(?:\.\d+)?)\b/);
   const sect = text.match(/^§\s*(\d+(?:\.\d+)?)\.\s*(.*)$/m);
-  // Civil Code: "CC 1577" label (other codes: CCP, CHC, CE...) and an "Art. 1577. Heading" line.
-  const codeLabel = text.match(/\b(CCRP|CCP|CHC|CE|CC|CONST)\s+(\d+(?:\.\d+)?)\b/);
+  // Codes: a "CC 1577" / "CCP 2883" / "CE 803" / "CHC 101" label and an "Art. N. Heading" line;
+  // the Constitution: "CONST 7 21" and a "§21. Heading" line.
+  const codeLabel = text.match(/\b(CCRP|CCP|CHC|CE|CC|CONST)\s+(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?\b/);
   // "Art. 1576. Heading" — repealed articles are printed "Art 877. Repealed by ..." (no period).
   const art = text.match(/^Art\.?\s*(\d+(?:\.\d+)?)\.\s*(.*)$/m);
 
@@ -176,24 +215,27 @@ function parseLaw(html, hint) {
   let number;
   let heading;
   let start;
+  const label = codeLabel?.[1];
   if (rsLabel && (sect || !art)) {
     code = 'RS';
     title = rsLabel[1];
     number = rsLabel[2];
-    heading = sect && sect[1] === number ? sect[2] : sect ? sect[2] : '';
+    heading = sect ? sect[2] : '';
     start = sect ? sect.index + sect[0].length : rsLabel.index + rsLabel[0].length;
+  } else if (label === 'CONST' && sect) {
+    code = 'CONST';
+    title = codeLabel[2];
+    number = codeLabel[3] || sect[1];
+    heading = sect[2];
+    start = sect.index + sect[0].length;
   } else if (art) {
-    const label = codeLabel?.[1];
-    if (label && label !== 'CC') return { otherCode: label };
-    if (!label && hint && hint !== 'CC') return { otherCode: 'unlabeled' };
-    code = 'CC';
+    if (label && !CODES[label]) return { otherCode: label }; // e.g. Code of Criminal Procedure
+    code = label || (hint && CODES[hint] ? hint : 'CC');
     number = art[1];
     heading = art[2];
     start = art.index + art[0].length;
   } else {
-    // Another code (Constitution, Children's Code...) labels its pages the same way.
-    const other = text.match(/\b(CONST|CHC|CCRP|CCP|CE)\s+\d/);
-    if (other) return { otherCode: other[1] };
+    if (label) return { otherCode: label };
     // A heading page for a part of a code ("RS 9 TITLE 9. CIVIL CODE-ANCILLARIES"): no law of its own.
     if (/\b(RS|CC|CCP|CHC|CE|CONST)\s+\d+\s+(TITLE|CHAPTER|BOOK|PART|SUBPART|SECTION|SUBTITLE)\b/i.test(text)) return { heading: true };
     return null;
@@ -222,24 +264,34 @@ function parseLaw(html, hint) {
   };
 }
 
-/** Citations a law's text refers to (other articles of its code, R.S. sections). */
+/**
+ * Citations a law's text refers to: other codes and R.S. sections by name, and bare
+ * "Article N" / "Section N of this Title" within its own code or title.
+ */
 function crossRefs(code, title, body, self) {
   const out = new Set();
-  for (const m of body.matchAll(/\bR\.\s*S\.\s*(\d+)\s*:\s*(\d+(?:\.\d+)?)/g)) out.add(cite('RS', m[2], m[1]));
-  for (const m of body.matchAll(/\bCivil Code Articles?\s+((?:\d+(?:\.\d+)?(?:\s*(?:,|and|or|through)\s*)?)+)/gi)) {
-    for (const n of m[1].match(/\d+(?:\.\d+)?/g) || []) out.add(cite('CC', n));
+  let s = String(body || '');
+  const list = '((?:\\d+(?:\\.\\d+)?(?:\\s*(?:,|and|or|through)\\s*)?)+)';
+  const each = (re, make) => {
+    s = s.replace(re, (...m) => {
+      for (const n of (m[1] || '').match(/\d+(?:\.\d+)?/g) || []) out.add(make(n));
+      return ' '.repeat(m[0].length);
+    });
+  };
+  const named = { 'Civil Code': 'CC', 'Code of Civil Procedure': 'CCP', 'Code of Evidence': 'CE', "Children's Code": 'CHC', "Children\u2019s Code": 'CHC' };
+  for (const [words, c] of Object.entries(named)) {
+    each(new RegExp(`\\b${words} Articles?\\s+${list}`, 'gi'), (n) => cite(c, n));
+    each(new RegExp(`\\bArticles?\\s+${list}\\s+of the (?:Louisiana )?${words}`, 'gi'), (n) => cite(c, n));
   }
-  if (code === 'CC') {
-    for (const m of body.matchAll(/\bArticles?\s+((?:\d+(?:\.\d+)?(?:\s*(?:,|and|or|through)\s*)?)+)/g)) {
-      for (const n of m[1].match(/\d+(?:\.\d+)?/g) || []) out.add(cite('CC', n));
-    }
-  } else {
-    for (const m of body.matchAll(/\bSections?\s+((?:\d+(?:\.\d+)?(?:\s*(?:,|and|or|through)\s*)?)+)\s+of this (?:Title|Chapter|Part|Code)/gi)) {
-      for (const n of m[1].match(/\d+(?:\.\d+)?/g) || []) out.add(cite('RS', n, title));
-    }
+  for (const c of citationsIn(s)) if (!/^C\.C\. art\./.test(c)) out.add(c);
+  s = s.replace(/\b(?:La\.?\s*)?R\.\s*S\.\s*\d+\s*:\s*\d+(?:\.\d+)?/g, ' ');
+  if (CODES[code]) {
+    each(new RegExp(`\\bArticles?\\s+${list}`, 'g'), (n) => cite(code, n));
+  } else if (code === 'RS') {
+    each(new RegExp(`\\bSections?\\s+${list}\\s+of this (?:Title|Chapter|Part|Code)`, 'gi'), (n) => cite('RS', n, title));
   }
   out.delete(self);
-  return [...out].slice(0, 15);
+  return [...out].slice(0, 20);
 }
 
 /** Terms a definitions article defines: "Term" means ... */
@@ -266,9 +318,9 @@ async function setState(key, value) {
 
 const hashOf = (p) => sha([p.heading, p.body, p.history].map((s) => String(s || '').replace(/\s+/g, ' ').trim()).join('\n'));
 
-async function store(parsed, docId) {
+async function store(parsed, docId, from = null) {
   const citation = cite(parsed.code, parsed.number, parsed.title);
-  const { data: old } = await supabase.from('law_articles').select('citation, text_hash, status, body, history').eq('citation', citation).maybeSingle();
+  const { data: old } = await supabase.from('law_articles').select('*').eq('citation', citation).maybeSingle();
   const hash = hashOf(parsed);
   const row = {
     citation,
@@ -294,7 +346,15 @@ async function store(parsed, docId) {
     kind = parsed.status === 'repealed' && old.status !== 'repealed' ? 'repealed' : old.status === 'repealed' && parsed.status !== 'repealed' ? 'restored' : 'changed';
     Object.assign(row, { previous_body: old.body, previous_history: old.history, changed_at: now() });
   }
-  const { error } = await supabase.from('law_articles').upsert(row);
+  row.in_scope = inScope(parsed.code, parsed.number, parsed.title);
+  row.referenced_by = [...new Set([...(old?.referenced_by || []), ...(from ? [from] : [])])].slice(0, 30);
+  let { error } = await supabase.from('law_articles').upsert(row);
+  if (error && /in_scope|referenced_by/.test(error.message || '')) {
+    // Before migration 017: store without the reference columns.
+    delete row.in_scope;
+    delete row.referenced_by;
+    ({ error } = await supabase.from('law_articles').upsert(row));
+  }
   if (error) throw error;
   if (kind) {
     await supabase.from('law_changes').insert({ citation, kind, old_hash: old?.text_hash || null, new_hash: hash, last_act: parsed.lastAct });
@@ -303,6 +363,84 @@ async function store(parsed, docId) {
 }
 
 // ─── The crawl ──────────────────────────────────────────────────────────────
+
+/**
+ * Laws the library should fetch because a stored law refers to them (depth 1-2) or
+ * the AI said it needed them (depth 1). { citation: { depth, from: [], tries, at } }.
+ */
+async function want(citations, depth, from) {
+  if (!citations.length || depth > MAX_REF_DEPTH) return 0;
+  const wanted = await getState('wanted', {});
+  let added = 0;
+  for (const item of citations) {
+    // A citation, or { citation, from } when each came from a different law.
+    const c = typeof item === 'string' ? item : item.citation;
+    const by = typeof item === 'string' ? from : item.from;
+    if (!parseCitation(c)) continue;
+    const w = wanted[c] || { depth, from: [], tries: 0, at: Date.now() };
+    w.depth = Math.min(w.depth, depth);
+    if (by && !w.from.includes(by)) w.from = [...w.from, by].slice(0, 10);
+    if (!wanted[c]) added++;
+    wanted[c] = w;
+  }
+  await setState('wanted', wanted);
+  return added;
+}
+
+/** Ask the library for laws (e.g. ones the AI said it needed); those already stored are skipped. */
+async function request(citations, from) {
+  need();
+  const clean = [...new Set(citations.flatMap((c) => citationsIn(c)))];
+  if (!clean.length) return [];
+  const { data } = await supabase.from('law_articles').select('citation').in('citation', clean);
+  const have = new Set((data || []).map((a) => a.citation));
+  const missing = clean.filter((c) => !have.has(c));
+  await want(missing, 1, from);
+  return missing;
+}
+
+/** Which of these citations aren't in the library yet. */
+async function missingOf(citations) {
+  need();
+  if (!citations.length) return [];
+  const { data } = await supabase.from('law_articles').select('citation').in('citation', citations);
+  const have = new Set((data || []).map((a) => a.citation));
+  return citations.filter((c) => !have.has(c));
+}
+
+/** Pages for wanted laws: remembered ones first, then a few AI lookups on legis.la.gov. */
+async function resolveWanted(limit = REF_LOOKUPS_PER_RUN) {
+  const wanted = await getState('wanted', {});
+  const ids = await getState('cite_ids', {});
+  const items = [];
+  const ai = require('./lawDrafterAI');
+  let lookups = 0;
+  const order = Object.entries(wanted).sort((a, b) => a[1].depth - b[1].depth || a[1].at - b[1].at);
+  for (const [citation, w] of order) {
+    const known = ids[citation];
+    if (known?.id) {
+      items.push({ id: known.id, ref: true, want: citation, depth: w.depth, from: w.from[0] || null });
+      continue;
+    }
+    if (known && Date.now() - known.at < 7 * 24 * 3600 * 1000) continue; // looked up recently, not found
+    if (lookups >= limit) continue;
+    lookups++;
+    try {
+      const url = await ai.findLawUrl(citation);
+      const id = (url && docIdOf(url)) || null;
+      ids[citation] = { id, at: Date.now() };
+      if (id) items.push({ id, ref: true, want: citation, depth: w.depth, from: w.from[0] || null });
+      else w.tries++;
+    } catch (e) {
+      console.error('law library lookup', citation, e.message);
+      break;
+    }
+    if (w.tries >= 3) delete wanted[citation];
+  }
+  await setState('cite_ids', ids);
+  await setState('wanted', wanted);
+  return items;
+}
 
 /** Where a cycle starts: known article pages, staff-added contents pages. */
 async function seeds() {
@@ -451,11 +589,14 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     .select('doc_id')
     .gt('fetched_at', new Date(Date.now() - REFRESH_DAYS * 24 * 3600 * 1000).toISOString());
   const recent = new Set((fresh || []).map((a) => a.doc_id));
-  const rank = (it) => (it.anchor ? 0 : it.toc ? 1 : it.probe ? 2 : 3);
-  queue = queue.filter((it) => it.toc || it.probe || it.anchor || !recent.has(it.id)).sort((a, b) => rank(a) - rank(b));
+  queue = [...(await resolveWanted()), ...queue];
+  const rank = (it) => (it.ref ? 0 : it.anchor ? 0 : it.toc ? 1 : it.probe ? 2 : 3);
+  queue = queue.filter((it) => it.toc || it.probe || it.anchor || it.ref || !recent.has(it.id)).sort((a, b) => rank(a) - rank(b));
   const definitions = await getState('definitions', {});
   const summary = { fetched: 0, stored: 0, new: 0, changed: 0, repealed: 0, skipped: 0, errors: 0, empty: 0, failures: [], notes: [], siteDown: false, startedAt: now() };
   let failures = 0;
+  // References seen this run: written to the wanted list once, at the end.
+  const refsFound = [];
 
   const key = (it) => (it.toc ? `toc:${it.toc}` : `d:${it.id}`);
   const push = (it) => {
@@ -488,6 +629,31 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
       summary.skipped++;
       return;
     }
+    const found = !parsed.otherCode && parsed.code ? cite(parsed.code, parsed.number, parsed.title) : null;
+    if (it.ref) {
+      const wanted = await getState('wanted', {});
+      const ids = await getState('cite_ids', {});
+      if (found !== it.want) {
+        // The page found for this law is another law: forget it and look again later.
+        ids[it.want] = { id: null, at: Date.now() };
+        if (wanted[it.want]) wanted[it.want].tries++;
+        if (wanted[it.want]?.tries >= 3) delete wanted[it.want];
+        await setState('cite_ids', ids);
+        await setState('wanted', wanted);
+        if (summary.notes.length < 15) summary.notes.push({ page: printUrl(it.id), note: `looked for ${it.want}, page is ${found || 'not a law'}` });
+        return;
+      }
+      delete wanted[it.want];
+      await setState('wanted', wanted);
+      const { kind } = await store(parsed, it.id, it.from);
+      summary.stored++;
+      summary.referenced = (summary.referenced || 0) + 1;
+      if (kind) summary[kind === 'restored' ? 'changed' : kind]++;
+      // References of a referenced law are followed once more, then never.
+      const refs = crossRefs(parsed.code, parsed.title, parsed.body, found);
+      if (it.depth < MAX_REF_DEPTH) refsFound.push({ citations: refs, depth: it.depth + 1, from: found });
+      return;
+    }
     if (parsed.otherCode || !inScope(parsed.code, parsed.number, parsed.title)) {
       summary.skipped++;
       if (!it.probe && summary.notes.length < 15) {
@@ -500,6 +666,8 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     }
     const { citation, kind } = await store(parsed, it.id);
     summary.stored++;
+    // Laws an in-scope law refers to are fetched too (depth 1); see MAX_REF_DEPTH.
+    refsFound.push({ citations: crossRefs(parsed.code, parsed.title, parsed.body, citation), depth: 1, from: citation });
     if (kind) summary[kind === 'restored' ? 'changed' : kind]++;
     if (/definition/i.test(parsed.heading)) {
       const scopeKey = parsed.code === 'RS' ? `RS ${parsed.title}` : 'CC';
@@ -549,6 +717,16 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     await sleep(politeMs);
   }
 
+  try {
+    const missing = new Set(await missingOf([...new Set(refsFound.flatMap((r) => r.citations))]));
+    for (const depth of [1, 2]) {
+      const group = refsFound.filter((r) => r.depth === depth);
+      const wantedNow = group.flatMap((r) => r.citations.filter((c) => missing.has(c)).map((c) => ({ citation: c, from: r.from })));
+      if (wantedNow.length) summary.wantedAdded = (summary.wantedAdded || 0) + (await want(wantedNow, depth, null));
+    }
+  } catch (e) {
+    console.error('law library references:', e.message);
+  }
   summary.anchors = await getState('anchor_report', []);
   summary.finishedAt = now();
   summary.queued = queue.length;
@@ -567,7 +745,10 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
 async function enrich() {
   const definitions = await getState('definitions', {});
   const { data: all } = await supabase.from('law_articles').select('citation, code, title_no, heading, body, history, last_act, status, breadcrumb, cross_refs, defined_terms, header');
-  const headings = new Map((all || []).map((a) => [a.citation, a.heading]));
+  // One line per referenced law: its heading and first sentence. Never its own references.
+  const firstLine = new Map(
+    (all || []).map((a) => [a.citation, `${a.heading || ''}${a.status === 'repealed' ? ' [REPEALED]' : ''}: ${String(a.body || '').split(/(?<=[.;])\s/)[0].slice(0, 160)}`])
+  );
   const updates = [];
   for (const a of all || []) {
     const dict = definitions[a.code === 'RS' ? `RS ${a.title_no}` : 'CC'] || [];
@@ -575,12 +756,12 @@ async function enrich() {
     const terms = dict
       .filter((d) => d.source !== a.citation && d.term.length >= 4 && new RegExp(`\\b${d.term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower))
       .slice(0, 6);
-    const refs = (a.cross_refs || []).map((c) => (headings.get(c) ? `${c} (${headings.get(c)})` : c)).slice(0, 6);
+    const refs = (a.cross_refs || []).map((c) => (firstLine.has(c) ? `${c} — ${firstLine.get(c)}` : `${c} (not in the library yet)`)).slice(0, 6);
     const header = [
       `${a.citation} — ${a.heading || ''}${a.status === 'repealed' ? ' [REPEALED]' : ''}`,
       [a.breadcrumb, a.last_act ? `Last amended: ${a.last_act}` : null, 'Source: legis.la.gov'].filter(Boolean).join(' | '),
       terms.length ? `Defined terms: ${terms.map((t) => `"${t.term}" = ${t.definition.slice(0, 140)} (${t.source})`).join('; ')}` : null,
-      refs.length ? `Refers to: ${refs.join('; ')}` : null,
+      refs.length ? `Refers to:\n${refs.map((r) => `  • ${r}`).join('\n')}` : null,
     ]
       .filter(Boolean)
       .join('\n');
@@ -675,6 +856,8 @@ async function status() {
     roots,
     recentChanges: changes || [],
     templateIndex: { templates: indexed || 0, paragraphs: chunks || 0, linked: linkedChunks || 0 },
+    referenced: (await supabase.from('law_articles').select('citation', { count: 'exact', head: true }).eq('in_scope', false)).count || 0,
+    wanted: Object.keys(await getState('wanted', {})).length,
   };
 }
 
@@ -733,5 +916,9 @@ module.exports = {
   addRoot,
   peek,
   citationsIn,
-  _internal: { parseLaw, linksIn, crossRefs, definitionsIn, inScope, parseCitation, pageText, SiteError, get, printUrl },
+  request,
+  missingOf,
+  parseCitation,
+  MAX_REF_DEPTH,
+  _internal: { want, resolveWanted, parseLaw, linksIn, crossRefs, definitionsIn, inScope, parseCitation, pageText, SiteError, get, printUrl },
 };

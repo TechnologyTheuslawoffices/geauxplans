@@ -212,6 +212,13 @@ export interface EditorView {
   interview: InterviewField[];
   /** Paragraph -> laws its text is linked to in the law library (template index). */
   lawLinks?: Record<number, string[]>;
+  /** How complete the law behind the last review is (missing / unresolved / referenced-but-absent laws). */
+  lawCoverage?: {
+    waiting: { citation: string; claim: string; paragraph: number }[];
+    unresolved: { citation: string; claim: string; paragraph: number }[];
+    refsMissing: string[];
+    complete: boolean;
+  } | null;
 }
 
 export interface CompareRow {

@@ -266,6 +266,22 @@ and treats a page with no law on it as the site being down, not the wrong law. S
 TEMPLATE_ADMIN_EMAILS gate). If legis.la.gov is unreachable a run stops early without
 changing anything.
 
+### Following the law's references (guardrails)
+
+The library reads every Louisiana code (C.C., C.C.P., C.E., Ch.C., Constitution, R.S.;
+`CODES` in `lawLibrary.js`), keeps C.C.P. successions procedure (2811–3462) in scope, and
+fetches laws a stored law refers to — two levels deep at most (`MAX_REF_DEPTH`), stored
+with `in_scope = false` and `referenced_by` (`017_law_references.sql`). A law's header
+lists the laws it refers to one line each (heading + first sentence), never their own
+references. The AI (`lawDrafterAI.js`) must state one claim per proposed change, rely only
+on provided laws, and may ask for a missing law only for a claim (`missingLaws` with
+claim + paragraph; at most 3 per claim, enforced by `lawRequests`). The library fetches
+what it asks for; the template is reviewed again once a law arrives (at most 2 rounds,
+`MAX_LAW_ROUNDS`), and that review re-checks every open change (confirmed / revised /
+withdrawn, noted in the change's history). Claims still unproven are saved as
+`unresolved` for attorney review. The editor shows an "Incomplete law" warning
+(`lawCoverage`): laws waiting, unresolved claims, and referenced laws not yet stored.
+
 ### Template index (Word templates linked to the law)
 
 `services/templateIndex.js` (`supabase-migrations/016_template_index.sql`) stores every

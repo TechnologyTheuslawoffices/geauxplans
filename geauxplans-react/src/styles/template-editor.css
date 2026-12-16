@@ -869,3 +869,8 @@
     right: -4px;
   }
 }
+
+/* "Incomplete law" warning under the document toolbar. */
+.te-coverage { flex-basis: 100%; background: #fef3c7; border: 1px solid #e0b252; border-radius: 6px; padding: 4px 10px; font-size: 13px; color: #92400e; }
+.te-coverage summary { cursor: pointer; font-weight: 600; }
+.te-coverage ul { margin: 4px 0; padding-left: 18px; }

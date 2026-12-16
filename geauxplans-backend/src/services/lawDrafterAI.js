@@ -28,7 +28,13 @@ Rules for any wording you propose:
 - Change only what is asked (or, in a law review, what the law requires). No style, tone or formatting edits.
 - Some text in a paragraph is a Word cross-reference or link (for example "Article Three" pointing at a heading). Keep such references word for word.
 - Never delete a paragraph that contains merge fields.
-- When the right wording depends on legal judgment, or the law is ambiguous, still propose your best wording but mark it for attorney review and say why.`;
+- When the right wording depends on legal judgment, or the law is ambiguous, still propose your best wording but mark it for attorney review and say why.
+
+Rules for the law:
+- Rely only on the laws provided in <laws>, as published by the Louisiana Legislature. Do not rely on your memory of any law's wording, number or effect, and do not cite a law that is not provided.
+- Every change you propose rests on one claim: a single sentence stating what the law requires and the template gets wrong (for example "A typed list that is only signed is not a valid codicil"). Put it in claim, and cite in citations only provided laws that prove it.
+- A law's header may list the laws it refers to, one line each. Those lines tell you a law exists and what it is about; they are not its text, so never rely on them to prove a claim.
+- Laws refer to each other. If proving (or disproving) one of your claims needs a law that is not provided — another article, another code such as the Code of Civil Procedure, or a Revised Statute — list it in missingLaws with the claim and paragraph it is needed for, written like "C.C. art. 1575", "C.C.P. art. 2883", "R.S. 9:2432", "C.E. art. 803", "Ch.C. art. 101" or "La. Const. art. 12, §5". Ask only for laws that decide a claim you are making, at most 3 per claim, and propose no edit whose claim still depends on a missing law. Do not chase laws that the missing law might in turn refer to.`;
 
 /** One Claude call that must answer with JSON matching `schema`. */
 /** The interview's fields as a prompt block, or nothing. */
@@ -65,15 +71,44 @@ async function askJson({ system, content, schema, effort = 'high' }) {
 const REVIEW_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['findings'],
+  required: ['findings', 'missingLaws', 'verdicts'],
   properties: {
+    verdicts: {
+      type: 'array',
+      description: 'One per change listed in <earlier_changes>: is it still right under the laws provided now?',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['paragraph', 'verdict', 'reason'],
+        properties: {
+          paragraph: { type: 'integer' },
+          verdict: { type: 'string', enum: ['confirmed', 'revised', 'withdrawn'], description: 'revised: a new finding on the same paragraph replaces it.' },
+          reason: { type: 'string', description: 'One sentence citing the provided law that confirms, corrects or defeats it.' },
+        },
+      },
+    },
+    missingLaws: {
+      type: 'array',
+      description: 'Laws a claim of yours needs that were not provided (empty when none). At most 3 per claim.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['citation', 'claim', 'paragraph'],
+        properties: {
+          citation: { type: 'string' },
+          claim: { type: 'string', description: 'The claim this law would prove or disprove.' },
+          paragraph: { type: 'integer', description: 'The [number] of the paragraph the claim is about, or -1 for the whole template.' },
+        },
+      },
+    },
     findings: {
       type: 'array',
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['kind', 'paragraph', 'citations', 'reason', 'proposedText', 'attorneyReview'],
+        required: ['kind', 'paragraph', 'claim', 'citations', 'reason', 'proposedText', 'attorneyReview'],
         properties: {
+          claim: { type: 'string', description: 'The one claim this change rests on: what the law requires and the template gets wrong.' },
           kind: {
             type: 'string',
             enum: ['replace', 'insert_after', 'delete'],
@@ -102,7 +137,7 @@ const REVIEW_SCHEMA = {
  * @param {{citation:string,text:string,changed:boolean,previousText:string|null}[]} p.laws
  * @param {string[]} [p.fields]  "Client.First — You › First name" lines: what a new field may name
  */
-async function reviewTemplate({ title, paragraphs, laws, fields }) {
+async function reviewTemplate({ title, paragraphs, laws, fields, earlier = [] }) {
   const lawBlock = laws
     .map((l) => {
       const parts = [`<law citation="${l.citation}"${l.changed ? ' recently_changed="true"' : ''}>`, l.text];
@@ -125,17 +160,40 @@ Here is the template "${title}", one paragraph per line, each starting with its 
 ${docBlock}
 </template>
 
-Find every paragraph whose wording conflicts with, or leaves out something required by, the current text of these laws. For each, replace the paragraph, insert what is missing after the right paragraph, or delete what the law no longer allows. Report nothing else; if the template already complies, return no findings.`;
+${earlier.length ? `Changes proposed earlier, before some of these laws were available. Re-check each one against the laws provided now and give a verdict (confirmed, revised or withdrawn); restore wording an earlier change removed if the law requires it:
+
+<earlier_changes>
+${earlier.map((e) => `[${e.paragraph}] ${e.kind}: ${e.text}\nclaim: ${e.claim || e.reason || ''}`).join('\n\n')}
+</earlier_changes>
+
+` : ''}Find every paragraph whose wording conflicts with, or leaves out something required by, the current text of these laws. For each, replace the paragraph, insert what is missing after the right paragraph, or delete what the law no longer allows. Report nothing else; if the template already complies, return no findings.`;
 
   const result = await askJson({ system: DRAFTING_RULES, content, schema: REVIEW_SCHEMA, effort: 'high' });
-  return result.findings || [];
+  const findings = result.findings || [];
+  findings.missingLaws = result.missingLaws || [];
+  findings.verdicts = result.verdicts || [];
+  return findings;
 }
 
 const REVISE_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['proposedText', 'note', 'attorneyReview'],
+  required: ['proposedText', 'note', 'attorneyReview', 'missingLaws'],
   properties: {
+    missingLaws: {
+      type: 'array',
+      description: 'Laws a claim of yours needs that were not provided (empty when none). At most 3 per claim.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['citation', 'claim', 'paragraph'],
+        properties: {
+          citation: { type: 'string' },
+          claim: { type: 'string', description: 'The claim this law would prove or disprove.' },
+          paragraph: { type: 'integer', description: 'The [number] of the paragraph the claim is about, or -1 for the whole template.' },
+        },
+      },
+    },
     proposedText: { type: 'string', description: 'The full replacement text of the paragraph.' },
     note: { type: 'string', description: 'One sentence telling the reviewer what you changed.' },
     attorneyReview: { type: 'boolean' },
@@ -200,8 +258,22 @@ async function findLawUrl(citation) {
 const CHAT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['reply', 'edits'],
+  required: ['reply', 'edits', 'missingLaws'],
   properties: {
+    missingLaws: {
+      type: 'array',
+      description: 'Laws a claim of yours needs that were not provided (empty when none). At most 3 per claim.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['citation', 'claim', 'paragraph'],
+        properties: {
+          citation: { type: 'string' },
+          claim: { type: 'string', description: 'The claim this law would prove or disprove.' },
+          paragraph: { type: 'integer', description: 'The [number] of the paragraph the claim is about, or -1 for the whole template.' },
+        },
+      },
+    },
     reply: { type: 'string', description: 'A short answer to the reviewer, in plain English: what you changed, or why you changed nothing.' },
     edits: REVIEW_SCHEMA.properties.findings,
   },
