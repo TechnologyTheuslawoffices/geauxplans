@@ -1,0 +1,578 @@
+{
+  "page": "fpoa",
+  "title": "Financial Power of Attorney",
+  "answers": {
+    "fpoa.springing_poa": "No",
+    "fpoa.revoke_prior_poa": "No",
+    "spouse_fpoa.springing_poa": "No",
+    "spouse_fpoa.revoke_prior_poa": "No"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "{step}. Financial Power of Attorney"
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "A Financial Power of Attorney (FPOA) is a legal document that allows an individual to designate another person to make financial decisions for him or her when he or she cannot make decisions for himself or herself."
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "Your agent's powers will include the full power to act and transact business on your behalf, including, but not limited to, purchasing and selling assets, establishing legal entities, such as trusts and limited liability companies, making and accepting donations, participating in legal proceedings, and virtually any other legal act that you could personally undertake."
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "className": "mt-4 mb-3",
+      "text": "{client}'s Financial Power of Attorney"
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "Choose {client}'s Agents for the Financial Power of Attorney (the person {client} wants to make financial decisions for them if they are incapacitated). {client} may select a Co-Agent to serve at the same time as the Initial Agent."
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "Decisions of Co-Agents will be made jointly by mutual consent."
+    },
+    {
+      "type": "alert",
+      "variant": "light",
+      "className": "border mb-4",
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "strong",
+          "text": "If you do not see the name of the person or entity you wish to designate as an Agent:"
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "d-flex align-items-center mt-2 flex-wrap",
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "span",
+              "text": "Return to Step 3"
+            },
+            {
+              "type": "el",
+              "tag": "span",
+              "className": "mx-2",
+              "text": "→"
+            },
+            {
+              "type": "el",
+              "tag": "span",
+              "text": "Select \"yes\" that the person will serve as Financial Agent or Medical Agent"
+            },
+            {
+              "type": "el",
+              "tag": "span",
+              "className": "mx-2",
+              "text": "→"
+            },
+            {
+              "type": "el",
+              "tag": "span",
+              "text": "Add the last 4 digits of the SSN or EIN as appropriate."
+            },
+            {
+              "type": "el",
+              "tag": "span",
+              "className": "ms-2 text-success",
+              "text": "✓"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "className": "mb-3",
+      "text": "Select the Initial Agent(s) for {client}'s Financial Power of Attorney:"
+    },
+    {
+      "type": "card",
+      "collapse": "fpoa-client",
+      "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+      "header": [
+        {
+          "tag": "span",
+          "text": "Initial Agent(s)"
+        },
+        {
+          "tag": "span",
+          "text": "{toggle:fpoa-client}"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row",
+          "blocks": [
+            {
+              "type": "select",
+              "key": "fpoa_initial_agent",
+              "field": "fpoa.fpoa_initial_agents.person_to_serve",
+              "className": "col-md-6 mb-3",
+              "label": "Select the person you want to serve:",
+              "placeholder": "Select Agent...",
+              "options": [
+                {
+                  "value": "spouse",
+                  "label": "{spouse}",
+                  "showIf": {
+                    "twoPerson": true
+                  }
+                },
+                {
+                  "from": "agentParties"
+                }
+              ],
+              "unique": [
+                "fpoa.fpoa_initial_agents.person_to_serve",
+                "fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                "fpoa.successor_agents.*.successor_agent_to_serve",
+                "fpoa.successor_agents.*.second_successor_coagent_to_serve"
+              ],
+              "default": ""
+            },
+            {
+              "type": "select",
+              "key": "fpoa_initial_coagent",
+              "field": "fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+              "className": "col-md-6 mb-3",
+              "label": "If you want to appoint a second person (a Co-Agent) to serve at the same time as the Initial Agent, select them here:",
+              "placeholder": "None",
+              "options": [
+                {
+                  "from": "agentParties"
+                }
+              ],
+              "unique": [
+                "fpoa.fpoa_initial_agents.person_to_serve",
+                "fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                "fpoa.successor_agents.*.successor_agent_to_serve",
+                "fpoa.successor_agents.*.second_successor_coagent_to_serve"
+              ],
+              "default": ""
+            }
+          ]
+        },
+        {
+          "type": "radio",
+          "key": "fpoa_agents_serve_alone",
+          "showIf": {
+            "field": "fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+            "truthy": true
+          },
+          "default": "Yes",
+          "field": "fpoa.fpoa_initial_agents.agents_serve_alone",
+          "name": "fpoa_serve_alone",
+          "label": "Can each agent act independently?",
+          "inline": true,
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes - Each agent can act alone"
+            },
+            {
+              "value": "No",
+              "label": "No - Agents must act together"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "radio",
+      "key": "fpoa_has_successors",
+      "default": "",
+      "field": "fpoa.has_appointer_successor_agents",
+      "name": "fpoa_successors",
+      "label": "Will Successor Agent(s) be appointed for {client}'s Financial Power of Attorney?",
+      "inline": true,
+      "options": [
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "field": "fpoa.has_appointer_successor_agents",
+        "equals": "Yes"
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "className": "text-muted mb-2",
+          "text": "The successor agents will serve if all of the initial Agents are unable to serve. These successor Agents will serve in the order they are entered. Successor agents are not required, but are usually recommended."
+        },
+        {
+          "type": "text",
+          "className": "mb-3",
+          "text": "Select the successor agents for {client}'s Financial Power of Attorney:"
+        },
+        {
+          "type": "repeat",
+          "field": "fpoa.successor_agents",
+          "default": [],
+          "newItem": {
+            "successor_agent_to_serve": "",
+            "second_successor_coagent_to_serve": "",
+            "agents_serve_alone": ""
+          },
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card mb-2",
+              "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+              "header": [
+                {
+                  "type": "el",
+                  "tag": "span",
+                  "text": "{ordinal} Successor Agent(s)"
+                },
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "blocks": [
+                    {
+                      "type": "button",
+                      "className": "btn btn-sm btn-link text-white",
+                      "text": "×",
+                      "action": {
+                        "remove": true
+                      }
+                    }
+                  ]
+                }
+              ],
+              "blocks": [
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "className": "row",
+                  "blocks": [
+                    {
+                      "type": "select",
+                      "key": "fpoa_successor_agent",
+                      "field": "@.successor_agent_to_serve",
+                      "className": "col-md-6 mb-3",
+                      "label": "Select the person you want to serve:",
+                      "placeholder": "Select Agent...",
+                      "options": [
+                        {
+                          "from": "agentParties"
+                        }
+                      ],
+                      "unique": [
+                        "fpoa.fpoa_initial_agents.person_to_serve",
+                        "fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                        "fpoa.successor_agents.*.successor_agent_to_serve",
+                        "fpoa.successor_agents.*.second_successor_coagent_to_serve"
+                      ]
+                    },
+                    {
+                      "type": "select",
+                      "key": "fpoa_successor_coagent",
+                      "field": "@.second_successor_coagent_to_serve",
+                      "className": "col-md-6 mb-3",
+                      "label": "If you want to appoint a second person (a Co-Agent) to serve as Successor Agent, select them here:",
+                      "placeholder": "None",
+                      "options": [
+                        {
+                          "from": "agentParties"
+                        }
+                      ],
+                      "unique": [
+                        "fpoa.fpoa_initial_agents.person_to_serve",
+                        "fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                        "fpoa.successor_agents.*.successor_agent_to_serve",
+                        "fpoa.successor_agents.*.second_successor_coagent_to_serve"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "className": "btn btn-outline-primary mb-3",
+          "text": "+ Add {ordinalOf:fpoa.successor_agents} Successor Agent(s)",
+          "action": {
+            "add": "fpoa.successor_agents"
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "twoPerson": true
+      },
+      "blocks": [
+        {
+          "type": "divider",
+          "className": "my-5"
+        },
+        {
+          "type": "heading",
+          "level": 4,
+          "className": "mb-3",
+          "text": "{spouse}'s Financial Power of Attorney"
+        },
+        {
+          "type": "text",
+          "className": "text-muted mb-3",
+          "text": "Choose {spouse}'s Agents for the Financial Power of Attorney (the person {spouse} wants to make financial decisions for them if they are incapacitated). {spouse} may select a Co-Agent to serve at the same time as the Initial Agent."
+        },
+        {
+          "type": "text",
+          "className": "text-muted mb-3",
+          "text": "Decisions of Co-Agents will be made jointly by mutual consent."
+        },
+        {
+          "type": "text",
+          "className": "mb-3",
+          "text": "Select the Initial Agent(s) for {spouse}'s Financial Power of Attorney:"
+        },
+        {
+          "type": "card",
+          "collapse": "fpoa-spouse",
+          "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+          "header": [
+            {
+              "tag": "span",
+              "text": "Initial Agent(s)"
+            },
+            {
+              "tag": "span",
+              "text": "{toggle:fpoa-spouse}"
+            }
+          ],
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "row",
+              "blocks": [
+                {
+                  "type": "select",
+                  "key": "spouse_fpoa_initial_agent",
+                  "field": "spouse_fpoa.fpoa_initial_agents.person_to_serve",
+                  "className": "col-md-6 mb-3",
+                  "label": "Select the person you want to serve:",
+                  "placeholder": "Select Agent...",
+                  "options": [
+                    {
+                      "value": "client",
+                      "label": "{=personal_info.first_name|First Principal} ({firstLabel})"
+                    },
+                    {
+                      "from": "agentParties"
+                    }
+                  ],
+                  "unique": [
+                    "spouse_fpoa.fpoa_initial_agents.person_to_serve",
+                    "spouse_fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                    "spouse_fpoa.successor_agents.*.successor_agent_to_serve",
+                    "spouse_fpoa.successor_agents.*.second_successor_coagent_to_serve"
+                  ],
+                  "default": ""
+                },
+                {
+                  "type": "select",
+                  "key": "spouse_fpoa_initial_coagent",
+                  "field": "spouse_fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                  "className": "col-md-6 mb-3",
+                  "label": "If you want to appoint a second person (a Co-Agent) to serve at the same time as the Initial Agent, select them here:",
+                  "placeholder": "None",
+                  "options": [
+                    {
+                      "from": "agentParties"
+                    }
+                  ],
+                  "unique": [
+                    "spouse_fpoa.fpoa_initial_agents.person_to_serve",
+                    "spouse_fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                    "spouse_fpoa.successor_agents.*.successor_agent_to_serve",
+                    "spouse_fpoa.successor_agents.*.second_successor_coagent_to_serve"
+                  ],
+                  "default": ""
+                }
+              ]
+            },
+            {
+              "type": "radio",
+              "key": "spouse_fpoa_agents_serve_alone",
+              "showIf": {
+                "field": "spouse_fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                "truthy": true
+              },
+              "default": "Yes",
+              "field": "spouse_fpoa.fpoa_initial_agents.agents_serve_alone",
+              "name": "spouse_fpoa_serve_alone",
+              "label": "Can each agent act independently?",
+              "inline": true,
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": "Yes - Each agent can act alone"
+                },
+                {
+                  "value": "No",
+                  "label": "No - Agents must act together"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "radio",
+          "key": "spouse_fpoa_has_successors",
+          "default": "",
+          "field": "spouse_fpoa.has_appointer_successor_agents",
+          "name": "spouse_fpoa_successors",
+          "label": "Will Successor Agent(s) be appointed for {spouse}'s Financial Power of Attorney?",
+          "inline": true,
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "showIf": {
+            "field": "spouse_fpoa.has_appointer_successor_agents",
+            "equals": "Yes"
+          },
+          "blocks": [
+            {
+              "type": "text",
+              "className": "text-muted mb-2",
+              "text": "The successor agents will serve if all of the initial Agents are unable to serve. These successor Agents will serve in the order they are entered."
+            },
+            {
+              "type": "text",
+              "className": "mb-3",
+              "text": "Select the successor agents for {spouse}'s Financial Power of Attorney:"
+            },
+            {
+              "type": "repeat",
+              "field": "spouse_fpoa.successor_agents",
+              "default": [],
+              "newItem": {
+                "successor_agent_to_serve": "",
+                "second_successor_coagent_to_serve": "",
+                "agents_serve_alone": ""
+              },
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card mb-2",
+                  "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+                  "header": [
+                    {
+                      "type": "el",
+                      "tag": "span",
+                      "text": "{ordinal} Successor Agent(s)"
+                    },
+                    {
+                      "type": "button",
+                      "className": "btn btn-sm btn-link text-white",
+                      "text": "×",
+                      "action": {
+                        "remove": true
+                      }
+                    }
+                  ],
+                  "blocks": [
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "row",
+                      "blocks": [
+                        {
+                          "type": "select",
+                          "key": "spouse_fpoa_successor_agent",
+                          "field": "@.successor_agent_to_serve",
+                          "className": "col-md-6 mb-3",
+                          "label": "Select the person you want to serve:",
+                          "placeholder": "Select Agent...",
+                          "options": [
+                            {
+                              "value": "client",
+                              "label": "{=personal_info.first_name|Client} ({firstLabel})"
+                            },
+                            {
+                              "from": "agentParties"
+                            }
+                          ],
+                          "unique": [
+                            "spouse_fpoa.fpoa_initial_agents.person_to_serve",
+                            "spouse_fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                            "spouse_fpoa.successor_agents.*.successor_agent_to_serve",
+                            "spouse_fpoa.successor_agents.*.second_successor_coagent_to_serve"
+                          ]
+                        },
+                        {
+                          "type": "select",
+                          "key": "spouse_fpoa_successor_coagent",
+                          "field": "@.second_successor_coagent_to_serve",
+                          "className": "col-md-6 mb-3",
+                          "label": "If you want to appoint a Co-Agent as Successor, select them here:",
+                          "placeholder": "None",
+                          "options": [
+                            {
+                              "from": "agentParties"
+                            }
+                          ],
+                          "unique": [
+                            "spouse_fpoa.fpoa_initial_agents.person_to_serve",
+                            "spouse_fpoa.fpoa_initial_agents.second_coagent_person_to_serve",
+                            "spouse_fpoa.successor_agents.*.successor_agent_to_serve",
+                            "spouse_fpoa.successor_agents.*.second_successor_coagent_to_serve"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "button",
+              "className": "btn btn-outline-primary mb-3",
+              "text": "+ Add {ordinalOf:spouse_fpoa.successor_agents} Successor Agent(s)",
+              "action": {
+                "add": "spouse_fpoa.successor_agents"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

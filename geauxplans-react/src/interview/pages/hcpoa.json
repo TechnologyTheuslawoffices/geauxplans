@@ -1,0 +1,606 @@
+{
+  "page": "hcpoa",
+  "title": "Healthcare Power of Attorney",
+  "answers": {
+    "hcpoa.springing_poa": "No",
+    "hcpoa.revoke_prior_poa": "No",
+    "hcpoa.no_blood_transfusion": "No",
+    "spouse_hcpoa.springing_poa": "No",
+    "spouse_hcpoa.revoke_prior_poa": "No",
+    "spouse_hcpoa.no_blood_transfusion": "No"
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "{step}. Healthcare Power of Attorney"
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "A Health Care Power of Attorney (HCPOA) is a legal document that allows an individual to designate another person to make medical decisions for him or her when he or she cannot make decisions for himself or herself."
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "In other words it names someone who stands in your shoes and tells the doctors what to do or what not do for you. A person need not be terminally ill, elderly, or facing high risk activities to execute a HCPOA. Health care decisions include the power to consent, refuse consent or withdraw consent to any type of medical care, treatment, service or procedure. A HCPOA is also referred to as health care proxy, medical power of attorney and Durable Power of Attorney for Health Care."
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "className": "mt-4 mb-3",
+      "text": "{client}'s Healthcare Power of Attorney"
+    },
+    {
+      "type": "radio",
+      "key": "hcpoa_organ_donor",
+      "default": "",
+      "field": "hcpoa.wish_to_be_organ_donor",
+      "name": "organ_donor",
+      "label": "Does {client} wish to be an organ donor?",
+      "inline": true,
+      "options": [
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "type": "radio",
+      "key": "hcpoa_donate_science",
+      "default": "",
+      "field": "hcpoa.wish_to_donate_body_to_science",
+      "name": "donate_science",
+      "label": "Does {client} wish to donate their body to science?",
+      "inline": true,
+      "className": "mb-4",
+      "options": [
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "Choose {client}'s Agents for the Healthcare Power of Attorney (the person {client} wants to make health care decisions for them if they are incapacitated). {client} may select a Co-Agent to serve at the same time as the Agent."
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-3",
+      "text": "Decisions of Co-Agents will be made jointly by mutual consent."
+    },
+    {
+      "type": "text",
+      "className": "mb-3",
+      "text": "Select the Agent(s) for {client}'s Health Care Power of Attorney:"
+    },
+    {
+      "type": "card",
+      "collapse": "hcpoa-client",
+      "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+      "header": [
+        {
+          "tag": "span",
+          "text": "Initial Agent(s)"
+        },
+        {
+          "tag": "span",
+          "text": "{toggle:hcpoa-client}"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row",
+          "blocks": [
+            {
+              "type": "select",
+              "key": "hcpoa_initial_agent",
+              "field": "hcpoa.hcpoa_initial_agents.person_to_serve",
+              "className": "col-md-6 mb-3",
+              "label": "Select the person you want to serve:",
+              "placeholder": "Select Agent...",
+              "options": [
+                {
+                  "value": "spouse",
+                  "label": "{spouse}",
+                  "showIf": {
+                    "twoPerson": true
+                  }
+                },
+                {
+                  "from": "agentParties"
+                }
+              ],
+              "unique": [
+                "hcpoa.hcpoa_initial_agents.person_to_serve",
+                "hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                "hcpoa.successor_agents.*.successor_agent_to_serve",
+                "hcpoa.successor_agents.*.second_successor_coagent_to_serve"
+              ],
+              "default": ""
+            },
+            {
+              "type": "select",
+              "key": "hcpoa_initial_coagent",
+              "field": "hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+              "className": "col-md-6 mb-3",
+              "label": "If you want to appoint a second person (a Co-Agent) to serve at the same time as the Initial Agent, select them here:",
+              "placeholder": "None",
+              "options": [
+                {
+                  "from": "agentParties"
+                }
+              ],
+              "unique": [
+                "hcpoa.hcpoa_initial_agents.person_to_serve",
+                "hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                "hcpoa.successor_agents.*.successor_agent_to_serve",
+                "hcpoa.successor_agents.*.second_successor_coagent_to_serve"
+              ],
+              "default": ""
+            }
+          ]
+        },
+        {
+          "type": "radio",
+          "key": "hcpoa_agents_serve_alone",
+          "showIf": {
+            "field": "hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+            "truthy": true
+          },
+          "default": "Yes",
+          "field": "hcpoa.hcpoa_initial_agents.agents_serve_alone",
+          "name": "hcpoa_serve_alone",
+          "label": "Can each agent act independently?",
+          "inline": true,
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes - Each can act alone"
+            },
+            {
+              "value": "No",
+              "label": "No - Must act together"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "radio",
+      "key": "hcpoa_has_successors",
+      "default": "",
+      "field": "hcpoa.has_appointed_successor_agents",
+      "name": "hcpoa_successors",
+      "label": "Will Successor Agent(s) be appointed for {client}'s Healthcare Power of Attorney?",
+      "inline": true,
+      "options": [
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "field": "hcpoa.has_appointed_successor_agents",
+        "equals": "Yes"
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "className": "text-muted mb-2",
+          "text": "The successor agents will serve if all of the initial Agents are unable to serve. These successor Agents will serve in the order they are entered. Successor agents are not required, but are usually recommended."
+        },
+        {
+          "type": "text",
+          "className": "mb-3",
+          "text": "Select the successor agents for {client}'s Healthcare Power of Attorney:"
+        },
+        {
+          "type": "repeat",
+          "field": "hcpoa.successor_agents",
+          "default": [],
+          "newItem": {
+            "successor_agent_to_serve": "",
+            "second_successor_coagent_to_serve": "",
+            "agents_serve_alone": ""
+          },
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card mb-2",
+              "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+              "header": [
+                {
+                  "type": "el",
+                  "tag": "span",
+                  "text": "{ordinal} Successor Agent(s)"
+                },
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "blocks": [
+                    {
+                      "type": "button",
+                      "className": "btn btn-sm btn-link text-white",
+                      "text": "×",
+                      "action": {
+                        "remove": true
+                      }
+                    }
+                  ]
+                }
+              ],
+              "blocks": [
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "className": "row",
+                  "blocks": [
+                    {
+                      "type": "select",
+                      "key": "hcpoa_successor_agent",
+                      "field": "@.successor_agent_to_serve",
+                      "className": "col-md-6 mb-3",
+                      "label": "Select the person you want to serve:",
+                      "placeholder": "Select Agent...",
+                      "options": [
+                        {
+                          "from": "agentParties"
+                        }
+                      ],
+                      "unique": [
+                        "hcpoa.hcpoa_initial_agents.person_to_serve",
+                        "hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                        "hcpoa.successor_agents.*.successor_agent_to_serve",
+                        "hcpoa.successor_agents.*.second_successor_coagent_to_serve"
+                      ]
+                    },
+                    {
+                      "type": "select",
+                      "key": "hcpoa_successor_coagent",
+                      "field": "@.second_successor_coagent_to_serve",
+                      "className": "col-md-6 mb-3",
+                      "label": "If you want to appoint a second person (a Co-Agent) to serve as Successor Agent, select them here:",
+                      "placeholder": "None",
+                      "options": [
+                        {
+                          "from": "agentParties"
+                        }
+                      ],
+                      "unique": [
+                        "hcpoa.hcpoa_initial_agents.person_to_serve",
+                        "hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                        "hcpoa.successor_agents.*.successor_agent_to_serve",
+                        "hcpoa.successor_agents.*.second_successor_coagent_to_serve"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "className": "btn btn-outline-primary mb-3",
+          "text": "+ Add {ordinalOf:hcpoa.successor_agents} Successor Agent(s)",
+          "action": {
+            "add": "hcpoa.successor_agents"
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "twoPerson": true
+      },
+      "blocks": [
+        {
+          "type": "divider",
+          "className": "my-5"
+        },
+        {
+          "type": "heading",
+          "level": 4,
+          "className": "mb-3",
+          "text": "{spouse}'s Healthcare Power of Attorney"
+        },
+        {
+          "type": "radio",
+          "key": "spouse_hcpoa_organ_donor",
+          "default": "",
+          "field": "spouse_hcpoa.wish_to_be_organ_donor",
+          "name": "spouse_organ_donor",
+          "label": "Does {spouse} wish to be an organ donor?",
+          "inline": true,
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "type": "radio",
+          "key": "spouse_hcpoa_donate_science",
+          "default": "",
+          "field": "spouse_hcpoa.wish_to_donate_body_to_science",
+          "name": "spouse_donate_science",
+          "label": "Does {spouse} wish to donate their body to science?",
+          "inline": true,
+          "className": "mb-4",
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "className": "text-muted mb-3",
+          "text": "Choose {spouse}'s Agents for the Healthcare Power of Attorney (the person {spouse} wants to make health care decisions for them if they are incapacitated). {spouse} may select a Co-Agent to serve at the same time as the Agent."
+        },
+        {
+          "type": "text",
+          "className": "text-muted mb-3",
+          "text": "Decisions of Co-Agents will be made jointly by mutual consent."
+        },
+        {
+          "type": "text",
+          "className": "mb-3",
+          "text": "Select the Agent(s) for {spouse}'s Health Care Power of Attorney:"
+        },
+        {
+          "type": "card",
+          "collapse": "hcpoa-spouse",
+          "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+          "header": [
+            {
+              "tag": "span",
+              "text": "Initial Agent(s)"
+            },
+            {
+              "tag": "span",
+              "text": "{toggle:hcpoa-spouse}"
+            }
+          ],
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "row",
+              "blocks": [
+                {
+                  "type": "select",
+                  "key": "spouse_hcpoa_initial_agent",
+                  "field": "spouse_hcpoa.hcpoa_initial_agents.person_to_serve",
+                  "className": "col-md-6 mb-3",
+                  "label": "Select the person you want to serve:",
+                  "placeholder": "Select Agent...",
+                  "options": [
+                    {
+                      "value": "client",
+                      "label": "{=personal_info.first_name|First Principal} ({firstLabel})"
+                    },
+                    {
+                      "from": "agentParties"
+                    }
+                  ],
+                  "unique": [
+                    "spouse_hcpoa.hcpoa_initial_agents.person_to_serve",
+                    "spouse_hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                    "spouse_hcpoa.successor_agents.*.successor_agent_to_serve",
+                    "spouse_hcpoa.successor_agents.*.second_successor_coagent_to_serve"
+                  ],
+                  "default": ""
+                },
+                {
+                  "type": "select",
+                  "key": "spouse_hcpoa_initial_coagent",
+                  "field": "spouse_hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                  "className": "col-md-6 mb-3",
+                  "label": "If you want to appoint a second person (a Co-Agent) to serve at the same time as the Initial Agent, select them here:",
+                  "placeholder": "None",
+                  "options": [
+                    {
+                      "from": "agentParties"
+                    }
+                  ],
+                  "unique": [
+                    "spouse_hcpoa.hcpoa_initial_agents.person_to_serve",
+                    "spouse_hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                    "spouse_hcpoa.successor_agents.*.successor_agent_to_serve",
+                    "spouse_hcpoa.successor_agents.*.second_successor_coagent_to_serve"
+                  ],
+                  "default": ""
+                }
+              ]
+            },
+            {
+              "type": "radio",
+              "key": "spouse_hcpoa_agents_serve_alone",
+              "showIf": {
+                "field": "spouse_hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                "truthy": true
+              },
+              "default": "Yes",
+              "field": "spouse_hcpoa.hcpoa_initial_agents.agents_serve_alone",
+              "name": "spouse_hcpoa_serve_alone",
+              "label": "Can each agent act independently?",
+              "inline": true,
+              "options": [
+                {
+                  "value": "Yes",
+                  "label": "Yes - Each can act alone"
+                },
+                {
+                  "value": "No",
+                  "label": "No - Must act together"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "radio",
+          "key": "spouse_hcpoa_has_successors",
+          "default": "",
+          "field": "spouse_hcpoa.has_appointed_successor_agents",
+          "name": "spouse_hcpoa_successors",
+          "label": "Will Successor Agent(s) be appointed for {spouse}'s Healthcare Power of Attorney?",
+          "inline": true,
+          "options": [
+            {
+              "value": "Yes",
+              "label": "Yes"
+            },
+            {
+              "value": "No",
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "showIf": {
+            "field": "spouse_hcpoa.has_appointed_successor_agents",
+            "equals": "Yes"
+          },
+          "blocks": [
+            {
+              "type": "text",
+              "className": "text-muted mb-2",
+              "text": "The successor agents will serve if all of the initial Agents are unable to serve. These successor Agents will serve in the order they are entered."
+            },
+            {
+              "type": "text",
+              "className": "mb-3",
+              "text": "Select the successor agents for {spouse}'s Healthcare Power of Attorney:"
+            },
+            {
+              "type": "repeat",
+              "field": "spouse_hcpoa.successor_agents",
+              "default": [],
+              "newItem": {
+                "successor_agent_to_serve": "",
+                "second_successor_coagent_to_serve": "",
+                "agents_serve_alone": ""
+              },
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card mb-2",
+                  "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+                  "header": [
+                    {
+                      "type": "el",
+                      "tag": "span",
+                      "text": "{ordinal} Successor Agent(s)"
+                    },
+                    {
+                      "type": "button",
+                      "className": "btn btn-sm btn-link text-white",
+                      "text": "×",
+                      "action": {
+                        "remove": true
+                      }
+                    }
+                  ],
+                  "blocks": [
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "row",
+                      "blocks": [
+                        {
+                          "type": "select",
+                          "key": "spouse_hcpoa_successor_agent",
+                          "field": "@.successor_agent_to_serve",
+                          "className": "col-md-6 mb-3",
+                          "label": "Select the person you want to serve:",
+                          "placeholder": "Select Agent...",
+                          "options": [
+                            {
+                              "value": "client",
+                              "label": "{=personal_info.first_name|Client} ({firstLabel})"
+                            },
+                            {
+                              "from": "agentParties"
+                            }
+                          ],
+                          "unique": [
+                            "spouse_hcpoa.hcpoa_initial_agents.person_to_serve",
+                            "spouse_hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                            "spouse_hcpoa.successor_agents.*.successor_agent_to_serve",
+                            "spouse_hcpoa.successor_agents.*.second_successor_coagent_to_serve"
+                          ]
+                        },
+                        {
+                          "type": "select",
+                          "key": "spouse_hcpoa_successor_coagent",
+                          "field": "@.second_successor_coagent_to_serve",
+                          "className": "col-md-6 mb-3",
+                          "label": "If you want to appoint a Co-Agent as Successor, select them here:",
+                          "placeholder": "None",
+                          "options": [
+                            {
+                              "from": "agentParties"
+                            }
+                          ],
+                          "unique": [
+                            "spouse_hcpoa.hcpoa_initial_agents.person_to_serve",
+                            "spouse_hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve",
+                            "spouse_hcpoa.successor_agents.*.successor_agent_to_serve",
+                            "spouse_hcpoa.successor_agents.*.second_successor_coagent_to_serve"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "button",
+              "className": "btn btn-outline-primary mb-3",
+              "text": "+ Add {ordinalOf:spouse_hcpoa.successor_agents} Successor Agent(s)",
+              "action": {
+                "add": "spouse_hcpoa.successor_agents"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
