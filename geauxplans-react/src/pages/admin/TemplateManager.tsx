@@ -311,6 +311,16 @@ const TemplateManager: React.FC = () => {
   };
 
   if (state === 'hidden') return <NotFound />;
+  // Nothing about the page is drawn until the server confirms a staff account.
+  if (state === 'loading') {
+    return (
+      <main className="tm-page">
+        <div className="container">
+          <p className="tm-muted" style={{ padding: '80px 0', textAlign: 'center' }}>Loading…</p>
+        </div>
+      </main>
+    );
+  }
 
   const liveCount = (templates || []).filter((t) => t.live).length;
 
@@ -331,7 +341,6 @@ const TemplateManager: React.FC = () => {
           </p>
         </header>
 
-        {state === 'loading' && <p className="tm-muted">Loading templates…</p>}
         {state === 'error' && <p className="tm-error">{error}</p>}
 
         {state === 'ready' && templates && (

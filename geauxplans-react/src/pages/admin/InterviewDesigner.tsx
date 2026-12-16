@@ -695,7 +695,8 @@ const NotFound: React.FC = () => (
 );
 
 const InterviewDesigner: React.FC = () => {
-  const [denied, setDenied] = useState(false);
+  // Nothing is drawn until the server confirms a staff account.
+  const [access, setAccess] = useState<'checking' | 'ok' | 'denied' | 'error'>('checking');
   const [catalog, setCatalog] = useState<DesignerCatalog | null>(null);
   const [versions, setVersions] = useState<InterviewVersion[]>([]);
   const [content, setContent] = useState<InterviewContent>(() => clone(BUILT_IN));
@@ -728,12 +729,18 @@ const InterviewDesigner: React.FC = () => {
 
   useEffect(() => {
     getCatalog()
-      .then((c) => setCatalog(c && Array.isArray(c.properties) ? c : null))
+      .then((c) => {
+        setCatalog(c && Array.isArray(c.properties) ? c : null);
+        setAccess('ok');
+        refreshVersions().catch(() => undefined);
+      })
       .catch((e) => {
-        if (e instanceof DesignerApiError && e.status === 404) setDenied(true);
-        else setMessage({ kind: 'bad', text: e.message });
+        if (e instanceof DesignerApiError && (e.status === 404 || e.status === 401 || e.status === 403)) setAccess('denied');
+        else {
+          setAccess('error');
+          setMessage({ kind: 'bad', text: e.message });
+        }
       });
-    refreshVersions().catch(() => undefined);
   }, [refreshVersions]);
 
   // Start from the live version when there is one.
@@ -845,7 +852,16 @@ const InterviewDesigner: React.FC = () => {
     return { list: all.slice(0, 200), total: all.length };
   }, [catalog, cq, cType, cStatus, fills, builtInFills]);
 
-  if (denied) return <NotFound />;
+  if (access === 'denied') return <NotFound />;
+  if (access !== 'ok') {
+    return (
+      <div className="idz-root">
+        <div className="container py-5 text-center text-muted">
+          {access === 'checking' ? 'Loading…' : `Couldn’t open the Designer: ${message?.text || 'try again.'}`}
+        </div>
+      </div>
+    );
+  }
 
   const pageKeys = Object.keys(content.pages);
   const planList = Object.entries(content.interview.plans);
