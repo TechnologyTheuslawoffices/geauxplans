@@ -1,5 +1,5 @@
 import React from 'react';
-import { FORM_TYPES, initialFormData, TEST_PREFILL_DATA } from './formData';
+import { FORM_TYPES, initialFormData, TEST_PREFILL_DATA, createEmptyParty } from './formData';
 import { buildDefaults, runChecks, setAnswer } from './engine';
 import { PAGES } from './pages';
 import { ctxFor, drawLegacy, drawList } from './parity';
@@ -17,6 +17,41 @@ type Variant = [name: string, change: (d: any) => any, ui?: { hasOtherParties?: 
 const set = (pairs: Record<string, unknown>) => (d: any) =>
   Object.entries(pairs).reduce((acc, [k, v]) => setAnswer(acc, k, v), d);
 
+const party = (over: Record<string, unknown>) => ({ ...createEmptyParty(), id: `party_${JSON.stringify(over)}`, ...over });
+const PERSON = { type_of_party: 'An individual person', first_name: 'Ann', middle_name: 'B', surname: 'Cole', suffix: 'Jr.', date_of_birth: '1990-01-02', gender: 'Female', relationship_with_person: 'Niece', last_4_ssn_digits: '1234' };
+const ENTITY = { type_of_party: 'An entity', entity_name: 'ABC Company, LLC', entity_type: 'limited liability company', last_4_ein_digits: '5678' };
+const ADDRESS = { street_address: '1 Main St', street_address_2: 'Apt 2', city: 'Austin', zip: '78701' };
+/** Other Parties entries reaching every branch of the Other Parties page. */
+const PARTIES = [
+  party({ ...PERSON, same_address_as_person_granting_power_of_attorney: true }),
+  party({ ...PERSON, ...ADDRESS, state: 'Texas', parish: 'Travis' }),
+  party({ ...PERSON, first_name: '', middle_name: '', surname: '', suffix: '', ...ADDRESS, state: 'Louisiana', parish: 'Orleans' }),
+  party({ ...ENTITY, state: 'Guam', parish: 'Hagatna' }),
+  party({
+    ...ENTITY,
+    entity_name: '',
+    same_address_as_person_granting_power_of_attorney: true,
+    signers: [
+      { first_name: 'Sam', middle_name: 'T', surname: 'Ross', suffix: 'II', title: 'Manager' },
+      { first_name: '', middle_name: '', surname: '', suffix: '', title: '' },
+    ],
+  }),
+  party({ state: '' }),
+];
+const child = (over: Record<string, unknown>) => ({
+  first_name: 'Kid', middle_name: 'M', surname: 'Smith', suffix: '', date_of_birth: '2012-03-04', gender: 'female', parentage: 'Joint',
+  same_address_as_parent: true, street_address: '', street_address_2: '', city: '', state: '', zip: '', parish: '', phone_number: '',
+  last_4_ssn_digits: '', deceased: false, disinherit: false, ...over,
+});
+/** Children reaching every branch of the Children page. */
+const CHILDREN = [
+  child({ suffix: 'Jr.', parentage: 'Client', deceased: true, disinherit: true, phone_number: '(504) 555-1234', last_4_ssn_digits: '4321' }),
+  child({ parentage: 'Spouse', same_address_as_parent: false, ...ADDRESS, state: 'Texas', parish: 'Travis', deceased: undefined, disinherit: undefined }),
+  child({ first_name: '', middle_name: '', surname: '', same_address_as_parent: false, state: 'Louisiana', parish: 'Orleans', gender: 'non-binary' }),
+  child({ same_address_as_parent: false, state: 'Guam', parish: 'Hagatna', deceased: false, disinherit: true }),
+  child({ same_address_as_parent: false, state: '' }),
+];
+
 /** Answer sets every page is drawn with (on top of the blank and the sample interview). */
 const COMMON: Variant[] = [
   ['spouse lives elsewhere, out of state', set({ 'spouse_info.same_address_as_primary': false, 'spouse_info.state': 'Texas', 'personal_info.state': 'Texas' })],
@@ -29,6 +64,19 @@ const COMMON: Variant[] = [
 /** Extra answer sets for one page. */
 const BY_PAGE: Record<string, Variant[]> = {
   personal_info: [['bad zip and ssn', set({ 'personal_info.zip': '7080', 'personal_info.last_4_ssn_digits': '12a' })]],
+  agents: [
+    ['other parties: Yes', (d) => d, { hasOtherParties: 'Yes' }],
+    ['other parties: No', (d) => d, { hasOtherParties: 'No' }],
+    ['every kind of party', set({ 'people_or_entities_who_will_serve_as_agents.parties': PARTIES }), { hasOtherParties: 'Yes' }],
+    ['every kind of party, answered No', set({ 'people_or_entities_who_will_serve_as_agents.parties': PARTIES }), { hasOtherParties: 'No' }],
+    ['no parties', set({ 'people_or_entities_who_will_serve_as_agents.parties': [] }), { hasOtherParties: 'Yes' }],
+  ],
+  children: [
+    ['every kind of child', set({ children_as_agents: true, children: CHILDREN })],
+    ['children answered No', set({ children_as_agents: false, children: CHILDREN })],
+    ['children Yes, none listed', set({ children_as_agents: true, children: [] })],
+    ['children with full names', set({ children_as_agents: true, children: CHILDREN, 'personal_info.suffix': 'Sr.', 'spouse_info.first_name': 'Jane', 'spouse_info.surname': 'Doe', 'spouse_info.suffix': 'III' })],
+  ],
 };
 
 function datasets(page: string): Variant[] {
