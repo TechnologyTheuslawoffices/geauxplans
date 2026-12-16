@@ -334,7 +334,7 @@ async function gapSeeds() {
       const lo = Math.min(+a.doc_id, +b.doc_id);
       const hi = Math.max(+a.doc_id, +b.doc_id);
       if (numberGap <= 1 || hi - lo <= 1 || hi - lo > 80) continue;
-      for (let id = lo + 1; id < hi; id++) items.push({ id: String(id), hint: a.code });
+      for (let id = lo + 1; id < hi; id++) items.push({ id: String(id), hint: a.code, probe: true });
     }
   }
   return items;
@@ -363,23 +363,33 @@ async function anchorSeeds(limit = 6) {
       if (run === 1 || run % 40 === 0) wanted.push(cite(s.code, String(n), s.title));
     }
   }
-  const tried = await getState('anchors_tried', {});
+  // { citation: { at, id } } — pages found before are reused without asking again.
+  const found = await getState('anchors', {});
   const items = [];
+  const report = [];
+  for (const a of Object.values(found)) if (a.id) items.push({ id: a.id, hint: a.code, anchor: true });
   const ai = require('./lawDrafterAI');
+  let searches = 0;
   for (const citation of wanted) {
-    if (items.length >= limit) break;
-    if (tried[citation] && Date.now() - tried[citation] < 30 * 24 * 3600 * 1000) continue;
-    tried[citation] = Date.now();
+    if (searches >= limit) break;
+    const prior = found[citation];
+    if (prior && (prior.id || Date.now() - prior.at < 7 * 24 * 3600 * 1000)) continue;
+    searches++;
+    const code = citation.startsWith('R.S.') ? 'RS' : 'CC';
     try {
       const url = await ai.findLawUrl(citation);
-      const id = url && docIdOf(url);
-      if (id) items.push({ id, hint: citation.startsWith('R.S.') ? 'RS' : 'CC' });
+      const id = (url && docIdOf(url)) || null;
+      found[citation] = { at: Date.now(), id, code };
+      report.push({ citation, page: id ? printUrl(id) : null });
+      if (id) items.push({ id, hint: code, anchor: true });
     } catch (e) {
-      console.error('law library anchor', citation, e.message);
+      found[citation] = { at: Date.now(), id: null, code };
+      report.push({ citation, error: String(e.message).slice(0, 160) });
       break;
     }
   }
-  await setState('anchors_tried', tried);
+  await setState('anchors', found);
+  await setState('anchor_report', report);
   return items;
 }
 
@@ -398,7 +408,7 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     seen = new Set();
   }
   const definitions = await getState('definitions', {});
-  const summary = { fetched: 0, stored: 0, new: 0, changed: 0, repealed: 0, skipped: 0, errors: 0, failures: [], siteDown: false, startedAt: now() };
+  const summary = { fetched: 0, stored: 0, new: 0, changed: 0, repealed: 0, skipped: 0, errors: 0, empty: 0, failures: [], notes: [], siteDown: false, startedAt: now() };
   let failures = 0;
 
   const key = (it) => (it.toc ? `toc:${it.toc}` : `d:${it.id}`);
@@ -421,11 +431,21 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     if (!html) return;
     const parsed = parseLaw(html, it.hint);
     if (!parsed) {
-      // No law on a law page: a block/error page. Treat as the site failing.
-      throw new SiteError('legis.la.gov returned a page with no law on it');
+      if (it.probe) {
+        summary.empty++;
+        return;
+      }
+      // A page we expected a law on came back without one: a block/error page.
+      throw new SiteError(`no law on the page: "${pageText(html).slice(0, 120).replace(/\s+/g, ' ')}"`);
     }
     if (parsed.otherCode || !inScope(parsed.code, parsed.number, parsed.title)) {
       summary.skipped++;
+      if (!it.probe && summary.notes.length < 15) {
+        summary.notes.push({
+          page: printUrl(it.id),
+          note: parsed.otherCode ? `another code (${parsed.otherCode})` : `read as ${cite(parsed.code, parsed.number, parsed.title)}, outside the library's scope`,
+        });
+      }
       return;
     }
     const { citation, kind } = await store(parsed, it.id);
@@ -440,7 +460,7 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     const n = Number(it.id);
     for (const d of [1, 2, 3, 4, -1, -2, -3, -4]) {
       const next = String(n + d);
-      if (!probes[next]) push({ id: next, hint: parsed.code });
+      if (!probes[next]) push({ id: next, hint: parsed.code, probe: true });
     }
   };
 
@@ -479,6 +499,7 @@ async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}
     await sleep(politeMs);
   }
 
+  summary.anchors = await getState('anchor_report', []);
   summary.finishedAt = now();
   summary.queued = queue.length;
   summary.cycleDone = queue.length === 0;
@@ -593,6 +614,32 @@ async function status() {
   return { total: total || 0, repealed: repealed || 0, byScope, lastRun, queued: queue.length, roots, recentChanges: changes || [] };
 }
 
+/** What our server sees on a legis.la.gov page and how the reader reads it. */
+async function peek(url) {
+  if (!/^https?:\/\/(www\.)?legis\.la\.gov\//i.test(url || '')) {
+    const e = new Error('Paste a legis.la.gov link.');
+    e.status = 400;
+    throw e;
+  }
+  const id = docIdOf(url);
+  const target = id && /\/Law(?:Print)?\.aspx/i.test(url) ? printUrl(id) : url;
+  let html;
+  try {
+    html = await get(target);
+  } catch (e) {
+    return { url: target, error: e.message };
+  }
+  if (html === null) return { url: target, error: 'Not found (404)' };
+  const parsed = parseLaw(html, null);
+  const links = linksIn(html, target);
+  return {
+    url: target,
+    read: parsed && !parsed.otherCode ? { citation: cite(parsed.code, parsed.number, parsed.title), heading: parsed.heading, lastAct: parsed.lastAct, status: parsed.status, inScope: inScope(parsed.code, parsed.number, parsed.title) } : parsed,
+    text: pageText(html).slice(0, 2500),
+    links: { articles: links.articles.length, contents: links.tocs.slice(0, 20) },
+  };
+}
+
 async function addRoot(url, code, email) {
   need();
   if (!/^https?:\/\/(www\.)?legis\.la\.gov\//i.test(url || '')) {
@@ -620,6 +667,7 @@ module.exports = {
   forAI,
   status,
   addRoot,
+  peek,
   citationsIn,
   _internal: { parseLaw, linksIn, crossRefs, definitionsIn, inScope, parseCitation, pageText, SiteError, get, printUrl },
 };

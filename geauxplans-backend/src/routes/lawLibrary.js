@@ -6,6 +6,7 @@
  *   GET  /article?citation=    one article in full, as the AI reads it
  *   POST /crawl                crawl now for up to ~4 minutes
  *   POST /roots { url, code }  add a legis.la.gov contents or article page to start from
+ *   GET  /peek?url=            what our server sees on a legis.la.gov page, and how it reads it
  */
 
 const express = require('express');
@@ -39,6 +40,7 @@ router.get(
     return { ...a, forAI: lawLibrary.forAI(a) };
   })
 );
+router.get('/peek', handle((req) => lawLibrary.peek(String(req.query.url || ''))));
 router.post('/crawl', handle(() => lawLibrary.crawl({ budgetMs: 240000 })));
 router.post('/roots', handle((req) => lawLibrary.addRoot(String(req.body?.url || ''), String(req.body?.code || 'CC'), req.user.email)));
 

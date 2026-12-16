@@ -45,6 +45,9 @@ interface Status {
     siteDown: boolean;
     cycleDone: boolean;
     failures?: { page: string; error: string }[];
+    notes?: { page: string; note: string }[];
+    anchors?: { citation: string; page?: string | null; error?: string }[];
+    empty?: number;
   };
 }
 
@@ -68,6 +71,8 @@ const LawLibrary: React.FC = () => {
   const [msg, setMsg] = useState('');
   const [root, setRoot] = useState('');
   const [rootCode, setRootCode] = useState('CC');
+  const [peekUrl, setPeekUrl] = useState('');
+  const [peekResult, setPeekResult] = useState<any>(null);
 
   const load = useCallback(
     () =>
@@ -204,6 +209,30 @@ const LawLibrary: React.FC = () => {
                         ))}
                       </details>
                     )}
+                    {!!run.empty && <div className="text-muted">{run.empty} page numbers checked had no document.</div>}
+                    {(run.anchors || []).length > 0 && (
+                      <details>
+                        <summary>Starting pages looked up ({(run.anchors || []).length})</summary>
+                        {(run.anchors || []).map((a, i) => (
+                          <div key={i} className="text-muted">
+                            {a.citation}: {a.page ? <a href={a.page} target="_blank" rel="noreferrer">found</a> : a.error || 'not found'}
+                          </div>
+                        ))}
+                      </details>
+                    )}
+                    {(run.notes || []).length > 0 && (
+                      <details>
+                        <summary>Notes ({(run.notes || []).length})</summary>
+                        {(run.notes || []).map((n, i) => (
+                          <div key={i} className="text-muted" style={{ wordBreak: 'break-all' }}>
+                            <a href={n.page} target="_blank" rel="noreferrer">
+                              {n.page.replace(/^https?:\/\/legis\.la\.gov/, '')}
+                            </a>
+                            : {n.note}
+                          </div>
+                        ))}
+                      </details>
+                    )}
                     <div className="text-muted">{status.queued ? `${status.queued} pages queued for the next run` : 'Full pass complete'}</div>
                   </>
                 ) : (
@@ -275,6 +304,34 @@ const LawLibrary: React.FC = () => {
           </div>
         </div>
       )}
+
+      <div className="card mb-3">
+        <div className="card-body">
+          <h2 className="h6">Look at a page</h2>
+          <p className="small text-muted">What our server sees on a legis.la.gov page, and how the library reads it.</p>
+          <div className="d-flex gap-2 mb-2">
+            <input className="form-control form-control-sm" placeholder="https://legis.la.gov/legis/Law.aspx?d=..." value={peekUrl} onChange={(e) => setPeekUrl(e.target.value)} />
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              disabled={!peekUrl.trim() || busy === 'peek'}
+              onClick={async () => {
+                setBusy('peek');
+                try {
+                  setPeekResult(await call<any>(`/peek?url=${encodeURIComponent(peekUrl.trim())}`));
+                } catch (err: any) {
+                  setPeekResult({ error: err.message });
+                } finally {
+                  setBusy('');
+                }
+              }}
+            >
+              {busy === 'peek' ? 'Looking…' : 'Look'}
+            </button>
+          </div>
+          {peekResult && <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 360, overflow: 'auto' }}>{JSON.stringify(peekResult, null, 2)}</pre>}
+        </div>
+      </div>
 
       <div className="card">
         <div className="card-body">
