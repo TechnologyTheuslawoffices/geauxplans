@@ -23,13 +23,24 @@ const DRAFTING_RULES = `You assist a Louisiana estate-planning attorney with the
 
 Rules for any wording you propose:
 - Louisiana is a civil-law state. Use its terms: testament, testator, legatee, succession, tutor and undertutor (not guardian), mandate and mandatary (for powers of attorney), usufruct, naked ownership, forced heir, legitime.
-- Templates contain merge fields written {[ ... ]} (including {[if ...]}, {[endif]}, {[list ...]}, {[endlist]}). Keep every field exactly as written: the same fields, the same number of them, in the same order. Never invent, rename, merge or drop one.
+- Templates contain merge fields written {[ ... ]} (including {[if ...]}, {[endif]}, {[list ...]}, {[endlist]}). Keep every existing field exactly as written, in the same order. Never rename, merge or drop one, and never add an {[if]}, {[else]}, {[list]} or {[end...]} field.
+- You may add a plain field such as {[Client.First]} where new wording needs the client's answer. Use a name from <interview_fields> (each is filled by a question in the client interview) or one the template already uses. If the wording needs something the interview doesn't ask, still write the field with a clear name and say in the reason that the interview needs a new question for it; the change will be held until that question exists.
 - Change only what is asked (or, in a law review, what the law requires). No style, tone or formatting edits.
 - Some text in a paragraph is a Word cross-reference or link (for example "Article Three" pointing at a heading). Keep such references word for word.
 - Never delete a paragraph that contains merge fields.
 - When the right wording depends on legal judgment, or the law is ambiguous, still propose your best wording but mark it for attorney review and say why.`;
 
 /** One Claude call that must answer with JSON matching `schema`. */
+/** The interview's fields as a prompt block, or nothing. */
+function fieldBlock(fields) {
+  if (!fields || !fields.length) return '';
+  return `<interview_fields>
+${fields.join('\n')}
+</interview_fields>
+
+`;
+}
+
 async function askJson({ system, content, schema, effort = 'high' }) {
   const stream = getClient().beta.messages.stream({
     model: MODEL,
@@ -89,8 +100,9 @@ const REVIEW_SCHEMA = {
  * @param {string} p.title      template title, e.g. "Last Will and Testament"
  * @param {{index:number,text:string}[]} p.paragraphs  the template's non-empty paragraphs
  * @param {{citation:string,text:string,changed:boolean,previousText:string|null}[]} p.laws
+ * @param {string[]} [p.fields]  "Client.First — You › First name" lines: what a new field may name
  */
-async function reviewTemplate({ title, paragraphs, laws }) {
+async function reviewTemplate({ title, paragraphs, laws, fields }) {
   const lawBlock = laws
     .map((l) => {
       const parts = [`<law citation="${l.citation}"${l.changed ? ' recently_changed="true"' : ''}>`, l.text];
@@ -101,7 +113,7 @@ async function reviewTemplate({ title, paragraphs, laws }) {
     .join('\n\n');
   const docBlock = paragraphs.map((p) => `[${p.index}] ${p.text}`).join('\n');
 
-  const content = `Here is the current text of the Louisiana laws this template relies on, as published by the Louisiana Legislature today. Laws marked recently_changed include their previous text.
+  const content = `${fieldBlock(fields)}Here is the current text of the Louisiana laws this template relies on, as published by the Louisiana Legislature today. Laws marked recently_changed include their previous text.
 
 <laws>
 ${lawBlock}
@@ -140,14 +152,14 @@ const REVISE_SCHEMA = {
  * @param {{role:string,text:string}[]} p.history  earlier turns on this edit
  * @param {{citation:string,text:string}[]} p.laws  laws relevant to the template
  */
-async function revisePassage({ originalText, currentProposal, instruction, history, laws }) {
+async function revisePassage({ originalText, currentProposal, instruction, history, laws, fields }) {
   const lawBlock = laws.length
     ? `<laws>\n${laws.map((l) => `<law citation="${l.citation}">\n${l.text}\n</law>`).join('\n')}\n</laws>\n\n`
     : '';
   const past = history.length
     ? `<conversation>\n${history.map((h) => `${h.role}: ${h.text}`).join('\n')}\n</conversation>\n\n`
     : '';
-  const content = `${lawBlock}${past}The paragraph as it is in the live template:
+  const content = `${fieldBlock(fields)}${lawBlock}${past}The paragraph as it is in the live template:
 <original>${originalText}</original>
 ${currentProposal ? `\nThe wording proposed so far:\n<proposal>${currentProposal}</proposal>\n` : ''}
 The reviewer asks: ${instruction}
@@ -208,7 +220,7 @@ const CHAT_SCHEMA = {
  * @param {number|null} p.focus  the paragraph the reviewer has selected, if any
  * @param {string} p.message
  */
-async function chatTemplate({ title, paragraphs, laws, history, pending, focus, message }) {
+async function chatTemplate({ title, paragraphs, laws, history, pending, focus, message, fields }) {
   const NL = '\n';
   const lawBlock = laws.length
     ? `<laws>${NL}${laws.map((l) => `<law citation="${l.citation}">${NL}${l.text}${NL}</law>`).join(NL)}${NL}</laws>${NL}${NL}`
@@ -222,7 +234,7 @@ async function chatTemplate({ title, paragraphs, laws, history, pending, focus, 
     ? `<conversation>${NL}${history.slice(-20).map((h) => `${h.role}: ${h.text}`).join(NL)}${NL}</conversation>${NL}${NL}`
     : '';
   const focusLine = focus !== null && focus !== undefined ? `The reviewer has paragraph [${focus}] selected.${NL}${NL}` : '';
-  const content = `${lawBlock}The template "${title}", one paragraph per line, each starting with its [number]:
+  const content = `${fieldBlock(fields)}${lawBlock}The template "${title}", one paragraph per line, each starting with its [number]:
 
 <template>
 ${paragraphs.map((p) => `[${p.index}] ${p.text}`).join(NL)}

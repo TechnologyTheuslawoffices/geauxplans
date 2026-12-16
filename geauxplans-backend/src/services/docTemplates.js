@@ -178,6 +178,8 @@ function readFields(text) {
   for (const m of text.matchAll(/\{\[([\s\S]*?)\]\}/g)) fields.push(m[1].replace(/\s+/g, ' ').trim());
   const names = new Set();
   for (const f of fields) {
+    // Whatever follows endif/endlist/else is a comment ("endif if they have children").
+    if (/^(end\s*if|end\s*list|end)\b|^else\b(?!\s*if\b)/i.test(f)) continue;
     const expr = f
       .replace(/\/\*[\s\S]*?\*\//g, ' ')
       .replace(/\/\/.*$/, ' ')
@@ -232,6 +234,12 @@ function openZip(buffer) {
   }
 }
 
+/** The names a .docx's fields use (empty when it isn't a Word file). */
+function fieldNames(buffer) {
+  const zip = openZip(buffer);
+  return zip ? readFields(documentText(zip)).names : new Set();
+}
+
 /** What the check looks at in one file. */
 function analyse(zip) {
   const text = documentText(zip);
@@ -247,8 +255,12 @@ function analyse(zip) {
  * don't pair up. Only what the upload makes WORSE counts — a quirk the live version already has,
  * and drafts fine with, is no reason to refuse the new one. Warnings don't block: new names the
  * engine doesn't know (they would print blank), and answers added or dropped.
+ *
+ * With `name`, a new field that no interview question or catalog rule fills (see
+ * services/interviewMap.js) also blocks release: it would print blank in every
+ * plan drafted from it. Blanks the current version already has are only warned about.
  */
-function checkTemplate(buffer, current) {
+function checkTemplate(buffer, current, name) {
   const zip = openZip(buffer);
   if (!zip) {
     return { ok: false, problems: ['This isn’t a Word (.docx) file, or it is damaged.'], warnings: [], fieldCount: 0 };
@@ -267,15 +279,27 @@ function checkTemplate(buffer, current) {
     else problems.push(p);
   }
 
-  const { known } = getLibrary();
-  const unknown = [...now.names].filter((n) => !known.has(n) && !before.names.has(n)).sort();
-  if (unknown.length) {
-    warnings.push(`Not a question or rule GeauxPlans knows, so it may print blank: ${unknown.join(', ')}.`);
+  const { known, byName } = getLibrary();
+  const added = [...now.names].filter((n) => !before.names.has(n));
+  const entry = name ? byName.get(name) : null;
+  if (entry) {
+    // Required lazily: interviewMap loads the catalog through this module's neighbours.
+    const blank = require('./interviewMap').blankNames(entry.plans, added);
+    if (blank.length) {
+      problems.push(
+        `No interview question or rule fills ${blank.join(', ')}, so ${blank.length === 1 ? 'it' : 'they'} would print blank. Add the question to the interview first, or take the field out.`
+      );
+    }
+  } else {
+    const unknown = added.filter((n) => !known.has(n)).sort();
+    if (unknown.length) {
+      warnings.push(`Not a question or rule GeauxPlans knows, so it may print blank: ${unknown.join(', ')}.`);
+    }
   }
   if (currentZip) {
-    const added = [...now.names].filter((n) => !before.names.has(n) && known.has(n)).sort();
+    const newKnown = added.filter((n) => known.has(n)).sort();
     const dropped = [...before.names].filter((n) => !now.names.has(n)).sort();
-    if (added.length) warnings.push(`Now fills in answers the current version doesn’t use: ${added.join(', ')}.`);
+    if (newKnown.length) warnings.push(`Now fills in answers the current version doesn’t use: ${newKnown.join(', ')}.`);
     if (dropped.length) warnings.push(`No longer fills in: ${dropped.join(', ')}.`);
   }
 
@@ -366,7 +390,7 @@ async function getFile(name, version) {
 async function uploadVersion(name, buffer, { note, by }) {
   templateOrThrow(name);
   requireStore();
-  const report = checkTemplate(buffer, await liveFile(name));
+  const report = checkTemplate(buffer, await liveFile(name), name);
   if (!openZip(buffer)) return { stored: false, report };
 
   const versions = await listVersions(name);
@@ -472,4 +496,8 @@ module.exports = {
   checkTemplate,
   applyReleasedTemplates,
   getLibrary,
+  fieldNames,
+  namesIn: (text) => readFields(text).names,
+  loadReleased,
+  builtInFile,
 };

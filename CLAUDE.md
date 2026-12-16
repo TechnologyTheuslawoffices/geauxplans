@@ -246,6 +246,26 @@ accounts can "Approve and make live", which writes the accepted edits into a new
 version through the normal upload → check → release path. Proposals that change a
 paragraph's `{[...]}` fields are refused. Tables: `supabase-migrations/012_law_watch.sql`.
 
+### Interview link
+
+`services/interviewMap.js` measures which interview question fills which catalog
+field: it maps a sample submission that answers everything
+(`knacklyMapping.transformFormDataToKnackly`), changes one answer at a time and
+records what changes, so it follows the mapping with no hand-kept list. Each
+template field is then *interview* (a question fills it, for the template's
+plans), *rule* (catalog formula/text template/table), *missing* (a catalog
+question GeauxPlans never asks) or *unknown*. Uses:
+- The editor's **Interview** panel lists them.
+- The upload check (`docTemplates.checkTemplate(buffer, current, name)`) refuses a
+  version that **adds** a field no question or rule fills (it would print blank).
+- AI edits keep every existing field in order and may add plain fields (no
+  if/list). A new field nothing fills is kept but flagged `needs_question`
+  (`013_law_edit_needs_question.sql`) and can't be accepted.
+- `GET /api/doc-templates/interview-map` downloads the whole map, with each plan's
+  questions as a GeauxCounsel `GeauxEngineLayout`, for porting.
+When the interview gains a question, add its answer to `sampleForm` in
+`interviewMap.js` so the map sees it.
+
 ### Submission → Document Generation Flow
 
 1. User completes form in `geauxplans-react`

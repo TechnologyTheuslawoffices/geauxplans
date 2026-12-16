@@ -14,6 +14,7 @@ const express = require('express');
 const { supabase } = require('../config/supabase');
 const templates = require('../services/docTemplates');
 const lawWatch = require('../services/lawWatch');
+const interviewMap = require('../services/interviewMap');
 
 const router = express.Router();
 
@@ -82,6 +83,25 @@ const handle = (fn) => async (req, res) => {
 router.get('/law/me', (req, res) => ok(res, { email: req.user.email, canApprove: lawWatch.isApprover(req.user.email) }));
 
 router.get('/law/sources', handle(() => lawWatch.listSources()));
+
+// Which interview question fills which field, for every template (live files),
+// in a shape GeauxCounsel can import (services/interviewMap.js).
+router.get('/interview-map', async (req, res) => {
+  try {
+    const released = await templates.loadReleased();
+    const list = templates.getLibrary().templates.map((t) => ({
+      name: t.name,
+      title: t.title,
+      plans: t.plans,
+      names: templates.fieldNames(released.get(t.name) || templates.builtInFile(t.name)),
+    }));
+    res.setHeader('Content-Disposition', 'attachment; filename="geauxplans-interview-map.json"');
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(interviewMap.exportMap(list));
+  } catch (err) {
+    fail(res, err);
+  }
+});
 
 // Run the law check now, for every template or one (approvers only; it spends AI credits).
 router.post(

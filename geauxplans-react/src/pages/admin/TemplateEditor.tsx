@@ -7,6 +7,7 @@ import {
   CompareRow,
   DocBlock,
   EditorView,
+  InterviewField,
   LawEdit,
   ParagraphBlock,
   Run,
@@ -16,6 +17,7 @@ import {
   clearChat,
   compareVersions,
   decideEdit,
+  downloadInterviewMap,
   downloadRedline,
   editorView,
   lawMe,
@@ -471,6 +473,86 @@ const Laws: React.FC<{ view: EditorView; canApprove: boolean; onChanged: () => v
   );
 };
 
+// ─── Interview ────────────────────────────────────────────────────────────────
+
+const GROUPS: { status: InterviewField['status'][]; title: string; note: string }[] = [
+  { status: ['missing', 'unknown'], title: 'No question fills it', note: 'Prints blank wherever this part of the document is used. Often fine: many sit in sections GeauxPlans plans never print.' },
+  { status: ['interview'], title: 'Filled by the interview', note: 'The client’s answer to these questions.' },
+  { status: ['rule'], title: 'Worked out by a rule', note: 'The catalog builds these from other answers (names, pronouns, lists).' },
+];
+
+const Interview: React.FC<{ view: EditorView; onClose: () => void }> = ({ view, onClose }) => {
+  const [find, setFind] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const q = find.trim().toLowerCase();
+  const shown = view.interview.filter(
+    (f) => !q || f.name.toLowerCase().includes(q) || f.label.toLowerCase().includes(q) || f.questions.some((x) => x.label.toLowerCase().includes(q))
+  );
+  return (
+    <div className="te-modal" role="dialog" aria-label="Interview questions behind this template" onClick={onClose}>
+      <div className="te-modal-card te-modal-wide" onClick={(e) => e.stopPropagation()}>
+        <div className="te-modal-head">
+          <h3>Interview link</h3>
+          <button className="te-icon" onClick={onClose} aria-label="Close">×</button>
+        </div>
+        <p className="te-muted">
+          Every field this template uses, and the interview question that fills it
+          {view.plans.length ? ` in ${view.plans.join(', ')}` : ''}. A new field that no question fills can&rsquo;t go live, and an AI change
+          that needs one waits until the interview asks for it.
+        </p>
+        <div className="te-inline-form">
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a field or question…" />
+          <button
+            className="te-btn"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              try {
+                await downloadInterviewMap();
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? 'Preparing…' : 'Download full map (all templates)'}
+          </button>
+        </div>
+        {error && <p className="te-error">{error}</p>}
+        {GROUPS.map((g) => {
+          const rows = shown.filter((f) => g.status.includes(f.status));
+          if (!rows.length) return null;
+          return (
+            <details key={g.title} className="te-iv-group" open={g.status[0] !== 'rule'}>
+              <summary>
+                <strong>{g.title}</strong> <span className="te-muted">({rows.length})</span>
+              </summary>
+              <p className="te-muted">{g.note}</p>
+              <ul className="te-iv">
+                {rows.map((f) => (
+                  <li key={f.name} className={`te-iv-${f.status}`}>
+                    <code>{f.name}</code>
+                    {f.status === 'interview' ? (
+                      <span>{f.questions.slice(0, 3).map((x) => x.label).join(' · ')}{f.questions.length > 3 ? ` · +${f.questions.length - 3} more` : ''}</span>
+                    ) : f.status === 'unknown' ? (
+                      <span className="te-muted">Not a name the catalog knows</span>
+                    ) : (
+                      <span className="te-muted">{f.label || (f.status === 'rule' ? '' : 'Catalog question GeauxPlans doesn’t ask')}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 // ─── Right panel ──────────────────────────────────────────────────────────────
 
 const ChangeCard: React.FC<{
@@ -492,11 +574,18 @@ const ChangeCard: React.FC<{
         </span>
         <span className="te-tag">{label} ¶{edit.paragraph_index}</span>
         {edit.attorney_review && <span className="te-tag te-tag-review">Attorney review</span>}
+        {!!edit.needs_question?.length && <span className="te-tag te-tag-review">Needs interview question</span>}
         {edit.citations.map((c) => <span key={c} className="te-tag te-tag-law">{c}</span>)}
         {edit.status !== 'open' && <span className={`te-tag te-tag-${edit.status}`}>{edit.status === 'accepted' ? 'Accepted' : 'Rejected'}</span>}
       </div>
       <p className="te-card-text"><Masked text={(edit.kind === 'delete' ? blockText : edit.proposed_text).slice(0, 220)} />{(edit.kind === 'delete' ? blockText : edit.proposed_text).length > 220 ? '…' : ''}</p>
       {edit.reason && <p className="te-card-why">{edit.reason}</p>}
+      {!!edit.needs_question?.length && (
+        <p className="te-card-why te-card-block">
+          Uses {edit.needs_question.join(', ')}, which no interview question fills yet, so it would print blank. It can&rsquo;t be
+          accepted until the interview asks for it; ask the AI to reword it without that, or reject it.
+        </p>
+      )}
       {focused && (
         <div onClick={(e) => e.stopPropagation()}>
           {edit.history.length > 1 && (
@@ -518,7 +607,9 @@ const ChangeCard: React.FC<{
         </div>
       )}
       <div className="te-card-actions" onClick={(e) => e.stopPropagation()}>
-        {edit.status !== 'accepted' && <button className="te-btn te-btn-solid" disabled={busy} onClick={() => onDecide('accepted')}>Accept</button>}
+        {edit.status !== 'accepted' && (
+          <button className="te-btn te-btn-solid" disabled={busy || !!edit.needs_question?.length} onClick={() => onDecide('accepted')}>Accept</button>
+        )}
         {edit.status !== 'rejected' && <button className="te-btn" disabled={busy} onClick={() => onDecide('rejected')}>Reject</button>}
         {edit.status !== 'open' && <button className="te-link" disabled={busy} onClick={() => onDecide('open')}>Undo</button>}
       </div>
@@ -544,6 +635,7 @@ const TemplateEditor: React.FC = () => {
   const [focusEdit, setFocusEdit] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'ai' | 'human' | 'accepted'>('all');
   const [showLaws, setShowLaws] = useState(false);
+  const [showInterview, setShowInterview] = useState(false);
   const [redlineMenu, setRedlineMenu] = useState(false);
   const chatEnd = useRef<HTMLDivElement>(null);
 
@@ -615,6 +707,8 @@ const TemplateEditor: React.FC = () => {
     };
   }, [view]);
 
+  const blankCount = (view?.interview || []).filter((f) => f.status === 'missing' || f.status === 'unknown').length;
+
   const listed = (view?.edits || []).filter((e) =>
     filter === 'all' ? true : filter === 'accepted' ? e.status === 'accepted' : e.origin === filter && e.status === 'open'
   );
@@ -666,6 +760,9 @@ const TemplateEditor: React.FC = () => {
           <span><i className="te-swatch te-swatch-human" /> Your prompts</span>
         </div>
         <div className="te-actions">
+          <button className="te-btn" onClick={() => setShowInterview(true)} title="Which interview question fills each field">
+            Interview{blankCount ? ` (${blankCount} blank)` : ''}
+          </button>
           <button className="te-btn" onClick={() => setShowLaws(true)}>
             Laws ({view.citations.length}){view.citations.some((c) => c.status !== 'ok' && c.status !== 'pending') ? ' ⚠' : ''}
           </button>
@@ -816,6 +913,7 @@ const TemplateEditor: React.FC = () => {
         </aside>
       </div>
 
+      {showInterview && <Interview view={view} onClose={() => setShowInterview(false)} />}
       {showLaws && <Laws view={view} canApprove={canApprove} onChanged={load} onClose={() => setShowLaws(false)} />}
     </main>
   );

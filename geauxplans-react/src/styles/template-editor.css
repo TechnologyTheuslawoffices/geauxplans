@@ -785,6 +785,61 @@
   color: #a15c07;
 }
 
+/* Interview link */
+.te-modal-wide {
+  width: min(820px, 100%);
+}
+
+.te-card-block {
+  color: var(--te-field-ink);
+}
+
+.te-iv-group {
+  margin-top: 12px;
+  border-top: 1px solid var(--te-border);
+  padding-top: 8px;
+}
+
+.te-iv-group summary {
+  cursor: pointer;
+}
+
+.te-iv-group > p {
+  margin: 4px 0 6px;
+  font-size: 0.8rem;
+}
+
+.te-iv {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.te-iv li {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 4px 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--te-border);
+  font-size: 0.85rem;
+}
+
+.te-iv code {
+  overflow-wrap: anywhere;
+  color: var(--te-field-ink);
+}
+
+.te-iv-missing code,
+.te-iv-unknown code {
+  color: #a15c07;
+}
+
+@media (max-width: 600px) {
+  .te-iv li {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 900px) {
   .te {
     position: static;

@@ -23,6 +23,7 @@ const { supabase } = require('../config/supabase');
 const templates = require('./docTemplates');
 const docx = require('./docxModel');
 const ai = require('./lawDrafterAI');
+const interview = require('./interviewMap');
 
 const APPROVER_DOMAIN = '@theuslawoffices.com';
 const isApprover = (email) => typeof email === 'string' && email.toLowerCase().endsWith(APPROVER_DOMAIN);
@@ -179,12 +180,16 @@ function proposalRow(name, byIndex, f, base) {
   const p = byIndex.get(f.paragraph);
   if (!p) return { dropped: 'unknown paragraph' };
   const text = (f.proposedText || '').trim();
+  let fields = { needsQuestion: [] };
   if (kind === 'replace') {
     if (!text || text === p.text.trim()) return { dropped: 'no change' };
-    if (!sameFields(p.text, text)) return { dropped: 'changed merge fields' };
+    fields = fieldCheck(name, p.text, text);
   }
-  if (kind === 'insert_after' && !text) return { dropped: 'empty insert' };
-  if (kind === 'insert_after' && /\{\[/.test(text)) return { dropped: 'new merge fields' };
+  if (kind === 'insert_after') {
+    if (!text) return { dropped: 'empty insert' };
+    fields = fieldCheck(name, '', text);
+  }
+  if (fields.dropped) return fields;
   if (kind === 'delete' && /\{\[/.test(p.text)) return { dropped: 'delete with merge fields' };
   return {
     row: {
@@ -196,6 +201,7 @@ function proposalRow(name, byIndex, f, base) {
       citations: f.citations || [],
       reason: f.reason,
       attorney_review: !!f.attorneyReview,
+      ...(fields.needsQuestion.length ? { needs_question: fields.needsQuestion } : {}),
       ...base,
     },
   };
@@ -208,6 +214,36 @@ function sameFields(a, b) {
   const fa = fieldsOf(a);
   const fb = fieldsOf(b);
   return fa.length === fb.length && fa.every((f, i) => f === fb[i]);
+}
+
+const STRUCTURAL = /^\{\[(if|else|elseif|endif|end|list|endlist)\b/i;
+
+/**
+ * The merge fields a proposal may use. Every field the paragraph has must stay,
+ * in order; new ones may be added, but only plain ones (no if/list sections,
+ * which could unbalance the template). A new field that no interview question
+ * or rule fills is kept, flagged as needing a new question: it can't be
+ * accepted until the interview asks for it.
+ */
+function fieldCheck(name, original, proposed) {
+  const before = fieldsOf(original);
+  const added = [];
+  let i = 0;
+  for (const raw of proposed.match(/\{\[[\s\S]*?\]\}/g) || []) {
+    if (i < before.length && raw.replace(/\s+/g, '') === before[i]) i++;
+    else added.push(raw.replace(/\s+/g, ' ').replace(/^\{\[\s*/, '{['));
+  }
+  if (i < before.length) return { dropped: 'changed merge fields' };
+  if (added.some((f) => STRUCTURAL.test(f))) return { dropped: 'added if/list sections' };
+  if (!added.length) return { needsQuestion: [] };
+  const names = templates.namesIn(added.join(' '));
+  return { needsQuestion: interview.blankNames(templateOrThrow(name).plans, names) };
+}
+
+/** The interview's fields, for the AI: what a new {[field]} may name. */
+function fieldGuide(name) {
+  const t = templateOrThrow(name);
+  return interview.fillablePaths(t.plans).map((f) => `${f.path} — ${f.question}`);
 }
 
 /**
@@ -234,6 +270,7 @@ async function saveEdits(name, rows, { by, human }) {
           citations: [...new Set([...(same.citations || []), ...(r.citations || [])])],
           reason: r.reason || same.reason,
           attorney_review: r.attorney_review || same.attorney_review,
+          ...(r.needs_question || same.needs_question?.length ? { needs_question: r.needs_question || [] } : {}),
           history: [...(same.history || []), ...(r.prompt ? [{ role: 'user', text: r.prompt, at: now(), by }] : []), turn],
           status: 'open',
           decided_by: null,
@@ -278,7 +315,7 @@ async function reviewTemplate(name, citations, sources) {
     return { citation: c, text: s.text, changed, previousText: changed ? s.previous_text : null };
   });
 
-  const findings = await ai.reviewTemplate({ title: templateOrThrow(name).title || name, paragraphs, laws });
+  const findings = await ai.reviewTemplate({ title: templateOrThrow(name).title || name, paragraphs, laws, fields: fieldGuide(name) });
   const rows = [];
   const dropped = [];
   for (const f of findings) {
@@ -416,6 +453,7 @@ async function editorView(name) {
   return {
     name,
     title: t.title || name,
+    interview: interview.classifyNames(t.plans, templates.fieldNames(buffer)),
     plans: t.plans || [],
     live: live ? { version: live.version, releasedAt: live.released_at } : null,
     versions: versions.map((v) => ({ version: v.version, status: v.status, note: v.note, created_at: v.created_at })),
@@ -459,13 +497,20 @@ async function promptEdit({ editId, instruction, by }) {
     instruction: text,
     history: (edit.history || []).map((h) => ({ role: h.role, text: h.text })),
     laws: await lawTexts(edit.template_name),
+    fields: fieldGuide(edit.template_name),
   });
-  if (edit.kind === 'replace' && !sameFields(edit.original_text, result.proposedText)) {
-    throw err('The AI changed the merge fields in that paragraph, so its wording was not used. Try asking again.', 422);
+  const fields = fieldCheck(edit.template_name, edit.kind === 'replace' ? edit.original_text : '', result.proposedText);
+  if (fields.dropped) {
+    throw err(
+      fields.dropped === 'added if/list sections'
+        ? 'The AI added an if/list section, so its wording was not used. Try asking again.'
+        : 'The AI changed the merge fields in that paragraph, so its wording was not used. Try asking again.',
+      422
+    );
   }
   const [saved] = await saveEdits(
     edit.template_name,
-    [{ paragraph_index: edit.paragraph_index, kind: edit.kind, original_text: edit.original_text, proposed_text: result.proposedText, reason: result.note, attorney_review: !!result.attorneyReview, citations: [], prompt: text }],
+    [{ paragraph_index: edit.paragraph_index, kind: edit.kind, original_text: edit.original_text, proposed_text: result.proposedText, reason: result.note, attorney_review: !!result.attorneyReview, citations: [], needs_question: fields.needsQuestion, prompt: text }],
     { by, human: true }
   );
   return saved;
@@ -496,6 +541,7 @@ async function chat({ name, message, focus, by }) {
     pending: pending.map((e) => ({ paragraph: e.paragraph_index, kind: e.kind, text: e.proposed_text, origin: e.origin, status: e.status })),
     focus: Number.isInteger(focus) ? focus : null,
     message: text,
+    fields: fieldGuide(name),
   });
 
   const rows = [];
@@ -523,6 +569,9 @@ async function decideEdit(id, decision, by) {
   if (!['accepted', 'rejected', 'open'].includes(decision)) throw err('Unknown decision.', 400);
   const edit = await getEdit(id);
   if (!OPEN_STATES.includes(edit.status)) throw err('That change is closed.', 409);
+  if (decision === 'accepted' && edit.needs_question?.length) {
+    throw err(`This change uses ${edit.needs_question.join(', ')}, which no interview question fills yet, so it would print blank. Add the question to the interview first, or ask the AI to reword it without that.`, 409);
+  }
   const { data, error } = await supabase
     .from('template_law_edits')
     .update({
@@ -555,6 +604,8 @@ async function approveTemplate(name, by) {
   const paragraphs = docx.paragraphsOf(await liveBuffer(name));
   const accepted = (await reconcileEdits(name, paragraphs)).filter((e) => e.status === 'accepted');
   if (!accepted.length) throw err('Accept at least one change first.', 400);
+  const blank = accepted.filter((e) => e.needs_question?.length);
+  if (blank.length) throw err(`${blank.length} accepted change(s) use fields no interview question fills yet. Undo them first.`, 409);
 
   const buffer = docx.applyEdits(await liveBuffer(name), accepted);
   const cites = [...new Set(accepted.flatMap((e) => e.citations || []))];
@@ -702,5 +753,5 @@ module.exports = {
   listSources,
   listSummary,
   // for tests
-  _internal: { normaliseCitation, headingPattern, pageText, sameFields, proposalRow },
+  _internal: { normaliseCitation, headingPattern, pageText, sameFields, proposalRow, fieldCheck },
 };

@@ -132,6 +132,18 @@ export interface LawEdit {
   history: LawEditTurn[];
   status: 'open' | 'accepted' | 'rejected';
   decided_by: string | null;
+  /** New fields this change adds that no interview question fills yet: it can't be accepted. */
+  needs_question?: string[];
+}
+
+/** One name a template's fields use, and what fills it. */
+export interface InterviewField {
+  name: string;
+  /** interview: a question fills it · rule: the catalog works it out · missing/unknown: prints blank */
+  status: 'interview' | 'rule' | 'missing' | 'unknown';
+  questions: { key: string; label: string }[];
+  /** The catalog's own wording of the question, if it has one. */
+  label: string;
 }
 
 export interface Run {
@@ -197,6 +209,7 @@ export interface EditorView {
   citations: LawStatus[];
   review: { reviewed_at: string; finding_count: number; error: string | null } | null;
   chat: ChatMessage[];
+  interview: InterviewField[];
 }
 
 export interface CompareRow {
@@ -260,6 +273,23 @@ export async function downloadRedline(name: string, include: 'pending' | 'accept
   const a = document.createElement('a');
   a.href = url;
   a.download = `${name} (proposed changes).docx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Every template's fields and the interview questions behind them, as JSON for GeauxCounsel. */
+export async function downloadInterviewMap(): Promise<void> {
+  const res = await fetch(`${BASE}/interview-map`, { headers: await authHeader() });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new TemplateApiError(body.error || 'The interview map could not be made.', res.status);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'geauxplans-interview-map.json';
   document.body.appendChild(a);
   a.click();
   a.remove();
