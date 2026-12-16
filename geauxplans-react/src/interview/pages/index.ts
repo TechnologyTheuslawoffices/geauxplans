@@ -8,6 +8,10 @@ import fpoa from './fpoa.json';
 import hcpoa from './hcpoa.json';
 import agents from './agents.json';
 import children from './children.json';
+import executors from './executors.json';
+import guardians from './guardians.json';
+import dor from './dor.json';
+import review from './review.json';
 
 /** Every interview page drawn from a question list, by page key. */
 export const PAGES: Record<string, PageDef> = {
@@ -20,4 +24,8 @@ export const PAGES: Record<string, PageDef> = {
   hcpoa: hcpoa as PageDef,
   agents: agents as PageDef,
   children: children as PageDef,
+  executors: executors as PageDef,
+  guardians: guardians as PageDef,
+  dor: dor as PageDef,
+  review: review as PageDef,
 };

@@ -16,7 +16,7 @@ import {
   test,
   write,
 } from './engine';
-import { SOURCES } from './sources';
+import { SOURCES, ROWS } from './sources';
 import { handlePhoneChange } from './lists';
 
 /**
@@ -121,7 +121,7 @@ function block(b: Block, env: Env): React.ReactNode {
     case 'el':
       return React.createElement(
         b.tag,
-        { className: b.className, style: b.style, id: b.id },
+        { ...b.attrs, className: b.className, style: b.style, id: b.id },
         b.blocks ? render(b.blocks, env) : text(b.text)
       );
     case 'list': {
@@ -181,6 +181,11 @@ function block(b: Block, env: Env): React.ReactNode {
         return <React.Fragment key={item?.id ?? index}>{render(b.blocks, { ...env, scope })}</React.Fragment>;
       });
     }
+    case 'rows':
+      return ROWS[b.from](b.arg, env).map((item, index) => {
+        const scope: Scope = { path: '', item, index, parent: env.scope, row: true };
+        return <React.Fragment key={index}>{render(b.blocks, { ...env, scope })}</React.Fragment>;
+      });
     case 'input': {
       const err = errorOf(env, b.field);
       const value = read(env, b.field);

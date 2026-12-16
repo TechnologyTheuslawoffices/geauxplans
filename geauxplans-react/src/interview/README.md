@@ -10,7 +10,7 @@ stored, what it starts as, and what is checked before the client moves on.
 | `pages/*.json` | The question lists |
 | `engine.ts` | The list format (types) and the rules: conditions, `{tokens}`, writing answers, adding/removing entries, starting answers, checks |
 | `QuestionPage.tsx` | Draws a list with the same Bootstrap markup the hand-written pages used |
-| `sources.ts` | Named pieces lists refer to: `VARS` ({tokens}), `SOURCES` (answer lists for dropdowns), `EFFECTS` (follow-ups after an answer) |
+| `sources.ts` | Named pieces lists refer to: `VARS` ({tokens}), `SOURCES` (answer lists for dropdowns), `EFFECTS` (follow-ups after an answer), `ROWS` (display lines) |
 | `lists.ts` | Fixed lists (states, parishes, suffixes...) and phone/digit formatting |
 | `formData.ts` | Plans and their pages, the answer shapes, `initialFormData`, a full sample interview |
 | `legacy/LegacyPages.tsx` | Test-only copy of the old hand-written pages and their checks |
@@ -32,11 +32,12 @@ A page: `{ page, title, answers?, derived?, checks?, blocks }`.
   `{tokens}` — `{step}`, `{client}`, `{spouse}`, `{=path}` (an answer),
   `{name:path}`, `{fullName:path}`, `{partyName:@}`, `{ordinal}`, `{number}`,
   `{ordinalOf:path}`, `{parishWord:path}`… — each may have a `|fallback`. An element is
-  `{ tag, className, text }`; leave out `tag` for wording that only shows `showIf`.
+  `{ tag, className, text }` (an `el` block may add fixed `attrs`); leave out `tag` for wording that only shows `showIf`.
   Arrays join pieces.
 - **Blocks**: `heading`, `text`, `divider`, `group`, `el` (any element), `list`,
   `card` (optional `collapse` key), `alert`, `button` (`add`, `remove`, `goTo`, `set`,
-  `toggle`), `error`, `repeat`, and the questions `input`, `textarea`, `select`,
+  `toggle`), `error`, `repeat`, `rows` (display lines from a named `ROWS` list, `@.x` reads
+  the line), and the questions `input`, `textarea`, `select`,
   `county`, `radio`, `checkbox`, `checkboxes`.
 - **Dropdown choices**: fixed `{ value, label, showIf }` or `{ from: "<source>", arg }`.
   `unique: [paths]` hides a choice already picked elsewhere (except this one's own).

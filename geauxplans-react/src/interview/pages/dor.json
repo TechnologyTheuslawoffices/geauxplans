@@ -1,0 +1,131 @@
+{
+  "page": "dor",
+  "title": "Donation of Residence",
+  "checks": [
+    {
+      "error": "dor.parish_where_home_is_located",
+      "when": {"field":"dor.parish_where_home_is_located","truthy":false},
+      "message": "Parish or county is required."
+    },
+    {
+      "error": "dor.full_legal_description",
+      "when": {
+        "all": [
+          {"field":"dor.have_full_legal_description_for_home","equals":"Yes, I have the complete legal description"},
+          {"field":"dor.full_legal_description","empty":true}
+        ]
+      },
+      "message": "Enter the full legal description."
+    }
+  ],
+  "blocks": [
+    {"type":"heading","level":2,"text":"{step}. Donation of Residence"},
+    {
+      "type": "text",
+      "className": "text-muted",
+      "text": "The process of transferring assets into your trust is commonly referred to as \"trust funding.\" In order for your trust to function properly and avoid probate, it must be properly funded with your assets."
+    },
+    {
+      "type": "text",
+      "className": "text-muted",
+      "text": "As part of your GeauxPlans Trust-Based Estate Plan, we will prepare one Act of Donation for a Louisiana residence—specifically, Louisiana immovable property (real estate). This deed will include a reserved usufruct in favor of the donor(s), meaning you retain the right to use and enjoy the home during your lifetime. This approach is designed to preserve the Louisiana homestead exemption and support seamless integration into your Revocable Living Trust."
+    },
+    {
+      "type": "text",
+      "className": "text-muted",
+      "text": "**Please note:** This deed is limited to property located in Louisiana. Out-of-state real estate is not eligible for this donation deed and may require alternative or supplemental trust funding methods, which can be discussed with an attorney or title company."
+    },
+    {"type":"heading","level":4,"className":"mt-4 border-bottom pb-2","text":"Act of Donation for Home"},
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "mb-3",
+      "blocks": [
+        {"type":"el","tag":"label","className":"form-label","text":"In which State is the property located?"},
+        {
+          "type": "el",
+          "tag": "input",
+          "className": "form-control",
+          "attrs": {"type":"text","value":"Louisiana","readOnly":true,"disabled":true}
+        }
+      ]
+    },
+    {
+      "type": "input",
+      "key": "dor_parish",
+      "field": "dor.parish_where_home_is_located",
+      "label": "Parish or County",
+      "required": true,
+      "default": ""
+    },
+    {
+      "type": "alert",
+      "variant": "light",
+      "className": "border",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "To complete the Act of Donation, we must include the full legal description of your property. An abbreviated version—like the one found on your tax assessor's notice—is not sufficient."
+        },
+        {"type":"text","className":"mb-1","text":"You can typically find the full legal description in documents such as:"},
+        {
+          "type": "list",
+          "className": "mb-2",
+          "items": [
+            "Your original act of sale",
+            "A prior act of donation",
+            "A judgment of possession or other recorded conveyance document",
+            "A previously prepared deed"
+          ]
+        },
+        {
+          "type": "text",
+          "className": "mb-0",
+          "text": "If you don't currently have the full legal description, select \"No\". You can still move forward—you can add the legal description later as an Exhibit once it becomes available."
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "key": "dor_has_legal_description",
+      "field": "dor.have_full_legal_description_for_home",
+      "label": "Do You Have the Full Legal Description for Your Home?",
+      "required": true,
+      "placeholder": "Select...",
+      "default": "",
+      "options": [
+        {"value":"Yes, I have the complete legal description","label":"Yes, I have the complete legal description"},
+        {"value":"No, I do not have a complete legal description","label":"No, I do not have a complete legal description"}
+      ]
+    },
+    {
+      "type": "textarea",
+      "key": "dor_legal_description",
+      "field": "dor.full_legal_description",
+      "showIf": {"field":"dor.have_full_legal_description_for_home","equals":"Yes, I have the complete legal description"},
+      "label": "Insert full legal description here:",
+      "required": true,
+      "rows": 5,
+      "default": ""
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "p-3",
+      "style": {"backgroundColor":"#FAFAFA"},
+      "showIf": {"field":"dor.have_full_legal_description_for_home","equals":"No, I do not have a complete legal description"},
+      "blocks": [
+        {"type":"el","tag":"strong","text":"You must complete these steps later:"},
+        {
+          "type": "list",
+          "className": "mb-0",
+          "items": [
+            "Obtain a copy of your full legal description (from your deed, judgment of possession, or other conveyance document).",
+            "Ensure it is typed or scanned clearly on a separate page labeled *Exhibit A*.",
+            "This page will be attached to and recorded with your Act of Donation, which references Exhibit A as the source of the legal property description."
+          ]
+        }
+      ]
+    }
+  ]
+}

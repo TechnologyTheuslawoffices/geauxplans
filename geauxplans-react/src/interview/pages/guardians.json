@@ -1,0 +1,66 @@
+{
+  "page": "guardians",
+  "title": "Tutor and Under-Tutor",
+  "blocks": [
+    {"type":"heading","level":2,"text":"{step}. Tutor and Under-Tutor (Legal Guardian for Minor Children)"},
+    {
+      "type": "text",
+      "className": "text-muted",
+      "text": "If you have children under the age of 18, you may appoint someone to serve as Tutor (legal guardian) in the event you pass away or become unable to care for your child."
+    },
+    {
+      "type": "text",
+      "className": "text-muted",
+      "text": "Under Louisiana law, the child's surviving parent is automatically the \"natural Tutor\" and has priority to serve. Therefore, any Tutor you name will only act if the child's other parent is deceased, unwilling, or unable to serve in that role. For that reason, do not list the other parent as your nominated Tutor."
+    },
+    {
+      "type": "text",
+      "className": "text-muted",
+      "text": "In addition, Louisiana law requires you to name an Under-Tutor, who serves as a safeguard and must consent to certain decisions made by the Tutor. If you do not nominate an Under-Tutor, the Court will appoint one to serve alongside the Tutor."
+    },
+    {"type":"heading","level":4,"className":"mt-4 border-bottom pb-2","text":"Tutor and Under-Tutor"},
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "mb-3",
+      "blocks": [
+        {
+          "type": "select",
+          "key": "tutor",
+          "field": "will_info.primary_guardian",
+          "bare": true,
+          "label": "Select the tutor for Your Minor Children",
+          "placeholder": "Select Tutor...",
+          "default": "",
+          "options": [{"from":"beneficiaries"}],
+          "unique": ["will_info.backup_guardian"]
+        },
+        {
+          "type": "el",
+          "tag": "small",
+          "className": "text-muted",
+          "text": "This is your first-choice guardian to care for your minor children if you pass away while they are under age 18."
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "mb-3",
+      "blocks": [
+        {
+          "type": "select",
+          "key": "under_tutor",
+          "field": "will_info.backup_guardian",
+          "bare": true,
+          "label": "Select the Under-Tutor for Your Minor Children",
+          "placeholder": "Select Under-Tutor...",
+          "default": "",
+          "options": [{"from":"beneficiaries"}],
+          "unique": ["will_info.primary_guardian"]
+        },
+        {"type":"el","tag":"small","className":"text-muted","text":"This person must approve certain actions taken by the Tutor."}
+      ]
+    }
+  ]
+}
