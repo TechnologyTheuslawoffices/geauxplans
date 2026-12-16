@@ -6,6 +6,8 @@ import planContents from './plan_contents.json';
 import hcd from './hcd.json';
 import fpoa from './fpoa.json';
 import hcpoa from './hcpoa.json';
+import agents from './agents.json';
+import children from './children.json';
 
 /** Every interview page drawn from a question list, by page key. */
 export const PAGES: Record<string, PageDef> = {
@@ -16,4 +18,6 @@ export const PAGES: Record<string, PageDef> = {
   hcd: hcd as PageDef,
   fpoa: fpoa as PageDef,
   hcpoa: hcpoa as PageDef,
+  agents: agents as PageDef,
+  children: children as PageDef,
 };

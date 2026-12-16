@@ -1,0 +1,377 @@
+{
+  "page": "agents",
+  "title": "Other Parties",
+  "checks": [
+    {
+      "error": "agents",
+      "when": {
+        "all": [
+          { "field": "ui.hasOtherParties", "notEquals": "No" },
+          { "count": "people_or_entities_who_will_serve_as_agents.parties", "equals": 0 }
+        ]
+      },
+      "message": "Add at least one party, or select \"No\"."
+    }
+  ],
+  "blocks": [
+    { "type": "heading", "level": 2, "text": "{step}. Other Parties" },
+    {
+      "type": "text",
+      "className": "text-muted",
+      "text": "If you want to include anyone else in your estate plan (other than yourself or if children are listed in Step 2), enter their information here. These may be individuals or entities that serve a specific role or receive a specific gift."
+    },
+    {
+      "type": "alert",
+      "variant": "info",
+      "className": "mb-4",
+      "blocks": [
+        { "type": "text", "className": "mb-2", "text": "**This section is used to identify people or organizations who will:**" },
+        {
+          "type": "list",
+          "className": "mb-0",
+          "items": [
+            "Serve as a **Trustee** (manage a trust for beneficiaries)",
+            "Serve as an **Executor** (handle your estate after your passing)",
+            "Act as a **Financial Agent** (make financial decisions under a Power of Attorney)",
+            "Act as a **Healthcare Agent** (make medical decisions if you are unable)",
+            "Receive a **Gift or Inheritance** (beneficiaries not already listed)",
+            "Serve in any other estate planning role not covered earlier"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "For example, you might wish to name your niece as the Executor of your Will and also leave a portion of your estate to a charity. In this case, you would list both your niece and the charity in this section as separate entries."
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "alert alert-warning mb-4",
+      "text": "**NOTE:** Do not re-add or duplicate anyone already named in Step 2. You may select these persons for any of the above roles."
+    },
+    {
+      "type": "radio",
+      "key": "has_other_parties",
+      "field": "ui.hasOtherParties",
+      "name": "has_other_parties",
+      "className": "mb-4",
+      "label": "**Are there any other family members, friends, or individuals – other than anyone already named in Step 2 – that you'd like to name in your estate plan?**",
+      "options": [
+        { "value": "Yes", "label": "Yes" },
+        { "value": "No", "label": "No" }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": { "field": "ui.hasOtherParties", "equals": "Yes" },
+      "blocks": [
+        {
+          "type": "button",
+          "className": "btn btn-outline-primary mb-4",
+          "icon": "fas fa-plus me-2",
+          "text": " Add Party",
+          "action": { "add": "people_or_entities_who_will_serve_as_agents.parties" }
+        },
+        {
+          "type": "repeat",
+          "field": "people_or_entities_who_will_serve_as_agents.parties",
+          "default": [],
+          "newItem": {
+            "id": "party_{now}",
+            "type_of_party": "",
+            "first_name": "",
+            "middle_name": "",
+            "surname": "",
+            "suffix": "",
+            "date_of_birth": "",
+            "gender": "",
+            "is_an_agent": "",
+            "relationship_with_person": "",
+            "last_4_ssn_digits": "",
+            "entity_name": "",
+            "entity_type": "",
+            "last_4_ein_digits": "",
+            "same_address_as_person_granting_power_of_attorney": false,
+            "street_address": "",
+            "street_address_2": "",
+            "city": "",
+            "state": "",
+            "zip": "",
+            "parish": "",
+            "signers": []
+          },
+          "blocks": [
+            {
+              "type": "card",
+              "headerClassName": "card-header d-flex justify-content-between align-items-center",
+              "header": [
+                { "type": "el", "tag": "strong", "text": "{partyName:@|Agent {number}}" },
+                {
+                  "type": "button",
+                  "className": "btn btn-sm btn-outline-danger",
+                  "icon": "fas fa-trash",
+                  "text": " Remove",
+                  "action": { "remove": true }
+                }
+              ],
+              "blocks": [
+                {
+                  "type": "radio",
+                  "key": "party_type",
+                  "field": "@.type_of_party",
+                  "name": "party_type_{index}",
+                  "label": "Type of Party",
+                  "required": true,
+                  "inline": true,
+                  "options": [
+                    { "value": "An individual person", "label": "An individual person" },
+                    { "value": "An entity", "label": "An entity (company, trust, etc.)" }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "showIf": { "field": "@.type_of_party", "equals": "An individual person" },
+                  "blocks": [
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "row mb-3",
+                      "blocks": [
+                        { "type": "input", "field": "@.first_name", "label": "First Name", "required": true, "className": "col-md-4" },
+                        { "type": "input", "field": "@.middle_name", "label": "Middle Name", "className": "col-md-4" },
+                        { "type": "input", "field": "@.surname", "label": "Last Name", "required": true, "className": "col-md-4" }
+                      ]
+                    },
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "row mb-3",
+                      "blocks": [
+                        { "type": "input", "field": "@.date_of_birth", "label": "Date of Birth", "required": true, "className": "col-md-4", "inputType": "date" },
+                        {
+                          "type": "select",
+                          "field": "@.gender",
+                          "label": "Gender",
+                          "required": true,
+                          "className": "col-md-4",
+                          "placeholder": "Select...",
+                          "options": [
+                            { "value": "Male", "label": "Male" },
+                            { "value": "Female", "label": "Female" }
+                          ]
+                        },
+                        {
+                          "type": "select",
+                          "field": "@.relationship_with_person",
+                          "label": "Relationship",
+                          "required": true,
+                          "className": "col-md-4",
+                          "placeholder": "Select...",
+                          "options": [{ "from": "relationships" }]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "row mb-3",
+                      "blocks": [
+                        {
+                          "type": "input",
+                          "field": "@.last_4_ssn_digits",
+                          "label": "Last 4 SSN Digits",
+                          "required": true,
+                          "className": "col-md-4",
+                          "format": "digits",
+                          "maxLength": 4
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "group",
+                  "showIf": { "field": "@.type_of_party", "equals": "An entity" },
+                  "blocks": [
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "row mb-3",
+                      "blocks": [
+                        {
+                          "type": "input",
+                          "field": "@.entity_name",
+                          "label": "Entity Name",
+                          "required": true,
+                          "className": "col-md-8",
+                          "placeholder": "e.g., ABC Company, LLC"
+                        },
+                        {
+                          "type": "input",
+                          "field": "@.last_4_ein_digits",
+                          "label": "Last 4 EIN Digits",
+                          "className": "col-md-4",
+                          "format": "digits",
+                          "maxLength": 4
+                        }
+                      ]
+                    },
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "row mb-3",
+                      "blocks": [
+                        {
+                          "type": "select",
+                          "field": "@.entity_type",
+                          "label": "Entity Type",
+                          "required": true,
+                          "className": "col-md-6",
+                          "placeholder": "Select Entity Type...",
+                          "options": [{ "from": "entityTypes" }]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "mb-3",
+                      "blocks": [
+                        {
+                          "type": "el",
+                          "tag": "label",
+                          "className": "form-label",
+                          "text": [
+                            "**Signers**",
+                            {
+                              "tag": "span",
+                              "className": "text-muted ms-2",
+                              "text": "- these must be one or more individuals who are authorized to sign on behalf of the entity."
+                            }
+                          ]
+                        },
+                        {
+                          "type": "repeat",
+                          "field": "@.signers",
+                          "newItem": { "first_name": "", "middle_name": "", "surname": "", "suffix": "", "title": "" },
+                          "blocks": [
+                            {
+                              "type": "el",
+                              "tag": "div",
+                              "className": "card card-body bg-light mb-2",
+                              "blocks": [
+                                {
+                                  "type": "el",
+                                  "tag": "div",
+                                  "className": "d-flex justify-content-between align-items-center mb-2",
+                                  "blocks": [
+                                    { "type": "el", "tag": "strong", "text": "{fullName:@|Signer}" },
+                                    {
+                                      "type": "button",
+                                      "className": "btn btn-sm btn-outline-danger",
+                                      "icon": "fas fa-times",
+                                      "text": "",
+                                      "action": { "remove": true }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "el",
+                                  "tag": "div",
+                                  "className": "row",
+                                  "blocks": [
+                                    {
+                                      "type": "input",
+                                      "field": "@.first_name",
+                                      "className": "col-md-4 mb-2",
+                                      "controlClassName": "form-control form-control-sm",
+                                      "placeholder": "Name"
+                                    },
+                                    {
+                                      "type": "input",
+                                      "field": "@.middle_name",
+                                      "className": "col-md-4 mb-2",
+                                      "controlClassName": "form-control form-control-sm",
+                                      "placeholder": "Middle name"
+                                    },
+                                    {
+                                      "type": "input",
+                                      "field": "@.surname",
+                                      "className": "col-md-4 mb-2",
+                                      "controlClassName": "form-control form-control-sm",
+                                      "placeholder": "Surname"
+                                    },
+                                    {
+                                      "type": "select",
+                                      "field": "@.suffix",
+                                      "className": "col-md-4 mb-2",
+                                      "controlClassName": "form-select form-select-sm",
+                                      "placeholder": "Suffix, if any",
+                                      "options": [{ "from": "suffixes" }]
+                                    },
+                                    {
+                                      "type": "select",
+                                      "field": "@.title",
+                                      "className": "col-md-8 mb-2",
+                                      "controlClassName": "form-select form-select-sm",
+                                      "placeholder": "Company Title / Position for Signing",
+                                      "options": [{ "from": "entityRoles" }]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "button",
+                          "className": "btn btn-sm btn-outline-secondary",
+                          "icon": "fas fa-plus me-1",
+                          "text": "Add Signer",
+                          "action": { "add": "@.signers" }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "checkbox",
+                  "field": "@.same_address_as_person_granting_power_of_attorney",
+                  "text": "Same address as {client}"
+                },
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "className": "row mb-3",
+                  "showIf": { "field": "@.same_address_as_person_granting_power_of_attorney", "truthy": false },
+                  "blocks": [
+                    { "type": "input", "field": "@.street_address", "label": "Street Address", "className": "col-md-6" },
+                    { "type": "input", "field": "@.street_address_2", "label": "Street Address 2", "className": "col-md-6" },
+                    { "type": "input", "field": "@.city", "label": "City", "className": "col-md-3 mt-2" },
+                    {
+                      "type": "select",
+                      "field": "@.state",
+                      "label": "State",
+                      "className": "col-md-3 mt-2",
+                      "placeholder": "Select State...",
+                      "options": [{ "from": "usStates" }]
+                    },
+                    { "type": "input", "field": "@.zip", "label": "ZIP Code", "className": "col-md-3 mt-2", "maxLength": 5 },
+                    {
+                      "type": "county",
+                      "field": "@.parish",
+                      "stateField": "@.state",
+                      "label": "{parishWord:@.state}",
+                      "className": "col-md-3 mt-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
