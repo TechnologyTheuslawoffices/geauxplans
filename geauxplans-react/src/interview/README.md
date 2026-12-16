@@ -36,10 +36,12 @@ A page: `{ page, title, answers?, derived?, checks?, blocks }`.
   Arrays join pieces.
 - **Blocks**: `heading`, `text`, `divider`, `group`, `el` (any element), `list`,
   `card` (optional `collapse` key), `alert`, `button` (`add`, `remove`, `goTo`, `set`,
-  `toggle`), `error`, `repeat`, and the questions `input`, `textarea`, `select`,
+  `toggle`, `run` a named effect), `error`, `repeat`, and the questions `input`, `textarea`, `select`,
   `county`, `radio`, `checkbox`, `checkboxes`.
 - **Dropdown choices**: fixed `{ value, label, showIf }` or `{ from: "<source>", arg }`.
   `unique: [paths]` hides a choice already picked elsewhere (except this one's own).
+- **Shown while blank**: a select/radio's `blankAs` is the answer it shows while the stored one
+  is blank (the old `value || 'No'`); nothing is written until the client answers.
 - **Starting answers**: a question's `default`; a `repeat`'s `default` (usually `[]`)
   and `newItem` (the blank entry its add button appends; `{now}` → a time stamp);
   page `answers` for answers with no question on screen. Together they must equal

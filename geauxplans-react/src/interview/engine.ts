@@ -70,7 +70,9 @@ export type Action =
   | { remove: true }
   | { goTo: string }
   | { set: string; value: unknown }
-  | { toggle: string };
+  | { toggle: string }
+  /** Apply a named effect (sources.ts) to the answers; `args` are paths (`@.x` allowed). */
+  | { run: string; args?: Record<string, string> };
 
 /** Run after an answer is written: copy answers in, or a named effect (sources.ts). */
 export interface OnSet {
@@ -96,6 +98,8 @@ interface QuestionBase extends Base {
   required?: boolean;
   /** Starting answer for a new interview. */
   default?: unknown;
+  /** The answer shown (select / radio) while the stored one is blank (missing or ''). */
+  blankAs?: unknown;
   /** Draw the control with no wrapping div. */
   bare?: boolean;
   /** The control's HTML id (tokens allowed), which its label points at. */
@@ -149,6 +153,9 @@ export type Block =
       placeholder?: Inline;
       options: OptionDef[];
       controlClassName?: string;
+      controlStyle?: Record<string, string>;
+      /** false: never mark this dropdown invalid (its error shows elsewhere, e.g. an `error` block). */
+      inlineError?: boolean;
       /** Hide a choice already picked in any of these fields (a.*.b allowed), unless it is this one's. */
       unique?: string[];
     })
@@ -528,7 +535,18 @@ export function act(env: Env, action: Action) {
   else if ('toggle' in action) {
     const key = action.toggle;
     ctx.setUi((prev) => setAnswer(prev, `collapsed.${key}`, !getAnswer(prev, `collapsed.${key}`)));
+  } else if ('run' in action) {
+    const fn = EFFECTS[action.run];
+    if (!fn) throw new Error(`Unknown effect "${action.run}"`);
+    const args: Record<string, string> = {};
+    for (const [k, v] of Object.entries(action.args || {})) args[k] = resolve(v, scope);
+    ctx.update((prev) => applyDerived(fn(prev, args), page));
   }
+}
+
+/** The answer a select / radio shows: its `blankAs` while the stored answer is blank. */
+export function shown(b: { blankAs?: unknown }, value: unknown): unknown {
+  return (value === undefined || value === null || value === '') && b.blankAs !== undefined ? b.blankAs : value;
 }
 
 // ---------------------------------------------------------------------------

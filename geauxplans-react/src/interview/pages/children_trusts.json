@@ -1,0 +1,106 @@
+{
+  "page": "children_trusts",
+  "title": "Children's Trust Provisions",
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "{step}. Children's Trust Provisions"
+    },
+    {
+      "type": "text",
+      "className": "text-muted",
+      "text": "Configure trust provisions for your minor children."
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "mb-3",
+      "blocks": [
+        {
+          "type": "select",
+          "key": "children_distribution_age",
+          "field": "will_info.distribution_age",
+          "bare": true,
+          "label": "Age for Outright Distribution",
+          "default": "25",
+          "blankAs": "25",
+          "options": [
+            {
+              "value": "18",
+              "label": "18 years old"
+            },
+            {
+              "value": "21",
+              "label": "21 years old"
+            },
+            {
+              "value": "25",
+              "label": "25 years old (Recommended)"
+            },
+            {
+              "value": "30",
+              "label": "30 years old"
+            },
+            {
+              "value": "35",
+              "label": "35 years old"
+            }
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "small",
+          "className": "text-muted",
+          "text": "At this age, your children will receive their inheritance outright. Until then, it will be held in trust."
+        }
+      ]
+    },
+    {
+      "type": "select",
+      "key": "children_trustee",
+      "field": "will_info.children_trustee",
+      "label": "Trustee for Children's Trust",
+      "placeholder": "Select trustee...",
+      "default": "",
+      "options": [
+        {
+          "from": "childrenTrustees"
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "mb-3",
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "label",
+          "className": "form-label",
+          "text": "Allow education distributions before distribution age?"
+        },
+        {
+          "type": "checkbox",
+          "key": "children_allow_education",
+          "field": "will_info.allow_education_distributions",
+          "bare": true,
+          "default": true,
+          "text": "Yes, the trustee may distribute funds for education expenses"
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "alert alert-info",
+      "text": [
+        {
+          "tag": "i",
+          "className": "fas fa-info-circle me-2"
+        },
+        "**Why a Children's Trust?** Holding assets in trust until a certain age protects your children from making poor financial decisions when they're young and inexperienced."
+      ]
+    }
+  ]
+}
