@@ -33,6 +33,7 @@ interface Status {
   queued: number;
   roots: { url: string; code: string }[];
   recentChanges: { citation: string; kind: string; last_act: string | null; detected_at: string }[];
+  templateIndex?: { templates: number; paragraphs: number; linked: number };
   lastRun: null | {
     startedAt: string;
     finishedAt: string;
@@ -73,6 +74,8 @@ const LawLibrary: React.FC = () => {
   const [rootCode, setRootCode] = useState('CC');
   const [peekUrl, setPeekUrl] = useState('');
   const [peekResult, setPeekResult] = useState<any>(null);
+  const [tq, setTq] = useState('');
+  const [thits, setThits] = useState<any[] | null>(null);
 
   const load = useCallback(
     () =>
@@ -304,6 +307,80 @@ const LawLibrary: React.FC = () => {
           </div>
         </div>
       )}
+
+      <div className="card mb-3">
+        <div className="card-body">
+          <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+              <h2 className="h6 mb-1">Word templates, linked to the law</h2>
+              <p className="small text-muted mb-2">
+                Every paragraph of every template, stored by section and linked to the laws its words match. The law check reviews a
+                template against those laws too, and a change to one of them flags the template.
+                {status?.templateIndex && (
+                  <>
+                    {' '}
+                    Now: {status.templateIndex.templates} templates, {status.templateIndex.paragraphs} paragraphs, {status.templateIndex.linked} linked
+                    to a law.
+                  </>
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-primary"
+              disabled={!!busy}
+              onClick={async () => {
+                setBusy('index');
+                setMsg('Indexing the templates and linking them to the law — up to 4 minutes…');
+                try {
+                  const r = await call<any>('/index-templates', { method: 'POST' });
+                  setMsg(
+                    `Templates: ${r.linked} linked (${r.reindexed} re-read)${r.unfinished ? `, ${r.unfinished} left for the next run` : ''}${r.failed?.length ? `, ${r.failed.length} failed: ${r.failed.slice(0, 3).join('; ')}` : ''}.`
+                  );
+                  load();
+                } catch (err: any) {
+                  setMsg(err.message);
+                } finally {
+                  setBusy('');
+                }
+              }}
+            >
+              {busy === 'index' ? 'Indexing…' : 'Index templates now'}
+            </button>
+          </div>
+          <form
+            className="d-flex gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!tq.trim()) return;
+              try {
+                setThits(await call<any[]>(`/template-search?q=${encodeURIComponent(tq)}`));
+              } catch (err: any) {
+                setMsg(err.message);
+              }
+            }}
+          >
+            <input className="form-control form-control-sm" placeholder="Search the templates: disinherit, forced heir, tutor…" value={tq} onChange={(e) => setTq(e.target.value)} />
+            <button type="submit" className="btn btn-sm btn-outline-secondary">
+              Search
+            </button>
+          </form>
+          {thits && thits.length === 0 && <p className="small text-muted mt-2 mb-0">Nothing found.</p>}
+          {thits && thits.length > 0 && (
+            <div className="list-group mt-2">
+              {thits.map((h) => (
+                <Link key={`${h.template_name}-${h.paragraph_index}`} to={`/admin/template-editor/${encodeURIComponent(h.template_name)}`} className="list-group-item list-group-item-action small">
+                  <div className="fw-semibold" style={{ whiteSpace: 'pre-wrap' }}>
+                    {String(h.header).split('\n')[0]}
+                  </div>
+                  <div className="text-muted">{String(h.snippet).replace(/\{\[[^\]]*\]\}/g, '[…]')}</div>
+                  {h.laws?.length > 0 && <div className="text-primary">Linked law: {h.laws.join(', ')}</div>}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
       <div className="card mb-3">
         <div className="card-body">

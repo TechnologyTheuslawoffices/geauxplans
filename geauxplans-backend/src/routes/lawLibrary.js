@@ -7,11 +7,14 @@
  *   POST /crawl                crawl now for up to ~4 minutes
  *   POST /roots { url, code }  add a legis.la.gov contents or article page to start from
  *   GET  /peek?url=            what our server sees on a legis.la.gov page, and how it reads it
+ *   POST /index-templates      re-index the Word templates and re-link them to the law now
+ *   GET  /template-search?q=   keyword search across all template paragraphs
  */
 
 const express = require('express');
 const { requireTemplateAdmin } = require('../middleware/templateAdmin');
 const lawLibrary = require('../services/lawLibrary');
+const templateIndex = require('../services/templateIndex');
 
 const router = express.Router();
 router.use(requireTemplateAdmin);
@@ -41,6 +44,8 @@ router.get(
   })
 );
 router.get('/peek', handle((req) => lawLibrary.peek(String(req.query.url || ''))));
+router.post('/index-templates', handle(() => templateIndex.refreshAll({ budgetMs: 240000 })));
+router.get('/template-search', handle((req) => templateIndex.search(String(req.query.q || ''), Math.min(Number(req.query.limit) || 10, 25))));
 router.post('/crawl', handle(() => lawLibrary.crawl({ budgetMs: 240000 })));
 router.post('/roots', handle((req) => lawLibrary.addRoot(String(req.body?.url || ''), String(req.body?.code || 'CC'), req.user.email)));
 

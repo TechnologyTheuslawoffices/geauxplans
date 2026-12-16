@@ -266,6 +266,22 @@ and treats a page with no law on it as the site being down, not the wrong law. S
 TEMPLATE_ADMIN_EMAILS gate). If legis.la.gov is unreachable a run stops early without
 changing anything.
 
+### Template index (Word templates linked to the law)
+
+`services/templateIndex.js` (`supabase-migrations/016_template_index.sql`) stores every
+paragraph of every live Word template as one record (split by Word heading styles,
+never mid-clause) with a header: template › headings ¶index, plans, fields used, laws
+cited (strict: "La. C.C. art. N", "R.S. t:n" — a will's own "Article 4" is ignored).
+`link_template_laws` links each paragraph to its explicit citations plus up to 3
+current library articles its words match (keyword OR query, rank ≥ 0.1). The law check
+(`lawWatch.js`) sends the AI each law's library header before its text
+(`withHeaders`; fingerprints stay on the text), adds a template's linked laws to its
+review and to chat/revise (the focused paragraph's links), and reviews a template when a
+law linked to its text changed since its last review. The daily law-library cron
+re-indexes changed templates and re-links all of them afterwards. Staff: "Index
+templates now" and template search on `/admin/law-library`; the editor shows a selected
+paragraph's "Related law".
+
 ### Interview link
 
 `services/interviewMap.js` measures which interview question fills which catalog

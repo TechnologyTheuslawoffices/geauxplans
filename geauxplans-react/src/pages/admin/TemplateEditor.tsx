@@ -294,9 +294,10 @@ const Document = React.memo(function Document({ blocks, edits, selected, onlyCha
 });
 
 /** The chat box. Its typing stays here, so a keystroke never redraws the document. */
-const Compose: React.FC<{ selected: number | null; selectedText: string; busy: boolean; onClearSelection: () => void; onSend: (text: string) => Promise<boolean> }> = ({
+const Compose: React.FC<{ selected: number | null; selectedText: string; related?: string[]; busy: boolean; onClearSelection: () => void; onSend: (text: string) => Promise<boolean> }> = ({
   selected,
   selectedText,
+  related,
   busy,
   onClearSelection,
   onSend,
@@ -313,6 +314,11 @@ const Compose: React.FC<{ selected: number | null; selectedText: string; busy: b
         <div className="te-context">
           About ¶{selected}: <em>{maskText(selectedText).slice(0, 80)}{maskText(selectedText).length > 80 ? '…' : ''}</em>
           <button type="button" className="te-link" onClick={onClearSelection}>Whole document</button>
+          {related && related.length > 0 && (
+            <div className="te-muted" title="Laws in the law library this paragraph's words are linked to; the AI reads them with your request.">
+              Related law: {related.join(', ')}
+            </div>
+          )}
         </div>
       )}
       <textarea
@@ -879,6 +885,7 @@ const TemplateEditor: React.FC = () => {
             <Compose
               selected={selected}
               selectedText={selectedText}
+              related={selected !== null ? view.lawLinks?.[selected] : undefined}
               busy={busy === 'chat'}
               onClearSelection={() => setSelected(null)}
               onSend={send}

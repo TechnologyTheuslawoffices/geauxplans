@@ -8,6 +8,7 @@
 const express = require('express');
 const lawWatch = require('../services/lawWatch');
 const lawLibrary = require('../services/lawLibrary');
+const templateIndex = require('../services/templateIndex');
 
 const router = express.Router();
 
@@ -38,9 +39,12 @@ router.get('/law-watch', async (req, res) => {
 // where the last one stopped; the law check then reads the fresh text.
 router.get('/law-library', async (req, res) => {
   try {
-    const summary = await lawLibrary.crawl({ budgetMs: 240000 });
+    const summary = await lawLibrary.crawl({ budgetMs: 190000 });
     console.log('Law library:', JSON.stringify(summary));
-    res.json({ success: true, data: summary });
+    // Then re-index changed templates and re-link every paragraph to the law.
+    const index = await templateIndex.refreshAll({ budgetMs: 70000 }).catch((e) => ({ error: e.message }));
+    console.log('Template index:', JSON.stringify(index));
+    res.json({ success: true, data: { ...summary, templateIndex: index } });
   } catch (err) {
     console.error('Law library failed:', err.message);
     res.status(500).json({ success: false, error: err.message });

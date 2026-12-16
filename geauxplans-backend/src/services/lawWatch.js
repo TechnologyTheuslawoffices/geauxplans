@@ -25,6 +25,7 @@ const docx = require('./docxModel');
 const ai = require('./lawDrafterAI');
 const interview = require('./interviewMap');
 const lawLibrary = require('./lawLibrary');
+const templateIndex = require('./templateIndex');
 
 const APPROVER_DOMAIN = '@theuslawoffices.com';
 const isApprover = (email) => typeof email === 'string' && email.toLowerCase().endsWith(APPROVER_DOMAIN);
@@ -328,6 +329,46 @@ async function saveEdits(name, rows, { by, human }) {
   return saved;
 }
 
+/**
+ * Laws as the AI reads them: each law's library header (where it sits, last
+ * amendment, defined terms it uses, what its cross-references cover) before its
+ * text. Fingerprints are taken from the text alone, so adding headers never
+ * starts a review by itself.
+ */
+async function withHeaders(laws) {
+  if (!laws.length) return laws;
+  let arts = [];
+  try {
+    arts = await lawLibrary.getArticles(laws.map((l) => l.citation));
+  } catch {
+    return laws;
+  }
+  const byCite = new Map(arts.map((a) => [a.citation, a]));
+  return laws.map((l) => {
+    const a = byCite.get(l.citation);
+    return a?.header ? { ...l, text: `${a.header}\n\n${l.text}` } : l;
+  });
+}
+
+/**
+ * The laws linked to a template's text by the template index that aren't on its
+ * hand-made list, as { citation, text } from the law library (current text only).
+ */
+async function linkedLawTexts(name, exclude, { paragraph = null, limit = 6 } = {}) {
+  try {
+    const cites =
+      paragraph === null
+        ? (await templateIndex.linkedLaws(name, limit + exclude.length)).map((l) => l.citation)
+        : await templateIndex.paragraphLaws(name, paragraph);
+    const extra = cites.filter((c) => !exclude.includes(c)).slice(0, limit);
+    if (!extra.length) return [];
+    const arts = await lawLibrary.getArticles(extra);
+    return arts.filter((a) => a.status === 'current').map((a) => ({ citation: a.citation, text: libraryText(a, a.citation), linked: true }));
+  } catch {
+    return [];
+  }
+}
+
 async function reviewTemplate(name, citations, sources) {
   const buffer = await liveBuffer(name);
   const paragraphs = docx.paragraphsOf(buffer).filter((p) => p.text.trim());
@@ -335,17 +376,31 @@ async function reviewTemplate(name, citations, sources) {
   const last = (await supabase.from('template_law_reviews').select('reviewed_at').eq('template_name', name).maybeSingle()).data;
   const since = last?.reviewed_at ? new Date(last.reviewed_at) : null;
 
-  const laws = citations.map((c) => {
+  const listed = citations.map((c) => {
     const s = sources.get(c);
     const changed = !!(s.changed_at && since && new Date(s.changed_at) > since);
     return { citation: c, text: s.text, changed, previousText: changed ? s.previous_text : null };
   });
+  // Plus the laws the template's own words are linked to (template index), with
+  // the ones changed since the last review marked.
+  const linked = await linkedLawTexts(name, citations);
+  if (linked.length) {
+    const { data: arts } = await supabase.from('law_articles').select('citation, changed_at, previous_body').in('citation', linked.map((l) => l.citation));
+    const meta = new Map((arts || []).map((a) => [a.citation, a]));
+    for (const l of linked) {
+      const a = meta.get(l.citation);
+      l.changed = !!(a?.changed_at && since && new Date(a.changed_at) > since);
+      l.previousText = l.changed ? a.previous_body : null;
+    }
+  }
+  const laws = await withHeaders([...listed, ...linked]);
+  const allowed = laws.map((l) => l.citation);
 
   const findings = await ai.reviewTemplate({ title: templateOrThrow(name).title || name, paragraphs, laws, fields: fieldGuide(name) });
   const rows = [];
   const dropped = [];
   for (const f of findings) {
-    const r = proposalRow(name, byIndex, { ...f, citations: (f.citations || []).filter((c) => citations.includes(c)) }, {});
+    const r = proposalRow(name, byIndex, { ...f, citations: (f.citations || []).filter((c) => allowed.includes(c)) }, {});
     if (r.row) rows.push(r.row);
     else if (r.dropped !== 'no change') dropped.push(r.dropped);
   }
@@ -425,6 +480,37 @@ async function runDailyCheck({ budgetMs = 240000, only = null } = {}) {
       });
     }
   }
+  // Templates whose text is linked to a law that changed since their last review
+  // (template index), even when that law isn't on their hand-made list.
+  try {
+    const { data: changes } = await supabase
+      .from('law_changes')
+      .select('citation, detected_at')
+      .neq('kind', 'new')
+      .gt('detected_at', new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString());
+    const changed = [...new Set((changes || []).map((c) => c.citation))];
+    const touched = (await templateIndex.templatesLinkedTo(changed)).filter((n) => templates.getLibrary().byName.has(n) && (!only || n === only));
+    const { data: reviewed } = await supabase.from('template_law_reviews').select('template_name, reviewed_at').in('template_name', touched.length ? touched : ['']);
+    const lastAt = new Map((reviewed || []).map((r) => [r.template_name, r.reviewed_at]));
+    for (const name of touched) {
+      if (summary.reviewed.includes(name)) continue;
+      const newest = (changes || []).filter((c) => c.citation && changed.includes(c.citation)).map((c) => c.detected_at).sort().pop();
+      if (lastAt.get(name) && newest && new Date(lastAt.get(name)) > new Date(newest)) continue;
+      if (left() < 90000) {
+        summary.unfinished.push(name);
+        continue;
+      }
+      const cites = (watch.get(name) || []).filter((c) => sources.get(c)?.status === 'ok' && sources.get(c)?.text);
+      try {
+        summary.findings += await reviewTemplate(name, cites, sources);
+        summary.reviewed.push(name);
+      } catch (e) {
+        console.error(`Law review of ${name} (linked law changed) failed:`, e.message);
+      }
+    }
+  } catch (e) {
+    console.error('Linked-law check failed:', e.message);
+  }
   return summary;
 }
 
@@ -480,6 +566,7 @@ async function editorView(name) {
     name,
     title: t.title || name,
     interview: interview.classifyNames(t.plans, templates.fieldNames(buffer)),
+    lawLinks: await templateIndex.lawLinks(name).catch(() => ({})),
     plans: t.plans || [],
     live: live ? { version: live.version, releasedAt: live.released_at } : null,
     versions: versions.map((v) => ({ version: v.version, status: v.status, note: v.note, created_at: v.created_at })),
@@ -493,11 +580,15 @@ async function editorView(name) {
 
 // ─── Making changes ───────────────────────────────────────────────────────────
 
-async function lawTexts(name) {
+async function lawTexts(name, { paragraph = null } = {}) {
   const citations = await lawsOf(name);
-  if (!citations.length) return [];
-  const { data } = await supabase.from('law_sources').select('citation, text').in('citation', citations).eq('status', 'ok');
-  return (data || []).filter((l) => l.text);
+  let listed = [];
+  if (citations.length) {
+    const { data } = await supabase.from('law_sources').select('citation, text').in('citation', citations).eq('status', 'ok');
+    listed = (data || []).filter((l) => l.text);
+  }
+  const linked = await linkedLawTexts(name, citations, { paragraph, limit: paragraph === null ? 4 : 3 });
+  return withHeaders([...listed, ...linked]);
 }
 
 async function getEdit(id) {
@@ -522,7 +613,7 @@ async function promptEdit({ editId, instruction, by }) {
     currentProposal: edit.proposed_text,
     instruction: text,
     history: (edit.history || []).map((h) => ({ role: h.role, text: h.text })),
-    laws: await lawTexts(edit.template_name),
+    laws: await lawTexts(edit.template_name, { paragraph: edit.paragraph_index }),
     fields: fieldGuide(edit.template_name),
   });
   const fields = fieldCheck(edit.template_name, edit.kind === 'replace' ? edit.original_text : '', result.proposedText);
@@ -562,7 +653,7 @@ async function chat({ name, message, focus, by }) {
   const result = await ai.chatTemplate({
     title: t.title || name,
     paragraphs: nonEmpty,
-    laws: await lawTexts(name),
+    laws: await lawTexts(name, { paragraph: Number.isInteger(focus) ? focus : null }),
     history: thread.map((m) => ({ role: m.role, text: m.text })),
     pending: pending.map((e) => ({ paragraph: e.paragraph_index, kind: e.kind, text: e.proposed_text, origin: e.origin, status: e.status })),
     focus: Number.isInteger(focus) ? focus : null,

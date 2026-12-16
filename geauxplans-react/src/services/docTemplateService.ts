@@ -210,6 +210,8 @@ export interface EditorView {
   review: { reviewed_at: string; finding_count: number; error: string | null } | null;
   chat: ChatMessage[];
   interview: InterviewField[];
+  /** Paragraph -> laws its text is linked to in the law library (template index). */
+  lawLinks?: Record<number, string[]>;
 }
 
 export interface CompareRow {

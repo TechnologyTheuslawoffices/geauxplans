@@ -661,7 +661,21 @@ async function status() {
     const { count } = await q;
     byScope.push({ name: s.name, count: count || 0 });
   }
-  return { total: total || 0, repealed: repealed || 0, byScope, lastRun, queued: queue.length, roots, recentChanges: changes || [] };
+  const [{ count: chunks }, { count: linkedChunks }, { count: indexed }] = await Promise.all([
+    supabase.from('template_chunks').select('paragraph_index', { count: 'exact', head: true }),
+    supabase.from('template_chunks').select('paragraph_index', { count: 'exact', head: true }).neq('laws', '{}'),
+    supabase.from('template_index_state').select('template_name', { count: 'exact', head: true }),
+  ]).catch(() => [{}, {}, {}]);
+  return {
+    total: total || 0,
+    repealed: repealed || 0,
+    byScope,
+    lastRun,
+    queued: queue.length,
+    roots,
+    recentChanges: changes || [],
+    templateIndex: { templates: indexed || 0, paragraphs: chunks || 0, linked: linkedChunks || 0 },
+  };
 }
 
 /** What our server sees on a legis.la.gov page and how the reader reads it. */
