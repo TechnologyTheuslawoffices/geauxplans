@@ -65,3 +65,22 @@ export const saveDraft = (content: InterviewContent, note: string) =>
   call<InterviewVersion>('/versions', { method: 'POST', body: JSON.stringify({ content, note }) });
 export const releaseVersion = (id: string) => call<InterviewVersion>(`/versions/${id}/release`, { method: 'POST' });
 export const switchToBuiltInLists = () => call<void>('/built-in', { method: 'POST' });
+
+/** One proposed edit from the assistant (applied in order to the page). */
+export interface AssistOperation {
+  action: 'update' | 'insert_after' | 'insert_before' | 'insert_inside' | 'delete' | 'set_page';
+  path: number[];
+  summary: string;
+  block?: unknown;
+  key?: string;
+  value?: unknown;
+}
+
+export const assist = (input: {
+  message: string;
+  pageKey: string;
+  page: unknown;
+  selected: number[] | null;
+  plans: string[];
+  history: { role: 'user' | 'assistant'; text: string }[];
+}) => call<{ reply: string; operations: AssistOperation[] }>('/assist', { method: 'POST', body: JSON.stringify(input) });

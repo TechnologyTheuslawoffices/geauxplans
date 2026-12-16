@@ -8,6 +8,7 @@
  *   POST /versions           save a draft  { content, note }
  *   POST /versions/:id/release   make a version live
  *   POST /built-in           go back to the lists shipped with the app
+ *   POST /assist             AI assistant: proposed edits to a page { message, pageKey, page, selected, plans, history }
  *
  * /api/interview/live — public: the live interview the client form loads, or null.
  */
@@ -16,6 +17,7 @@ const express = require('express');
 const { requireTemplateAdmin } = require('../middleware/templateAdmin');
 const versions = require('../services/interviewVersions');
 const interviewMap = require('../services/interviewMap');
+const assistant = require('../services/interviewAssistant');
 
 function fail(res, err) {
   const status = err?.status || 500;
@@ -71,6 +73,14 @@ designer.post('/built-in', async (req, res) => {
   try {
     await versions.useBuiltIn();
     res.json({ success: true });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+designer.post('/assist', async (req, res) => {
+  try {
+    res.json({ success: true, data: await assistant.assist(req.body || {}) });
   } catch (err) {
     fail(res, err);
   }

@@ -17,6 +17,7 @@ import {
   saveDraft,
   switchToBuiltInLists,
 } from '../../services/interviewDesignerService';
+import DesignerAssistant from './DesignerAssistant';
 import '../../styles/poa-form.css';
 import '../../styles/interview-designer.css';
 
@@ -1217,6 +1218,21 @@ const InterviewDesigner: React.FC = () => {
             )}
           </aside>
         </div>
+      )}
+
+      {tab === 'pages' && (
+        <DesignerAssistant
+          pageKey={pageKey}
+          page={page}
+          pageName={content.interview.pageNames[pageKey] || pageKey}
+          selected={selected}
+          plans={planList.filter(([, pl]) => pl.pages.includes(pageKey)).map(([k]) => k)}
+          onApply={(next, focus) => {
+            setContent((c) => ({ ...c, pages: { ...c.pages, [pageKey]: next } }));
+            setSelected(focus);
+            setMessage({ kind: 'ok', text: 'Assistant changes applied — not saved yet. Ctrl+Z undoes them.' });
+          }}
+        />
       )}
 
       {tab === 'plans' && (
