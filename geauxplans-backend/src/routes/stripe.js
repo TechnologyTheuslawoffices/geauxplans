@@ -14,6 +14,7 @@ const { validateReferral, recordReferral } = require('../services/referrals');
 const { getDropStatus, dropDiscountCents } = require('../services/drops');
 const { SECOND_PERSON_UPGRADE } = require('../config/constants');
 const upsell = require('../services/upsell');
+const { emitDripEvent } = require('../services/dripEvents');
 
 const router = express.Router();
 
@@ -466,12 +467,126 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
       const session = event.data.object;
       await handleSuccessfulPayment(session);
       break;
+    case 'invoice.paid':
+      await handleSubscriptionRenewed(event.data.object);
+      break;
+    case 'customer.subscription.deleted':
+      await handleSubscriptionCancelled(event.data.object);
+      break;
     default:
       console.log(`Unhandled event type ${event.type}`);
   }
 
   res.json({ received: true });
 });
+
+/**
+ * A subscription invoice was paid (each monthly Legal Edge renewal, and the
+ * first payment too). Checkout grants one interval; without this, a subscriber
+ * who keeps paying lost access when that first interval ran out.
+ *
+ * Moves the subscription's active rows' expires_at to the end of the period
+ * just paid for, never backwards, so redelivered or out-of-order events are
+ * harmless. Failures are logged, not thrown, so Stripe does not retry forever.
+ */
+async function handleSubscriptionRenewed(invoice) {
+  // Newer Stripe API versions moved the subscription id under `parent`.
+  const subscriptionId =
+    invoice.parent?.subscription_details?.subscription || invoice.subscription;
+  if (!subscriptionId || !supabase) return;
+
+  const periodEnds = (invoice.lines?.data || [])
+    .map(line => line.period?.end)
+    .filter(Boolean);
+  if (periodEnds.length === 0) return;
+  const paidThrough = new Date(Math.max(...periodEnds) * 1000);
+
+  try {
+    const { data: rows, error } = await supabase
+      .from('user_subscriptions')
+      .select('id, expires_at, status')
+      .eq('stripe_subscription_id', subscriptionId)
+      .in('status', ['active', 'expired']);
+    if (error) {
+      console.error(`Renewal lookup for subscription ${subscriptionId} failed:`, error.message);
+      return;
+    }
+    for (const row of rows || []) {
+      if (row.status === 'active' && row.expires_at && new Date(row.expires_at) >= paidThrough) continue;
+      const { error: updateError } = await supabase
+        .from('user_subscriptions')
+        .update({
+          status: 'active',
+          expires_at: paidThrough.toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', row.id);
+      if (updateError) {
+        console.error(`Renewing subscription row ${row.id} failed:`, updateError.message);
+      } else {
+        console.log(`Subscription ${subscriptionId} renewed through ${paidThrough.toISOString()}`);
+      }
+    }
+  } catch (err) {
+    console.error(`Renewing subscription ${subscriptionId} threw:`, err);
+  }
+}
+
+/**
+ * A Stripe subscription has ended: cancelled outright, or cancelled at period
+ * end and that period is now over. Marks its user_subscriptions rows cancelled
+ * and tells the drip engine, which stops the Legal Edge annual review.
+ *
+ * Idempotent: Stripe can redeliver the event, and a row already cancelled is
+ * left as it is. Failures are logged, not thrown, so Stripe does not retry
+ * forever over a database or drip-engine hiccup.
+ */
+async function handleSubscriptionCancelled(subscription) {
+  const productIds = new Set();
+
+  if (supabase) {
+    try {
+      const { data: rows, error } = await supabase
+        .from('user_subscriptions')
+        .update({
+          status: 'cancelled',
+          cancelled_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('stripe_subscription_id', subscription.id)
+        .neq('status', 'cancelled')
+        .select('product_id');
+      if (error) {
+        console.error(`Cancelling subscription ${subscription.id} failed:`, error.message);
+      } else {
+        (rows || []).forEach(r => productIds.add(r.product_id));
+        console.log(`Subscription ${subscription.id} cancelled (${(rows || []).length} row(s))`);
+      }
+    } catch (err) {
+      console.error(`Cancelling subscription ${subscription.id} threw:`, err);
+    }
+  }
+
+  // Already cancelled on an earlier delivery: the drip engine has been told.
+  if (productIds.size === 0) return;
+
+  let email = null;
+  try {
+    const customer = await stripe.customers.retrieve(subscription.customer);
+    email = customer && !customer.deleted ? customer.email : null;
+  } catch (err) {
+    console.error(`Customer lookup for subscription ${subscription.id} failed:`, err.message);
+  }
+  if (!email) return;
+
+  for (const productId of productIds) {
+    await emitDripEvent('subscription.cancelled', {
+      email: email.trim().toLowerCase(),
+      productId,
+      stripeSubscriptionId: subscription.id,
+    });
+  }
+}
 
 /**
  * Handle successful payment - create order and/or subscription
