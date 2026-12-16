@@ -1,0 +1,1138 @@
+{
+  "page": "review",
+  "title": "Review",
+  "blocks": [
+    {"type":"heading","level":2,"text":"{step}. Review"},
+    {
+      "type": "text",
+      "className": "text-muted mb-2",
+      "text": "You have completed all sections of the form. Please review your information and click \"Submit Form\" when ready."
+    },
+    {
+      "type": "text",
+      "className": "text-muted mb-4",
+      "text": "After submission, your documents will be generated and available for download."
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "mb-4",
+      "showIf": {
+        "any": [
+          {
+            "any": [
+              {
+                "any": [
+                  {"field":"personal_info.street_address","truthy":false},
+                  {"field":"personal_info.city","truthy":false},
+                  {"field":"personal_info.state","truthy":false},
+                  {"field":"personal_info.zip","truthy":false}
+                ]
+              },
+              {
+                "all": [
+                  {"twoPerson":true},
+                  {"field":"spouse_info.same_address_as_primary","truthy":false},
+                  {
+                    "any": [
+                      {"field":"spouse_info.street_address","truthy":false},
+                      {"field":"spouse_info.city","truthy":false},
+                      {"field":"spouse_info.state","truthy":false},
+                      {"field":"spouse_info.zip","truthy":false}
+                    ]
+                  }
+                ]
+              },
+              {"count":"people_or_entities_who_will_serve_as_agents.parties","equals":0},
+              {"field":"fpoa.fpoa_initial_agents.person_to_serve","truthy":false},
+              {"field":"hcpoa.hcpoa_initial_agents.person_to_serve","truthy":false}
+            ]
+          },
+          {"all":[{"count":"fpoa.successor_agents","max":0},{"count":"hcpoa.successor_agents","max":0}]}
+        ]
+      },
+      "blocks": [
+        {"type":"heading","level":5,"text":[{"tag":"i","className":"fas fa-exclamation-triangle me-2 text-warning"},"Notices"]},
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "alert alert-warning d-flex align-items-center",
+          "showIf": {
+            "any": [
+              {"field":"personal_info.street_address","truthy":false},
+              {"field":"personal_info.city","truthy":false},
+              {"field":"personal_info.state","truthy":false},
+              {"field":"personal_info.zip","truthy":false}
+            ]
+          },
+          "text": [
+            {"tag":"i","className":"fas fa-exclamation-circle me-2"},
+            "Your address information appears incomplete. Please review the Personal Information page."
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "alert alert-warning d-flex align-items-center",
+          "showIf": {
+            "all": [
+              {"twoPerson":true},
+              {"field":"spouse_info.same_address_as_primary","truthy":false},
+              {
+                "any": [
+                  {"field":"spouse_info.street_address","truthy":false},
+                  {"field":"spouse_info.city","truthy":false},
+                  {"field":"spouse_info.state","truthy":false},
+                  {"field":"spouse_info.zip","truthy":false}
+                ]
+              }
+            ]
+          },
+          "text": [
+            {"tag":"i","className":"fas fa-exclamation-circle me-2"},
+            "Second person's address information appears incomplete. Please review the Personal Information page."
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "alert alert-warning d-flex align-items-center",
+          "showIf": {"count":"people_or_entities_who_will_serve_as_agents.parties","equals":0},
+          "text": [
+            {"tag":"i","className":"fas fa-exclamation-circle me-2"},
+            "You have not added any agents. At least one agent is required for your documents."
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "alert alert-warning d-flex align-items-center",
+          "showIf": {"field":"fpoa.fpoa_initial_agents.person_to_serve","truthy":false},
+          "text": [
+            {"tag":"i","className":"fas fa-exclamation-circle me-2"},
+            "No initial Financial POA agent selected. Please review the FPOA page."
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "alert alert-warning d-flex align-items-center",
+          "showIf": {"field":"hcpoa.hcpoa_initial_agents.person_to_serve","truthy":false},
+          "text": [
+            {"tag":"i","className":"fas fa-exclamation-circle me-2"},
+            "No initial Healthcare POA agent selected. Please review the HCPOA page."
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "alert alert-info d-flex align-items-center",
+          "showIf": {"all":[{"count":"fpoa.successor_agents","max":0},{"count":"hcpoa.successor_agents","max":0}]},
+          "text": [
+            {"tag":"i","className":"fas fa-info-circle me-2"},
+            "Consider naming successor agents in case your primary agents are unable to serve."
+          ]
+        }
+      ]
+    },
+    {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Personal Information"},
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row",
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-md-6 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card h-100",
+              "headerClassName": "card-header bg-primary text-white",
+              "header": [
+                {"type":"el","tag":"strong","text":"{client}"},
+                {
+                  "type": "button",
+                  "className": "btn btn-link btn-sm float-end p-0 text-white",
+                  "text": "Edit",
+                  "action": {"goTo":"personal_info"}
+                }
+              ],
+              "blocks": [
+                {"type":"text","className":"mb-1","text":"**Name:** {client}"},
+                {"type":"text","className":"mb-1","text":"**Date of Birth:** {=personal_info.date_of_birth|Not provided}"},
+                {"type":"text","className":"mb-1","text":"**Gender:** {=personal_info.gender|Not provided}"},
+                {"type":"text","className":"mb-1","text":"**Phone:** {=personal_info.phone_number|Not provided}"},
+                {"type":"text","className":"mb-1","text":"**Address:** {=personal_info.street_address|Not provided}"},
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**City/State/Zip:** {=personal_info.city}, {=personal_info.state} {=personal_info.zip}"
+                },
+                {"type":"text","className":"mb-0","text":"**Parish/County:** {=personal_info.parish|Not provided}"}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-md-6 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card h-100",
+              "headerClassName": "card-header bg-primary text-white",
+              "header": [
+                {"type":"el","tag":"strong","text":"{secondLabel}"},
+                {
+                  "type": "button",
+                  "className": "btn btn-link btn-sm float-end p-0 text-white",
+                  "text": "Edit",
+                  "action": {"goTo":"spouse_info"}
+                }
+              ],
+              "blocks": [
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Name:** {=spouse_info.first_name} {=spouse_info.middle_name} {=spouse_info.surname} {=spouse_info.suffix}"
+                },
+                {"type":"text","className":"mb-1","text":"**Date of Birth:** {=spouse_info.date_of_birth|Not provided}"},
+                {"type":"text","className":"mb-1","text":"**Gender:** {=spouse_info.gender|Not provided}"},
+                {"type":"text","className":"mb-1","text":"**Phone:** {=spouse_info.phone_number|Not provided}"},
+                {"type":"text","className":"mb-0","text":"**Same Address:** {yesNo:spouse_info.same_address_as_primary}"},
+                {
+                  "type": "group",
+                  "showIf": {"field":"spouse_info.same_address_as_primary","truthy":false},
+                  "blocks": [
+                    {"type":"text","className":"mb-1 mt-2","text":"**Address:** {=spouse_info.street_address}"},
+                    {
+                      "type": "text",
+                      "className": "mb-0",
+                      "text": "**City/State/Zip:** {=spouse_info.city}, {=spouse_info.state} {=spouse_info.zip}"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "showIf": {"twoPerson":true}
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {"flag":"isPOA","is":false},
+      "blocks": [
+        {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Children"},
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row",
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "col-12 mb-3",
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card",
+                  "header": [
+                    {"type":"el","tag":"strong","text":"Children Information"},
+                    {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"children"}}
+                  ],
+                  "blocks": [
+                    {"type":"text","className":"mb-2","text":"**Has Children:** {yesNo:children_as_agents}"},
+                    {
+                      "type": "el",
+                      "tag": "ul",
+                      "className": "mb-0",
+                      "showIf": {"all":[{"field":"children_as_agents","truthy":true},{"count":"children","min":1}]},
+                      "blocks": [
+                        {
+                          "type": "repeat",
+                          "field": "children",
+                          "blocks": [
+                            {
+                              "type": "el",
+                              "tag": "li",
+                              "text": [
+                                "{=@.first_name} {=@.surname}",
+                                {
+                                  "text": " - Both persons",
+                                  "showIf": {"all":[{"twoPerson":true},{"field":"@.parentage","equals":"Joint"}]}
+                                },
+                                {
+                                  "text": " - First person's child",
+                                  "showIf": {"all":[{"twoPerson":true},{"field":"@.parentage","equals":"Client"}]}
+                                },
+                                {
+                                  "text": " - Second person's child",
+                                  "showIf": {
+                                    "all": [
+                                      {"twoPerson":true},
+                                      {"field":"@.parentage","truthy":true},
+                                      {"not":{"field":"@.parentage","in":["Joint","Client"]}}
+                                    ]
+                                  }
+                                },
+                                {"text":" (DOB: {=@.date_of_birth})","showIf":{"field":"@.date_of_birth","truthy":true}},
+                                {"text":" - deceased","showIf":{"field":"@.deceased","truthy":true}},
+                                {"text":" - omitted from estate","showIf":{"field":"@.disinherit","truthy":true}}
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Agents & Fiduciaries"},
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row",
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-12 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card",
+              "header": [
+                {
+                  "type": "el",
+                  "tag": "strong",
+                  "text": "All Designated Agents ({count:people_or_entities_who_will_serve_as_agents.parties})"
+                },
+                {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"agents"}}
+              ],
+              "blocks": [
+                {
+                  "type": "text",
+                  "className": "text-muted mb-0",
+                  "showIf": {"count":"people_or_entities_who_will_serve_as_agents.parties","equals":0},
+                  "text": "No agents added yet."
+                },
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "className": "table-responsive",
+                  "showIf": {"count":"people_or_entities_who_will_serve_as_agents.parties","min":1},
+                  "blocks": [
+                    {
+                      "type": "el",
+                      "tag": "table",
+                      "className": "table table-sm mb-0",
+                      "blocks": [
+                        {
+                          "type": "el",
+                          "tag": "thead",
+                          "blocks": [
+                            {
+                              "type": "el",
+                              "tag": "tr",
+                              "blocks": [
+                                {"type":"el","tag":"th","text":"Name"},
+                                {"type":"el","tag":"th","text":"Type"},
+                                {"type":"el","tag":"th","text":"Relationship"},
+                                {"type":"el","tag":"th","text":"Location"}
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "el",
+                          "tag": "tbody",
+                          "blocks": [
+                            {
+                              "type": "repeat",
+                              "field": "people_or_entities_who_will_serve_as_agents.parties",
+                              "blocks": [
+                                {
+                                  "type": "el",
+                                  "tag": "tr",
+                                  "blocks": [
+                                    {
+                                      "type": "el",
+                                      "tag": "td",
+                                      "text": [
+                                        {"text":"{=@.entity_name}","showIf":{"field":"@.type_of_party","equals":"An entity"}},
+                                        {
+                                          "text": "{=@.first_name} {=@.surname}",
+                                          "showIf": {"field":"@.type_of_party","notEquals":"An entity"}
+                                        }
+                                      ]
+                                    },
+                                    {"type":"el","tag":"td","text":"{=@.type_of_party|Individual}"},
+                                    {"type":"el","tag":"td","text":"{=@.relationship_with_person|-}"},
+                                    {
+                                      "type": "el",
+                                      "tag": "td",
+                                      "text": [
+                                        {"text":"{=@.city}, {=@.state}","showIf":{"field":"@.city","truthy":true}},
+                                        {"text":"-","showIf":{"field":"@.city","truthy":false}}
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {"flag":"isTrust"},
+      "blocks": [
+        {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Revocable Living Trust"},
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row",
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "col-md-6 mb-3",
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card h-100",
+                  "header": [
+                    {"type":"el","tag":"strong","text":"Trustees & Distribution"},
+                    {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"rlt"}}
+                  ],
+                  "blocks": [
+                    {"type":"text","className":"mb-1","text":"**Successor Trustees:** {trusteeList:trust_info.trustees}"},
+                    {
+                      "type": "text",
+                      "className": "mb-1",
+                      "text": "**Marital Trust:** {=trust_info.marital_trust_type|Not selected}",
+                      "showIf": {"twoPerson":true}
+                    },
+                    {"type":"text","className":"mb-1","text":"**Distributions Equal:** {yesNo:trust_info.distributions_equal}"},
+                    {"type":"text","className":"mb-1","text":"**Residuary Beneficiaries:** {trustShares:trust_info}"},
+                    {
+                      "type": "text",
+                      "className": "mb-0",
+                      "text": "**Specific Bequests:** {count:trust_info.specific_bequests} listed",
+                      "showIf": {"field":"trust_info.has_specific_bequests","truthy":true}
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "col-md-6 mb-3",
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card h-100",
+                  "header": [
+                    {"type":"el","tag":"strong","text":"Tutor & Donation of Residence"},
+                    {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"dor"}}
+                  ],
+                  "blocks": [
+                    {"type":"text","className":"mb-1","text":"**Appoint Tutor:** {yesNo:trust_info.appoint_tutor}"},
+                    {
+                      "type": "group",
+                      "showIf": {"field":"trust_info.appoint_tutor","truthy":true},
+                      "blocks": [
+                        {"type":"text","className":"mb-1","text":"**Tutor:** {=trust_info.tutor|Not selected}"},
+                        {"type":"text","className":"mb-1","text":"**Under-Tutor:** {=trust_info.under_tutor|Not selected}"}
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "className": "mb-1",
+                      "text": "**Parish of Residence:** {=dor.parish_where_home_is_located|Not provided}"
+                    },
+                    {
+                      "type": "text",
+                      "className": "mb-0",
+                      "text": "**Legal Description:** {=dor.have_full_legal_description_for_home|Not provided}"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {"any":[{"flag":"isTrust"},{"flag":"isWill"}]},
+      "blocks": [
+        {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Executors"},
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row",
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "col-12 mb-3",
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card h-100",
+                  "header": [
+                    {"type":"el","tag":"strong","text":"Executors in {client}'s Will"},
+                    {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"executors"}}
+                  ],
+                  "blocks": [
+                    {
+                      "type": "rows",
+                      "from": "executorLines",
+                      "arg": "client",
+                      "blocks": [
+                        {
+                          "type": "text",
+                          "className": "mb-1",
+                          "showIf": {"field":"@.last","truthy":false},
+                          "text": "**{=@.label}:** {=@.value}"
+                        },
+                        {
+                          "type": "text",
+                          "className": "mb-0",
+                          "showIf": {"field":"@.last","truthy":true},
+                          "text": "**{=@.label}:** {=@.value}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "showIf": {"twoPerson":false}
+            },
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "col-md-6 mb-3",
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card h-100",
+                  "header": [
+                    {"type":"el","tag":"strong","text":"Executors in {client}'s Will"},
+                    {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"executors"}}
+                  ],
+                  "blocks": [
+                    {
+                      "type": "rows",
+                      "from": "executorLines",
+                      "arg": "client",
+                      "blocks": [
+                        {
+                          "type": "text",
+                          "className": "mb-1",
+                          "showIf": {"field":"@.last","truthy":false},
+                          "text": "**{=@.label}:** {=@.value}"
+                        },
+                        {
+                          "type": "text",
+                          "className": "mb-0",
+                          "showIf": {"field":"@.last","truthy":true},
+                          "text": "**{=@.label}:** {=@.value}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "showIf": {"twoPerson":true}
+            },
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "col-md-6 mb-3",
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card h-100",
+                  "header": [
+                    {"type":"el","tag":"strong","text":"Executors in {joined:spouse_info|Second Person}'s Will"},
+                    {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"executors"}}
+                  ],
+                  "blocks": [
+                    {
+                      "type": "rows",
+                      "from": "executorLines",
+                      "arg": "spouse",
+                      "blocks": [
+                        {
+                          "type": "text",
+                          "className": "mb-1",
+                          "showIf": {"field":"@.last","truthy":false},
+                          "text": "**{=@.label}:** {=@.value}"
+                        },
+                        {
+                          "type": "text",
+                          "className": "mb-0",
+                          "showIf": {"field":"@.last","truthy":true},
+                          "text": "**{=@.label}:** {=@.value}"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "showIf": {"twoPerson":true}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {"any":[{"flag":"isWill"},{"flag":"isMinorChild"}]},
+      "blocks": [
+        {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Will Details"},
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row",
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "col-md-6 mb-3",
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card h-100",
+                  "header": [
+                    {"type":"el","tag":"strong","text":"Guardians (for minor children)"},
+                    {
+                      "type": "button",
+                      "className": "btn btn-link btn-sm float-end p-0",
+                      "text": "Edit",
+                      "action": {"goTo":"guardians"},
+                      "showIf": {"any":[{"flag":"isWill"},{"flag":"isMinorChild"}]}
+                    }
+                  ],
+                  "blocks": [
+                    {"type":"text","className":"mb-1","text":"**Primary Guardian:** {=will_info.primary_guardian|Not selected}"},
+                    {"type":"text","className":"mb-0","text":"**Backup Guardian:** {=will_info.backup_guardian|Not selected}"}
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "col-12 mb-3",
+              "blocks": [
+                {
+                  "type": "card",
+                  "className": "card",
+                  "header": [{"type":"el","tag":"strong","text":"Distribution"}],
+                  "blocks": [
+                    {"type":"text","className":"mb-1","text":"**Residuary Distribution:** {willShares:will_info}"},
+                    {
+                      "type": "text",
+                      "className": "mb-1",
+                      "text": "**Specific Bequests:** {bequestList:will_info.specific_bequests}",
+                      "showIf": {
+                        "all": [
+                          {"field":"will_info.has_specific_bequests","truthy":true},
+                          {"count":"will_info.specific_bequests","min":1}
+                        ]
+                      }
+                    },
+                    {"type":"text","className":"mb-1","text":"**Distribution Age:** {=will_info.distribution_age|25} years old"},
+                    {"type":"text","className":"mb-1","text":"**Children's Trustee:** {=will_info.children_trustee|Not selected}"},
+                    {
+                      "type": "text",
+                      "className": "mb-0",
+                      "text": "**Allow Education Distributions:** {yesNo:will_info.allow_education_distributions}"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Financial Power of Attorney (FPOA)"},
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row",
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-md-6 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card h-100",
+              "header": [
+                {"type":"el","tag":"strong","text":"{client}'s FPOA"},
+                {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"fpoa"}}
+              ],
+              "blocks": [
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Primary Agent:** {=fpoa.fpoa_initial_agents.person_to_serve|Not selected}"
+                },
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Co-Agent:** {=fpoa.fpoa_initial_agents.second_coagent_person_to_serve}",
+                  "showIf": {"field":"fpoa.fpoa_initial_agents.second_coagent_person_to_serve","truthy":true}
+                },
+                {
+                  "type": "text",
+                  "className": "mb-0",
+                  "text": [
+                    "**Agents Act Independently:** ",
+                    {"text":"Yes","showIf":{"field":"fpoa.fpoa_initial_agents.agents_serve_alone","equals":"Yes"}},
+                    {
+                      "text": "No (must act together)",
+                      "showIf": {"field":"fpoa.fpoa_initial_agents.agents_serve_alone","notEquals":"Yes"}
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-md-6 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card h-100",
+              "header": [{"type":"el","tag":"strong","text":"{joined:spouse_info|Second Person}'s FPOA"}],
+              "blocks": [
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Primary Agent:** {=spouse_fpoa.fpoa_initial_agents.person_to_serve|Not selected}"
+                },
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Co-Agent:** {=spouse_fpoa.fpoa_initial_agents.second_coagent_person_to_serve}",
+                  "showIf": {"field":"spouse_fpoa.fpoa_initial_agents.second_coagent_person_to_serve","truthy":true}
+                },
+                {
+                  "type": "text",
+                  "className": "mb-0",
+                  "text": [
+                    "**Agents Act Independently:** ",
+                    {"text":"Yes","showIf":{"field":"spouse_fpoa.fpoa_initial_agents.agents_serve_alone","equals":"Yes"}},
+                    {"text":"No","showIf":{"field":"spouse_fpoa.fpoa_initial_agents.agents_serve_alone","notEquals":"Yes"}}
+                  ]
+                }
+              ]
+            }
+          ],
+          "showIf": {"twoPerson":true}
+        }
+      ]
+    },
+    {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Healthcare Power of Attorney (HCPOA)"},
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row",
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-md-6 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card h-100",
+              "header": [
+                {"type":"el","tag":"strong","text":"{client}'s HCPOA"},
+                {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"hcpoa"}}
+              ],
+              "blocks": [
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Primary Agent:** {=hcpoa.hcpoa_initial_agents.person_to_serve|Not selected}"
+                },
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Co-Agent:** {=hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve}",
+                  "showIf": {"field":"hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve","truthy":true}
+                },
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": [
+                    "**Organ Donor:** ",
+                    {"text":"Yes","showIf":{"field":"hcpoa.wish_to_be_organ_donor","equals":"Yes"}},
+                    {"text":"No","showIf":{"field":"hcpoa.wish_to_be_organ_donor","equals":"No"}},
+                    {"text":"Not specified","showIf":{"not":{"field":"hcpoa.wish_to_be_organ_donor","in":["Yes","No"]}}}
+                  ]
+                },
+                {
+                  "type": "text",
+                  "className": "mb-0",
+                  "text": [
+                    "**Donate Body to Science:** ",
+                    {"text":"Yes","showIf":{"field":"hcpoa.wish_to_donate_body_to_science","equals":"Yes"}},
+                    {"text":"No","showIf":{"field":"hcpoa.wish_to_donate_body_to_science","equals":"No"}},
+                    {"text":"Not specified","showIf":{"not":{"field":"hcpoa.wish_to_donate_body_to_science","in":["Yes","No"]}}}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-md-6 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card h-100",
+              "header": [{"type":"el","tag":"strong","text":"{joined:spouse_info|Second Person}'s HCPOA"}],
+              "blocks": [
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Primary Agent:** {=spouse_hcpoa.hcpoa_initial_agents.person_to_serve|Not selected}"
+                },
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Co-Agent:** {=spouse_hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve}",
+                  "showIf": {"field":"spouse_hcpoa.hcpoa_initial_agents.second_coagent_person_to_serve","truthy":true}
+                },
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": [
+                    "**Organ Donor:** ",
+                    {"text":"Yes","showIf":{"field":"spouse_hcpoa.wish_to_be_organ_donor","equals":"Yes"}},
+                    {"text":"No","showIf":{"field":"spouse_hcpoa.wish_to_be_organ_donor","equals":"No"}},
+                    {"text":"Not specified","showIf":{"not":{"field":"spouse_hcpoa.wish_to_be_organ_donor","in":["Yes","No"]}}}
+                  ]
+                },
+                {
+                  "type": "text",
+                  "className": "mb-0",
+                  "text": [
+                    "**Donate Body to Science:** ",
+                    {"text":"Yes","showIf":{"field":"spouse_hcpoa.wish_to_donate_body_to_science","equals":"Yes"}},
+                    {"text":"No","showIf":{"field":"spouse_hcpoa.wish_to_donate_body_to_science","notEquals":"Yes"}}
+                  ]
+                }
+              ]
+            }
+          ],
+          "showIf": {"twoPerson":true}
+        }
+      ]
+    },
+    {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Healthcare Directive (Living Will)"},
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row",
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-md-6 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card h-100",
+              "header": [
+                {"type":"el","tag":"strong","text":"{client}'s Directive"},
+                {"type":"button","className":"btn btn-link btn-sm float-end p-0","text":"Edit","action":{"goTo":"hcd"}}
+              ],
+              "blocks": [
+                {"type":"text","className":"mb-1","text":"**Life Support Preference:** {lifeSupport:hcd.life_support_option}"},
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Continue:** {hcdChoices:hcd.client_hcds}",
+                  "showIf": {"field":"hcd.life_support_option","equals":"CHOOSE"}
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-md-6 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card h-100",
+              "header": [{"type":"el","tag":"strong","text":"{joined:spouse_info|Second Person}'s Directive"}],
+              "blocks": [
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Life Support Preference:** {lifeSupport:spouse_hcd.life_support_option}"
+                },
+                {
+                  "type": "text",
+                  "className": "mb-1",
+                  "text": "**Continue:** {hcdChoices:spouse_hcd.spouse_hcds}",
+                  "showIf": {"field":"spouse_hcd.life_support_option","equals":"CHOOSE"}
+                }
+              ]
+            }
+          ],
+          "showIf": {"twoPerson":true}
+        }
+      ]
+    },
+    {"type":"heading","level":4,"className":"mt-4 mb-3 border-bottom pb-2","text":"Documents to Generate"},
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row",
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "col-12 mb-3",
+          "blocks": [
+            {
+              "type": "card",
+              "className": "card",
+              "headerClassName": "card-header bg-success text-white",
+              "header": [{"type":"el","tag":"strong","text":"Your Document Package"}],
+              "blocks": [
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "className": "row",
+                  "blocks": [
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "col-md-6",
+                      "blocks": [
+                        {
+                          "type": "list",
+                          "className": "mb-0",
+                          "items": [
+                            {
+                              "text": [{"tag":"i","className":"fas fa-file-alt text-primary me-2"},"Signing Instructions"],
+                              "showIf": {"flag":"isTrust"}
+                            },
+                            {
+                              "text": [{"tag":"i","className":"fas fa-folder text-primary me-2"},"Estate Planning Portfolio"],
+                              "showIf": {"flag":"isTrust"}
+                            },
+                            {
+                              "text": [{"tag":"i","className":"fas fa-file-contract text-primary me-2"},"Trust Agreement"],
+                              "showIf": {"flag":"isTrust"}
+                            },
+                            {
+                              "text": [{"tag":"i","className":"fas fa-certificate text-primary me-2"},"Certificate of Trust"],
+                              "showIf": {"flag":"isTrust"}
+                            },
+                            {
+                              "text": [
+                                {"tag":"i","className":"fas fa-file-signature text-primary me-2"},
+                                "Pour-Over Will",
+                                {"text":" (x2)","showIf":{"twoPerson":true}}
+                              ],
+                              "showIf": {"flag":"isTrust"}
+                            },
+                            {
+                              "text": [{"tag":"i","className":"fas fa-tasks text-primary me-2"},"Trust Funding Instructions"],
+                              "showIf": {"flag":"isTrust"}
+                            },
+                            {
+                              "text": [{"tag":"i","className":"fas fa-folder text-primary me-2"},"Estate Planning Portfolio"],
+                              "showIf": {"any":[{"flag":"isWill"},{"flag":"isMinorChild"}]}
+                            },
+                            {
+                              "text": [
+                                {"tag":"i","className":"fas fa-file-signature text-primary me-2"},
+                                "Last Will and Testament",
+                                {"text":" (x2)","showIf":{"twoPerson":true}}
+                              ],
+                              "showIf": {"any":[{"flag":"isWill"},{"flag":"isMinorChild"}]}
+                            },
+                            {
+                              "text": [
+                                {"tag":"i","className":"fas fa-stamp text-primary me-2"},
+                                "Will Attestation",
+                                {"text":" (x2)","showIf":{"twoPerson":true}}
+                              ],
+                              "showIf": {"any":[{"flag":"isWill"},{"flag":"isMinorChild"}]}
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "col-md-6",
+                      "blocks": [
+                        {
+                          "type": "list",
+                          "className": "mb-0",
+                          "items": [
+                            [
+                              {"tag":"i","className":"fas fa-hand-holding-usd text-success me-2"},
+                              "Financial Power of Attorney",
+                              {"text":" (x2)","showIf":{"twoPerson":true}}
+                            ],
+                            [
+                              {"tag":"i","className":"fas fa-heartbeat text-success me-2"},
+                              "Healthcare Power of Attorney",
+                              {"text":" (x2)","showIf":{"twoPerson":true}}
+                            ],
+                            [
+                              {"tag":"i","className":"fas fa-notes-medical text-success me-2"},
+                              "Healthcare Directive",
+                              {"text":" (x2)","showIf":{"twoPerson":true}}
+                            ],
+                            [
+                              {"tag":"i","className":"fas fa-shield-alt text-success me-2"},
+                              "HIPAA Authorization",
+                              {"text":" (x2)","showIf":{"twoPerson":true}}
+                            ]
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "alert",
+      "variant": "warning",
+      "className": "mt-4",
+      "showIf": {
+        "any": [
+          {
+            "any": [
+              {"field":"personal_info.street_address","truthy":false},
+              {"field":"personal_info.city","truthy":false},
+              {"field":"personal_info.state","truthy":false},
+              {"field":"personal_info.zip","truthy":false}
+            ]
+          },
+          {
+            "all": [
+              {"twoPerson":true},
+              {"field":"spouse_info.same_address_as_primary","truthy":false},
+              {
+                "any": [
+                  {"field":"spouse_info.street_address","truthy":false},
+                  {"field":"spouse_info.city","truthy":false},
+                  {"field":"spouse_info.state","truthy":false},
+                  {"field":"spouse_info.zip","truthy":false}
+                ]
+              }
+            ]
+          },
+          {"count":"people_or_entities_who_will_serve_as_agents.parties","equals":0},
+          {"field":"fpoa.fpoa_initial_agents.person_to_serve","truthy":false},
+          {"field":"hcpoa.hcpoa_initial_agents.person_to_serve","truthy":false}
+        ]
+      },
+      "icon": "fas fa-exclamation-triangle me-2",
+      "title": "Please Review Warnings",
+      "blocks": [
+        {
+          "type": "text",
+          "className": "mb-0",
+          "text": "Please address the warnings above before submitting. You can still submit, but your documents may be incomplete."
+        }
+      ]
+    },
+    {
+      "type": "alert",
+      "variant": "success",
+      "className": "mt-4",
+      "showIf": {
+        "not": {
+          "any": [
+            {
+              "any": [
+                {"field":"personal_info.street_address","truthy":false},
+                {"field":"personal_info.city","truthy":false},
+                {"field":"personal_info.state","truthy":false},
+                {"field":"personal_info.zip","truthy":false}
+              ]
+            },
+            {
+              "all": [
+                {"twoPerson":true},
+                {"field":"spouse_info.same_address_as_primary","truthy":false},
+                {
+                  "any": [
+                    {"field":"spouse_info.street_address","truthy":false},
+                    {"field":"spouse_info.city","truthy":false},
+                    {"field":"spouse_info.state","truthy":false},
+                    {"field":"spouse_info.zip","truthy":false}
+                  ]
+                }
+              ]
+            },
+            {"count":"people_or_entities_who_will_serve_as_agents.parties","equals":0},
+            {"field":"fpoa.fpoa_initial_agents.person_to_serve","truthy":false},
+            {"field":"hcpoa.hcpoa_initial_agents.person_to_serve","truthy":false}
+          ]
+        }
+      },
+      "icon": "fas fa-check-circle me-2",
+      "title": "Ready to Submit",
+      "blocks": [
+        {
+          "type": "text",
+          "className": "mb-0",
+          "text": "Your information looks complete. Click \"Submit Form\" below to generate your documents."
+        }
+      ]
+    }
+  ]
+}

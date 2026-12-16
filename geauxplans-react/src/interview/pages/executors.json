@@ -1,0 +1,602 @@
+{
+  "page": "executors",
+  "title": "Executors",
+  "answers": {
+    "will_info.primary_executor": "",
+    "will_info.successor_executor": "",
+    "will_info.spouse_primary_executor": "",
+    "will_info.spouse_successor_executor": ""
+  },
+  "derived": [
+    {"field":"will_info.primary_executor","from":"will_info.initial_executors.0.initial_executor","default":""},
+    {"field":"will_info.successor_executor","from":"will_info.successor_executors.0.successor_agent_to_serve","default":""},
+    {"field":"will_info.spouse_primary_executor","from":"will_info.spouse_initial_executors.0.initial_executor","default":""},
+    {
+      "field": "will_info.spouse_successor_executor",
+      "from": "will_info.spouse_successor_executors.0.successor_agent_to_serve",
+      "default": ""
+    }
+  ],
+  "checks": [
+    {
+      "error": "will_info.initial_executors",
+      "when": {
+        "not": {
+          "any": [
+            {"field":"will_info.name_second_principal_as_executor","equals":"Yes"},
+            {"field":"will_info.initial_executors.0.initial_executor","truthy":true}
+          ]
+        }
+      },
+      "message": "Select at least one Executor."
+    },
+    {
+      "error": "will_info.spouse_initial_executors",
+      "when": {
+        "all": [
+          {"twoPerson":true},
+          {
+            "not": {
+              "any": [
+                {"field":"will_info.name_first_principal_as_executor","equals":"Yes"},
+                {"field":"will_info.spouse_initial_executors.0.initial_executor","truthy":true}
+              ]
+            }
+          }
+        ]
+      },
+      "message": "Select at least one Executor."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "group",
+      "showIf": {"flag":"isTrust"},
+      "blocks": [
+        {"type":"heading","level":2,"text":"{step}. Pourover Last Will and Testament"},
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "A Pourover Last Will and Testament is an ancillary document that accompanies a trust-based estate plan. Its primary function is to serve as a legal \"catch-all,\" ensuring that any probate assets not transferred to your trust during your lifetime are \"poured over\" into your trust at death, through the probate process."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "Assets governed by beneficiary designation—such as life insurance policies, retirement accounts, and annuities—are considered non-probate assets. These do not pass through your Will, and instead go directly to the named beneficiaries. The Pourover Will only applies to probate assets, meaning assets that are not titled in the name of your trust and not governed by a beneficiary designation at the time of your death."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "Think of it like a decanter: properly funded trusts handle the distribution of most of your estate, but if anything is left out, the Pourover Will acts as a legal mechanism to transfer those remaining assets into the trust through probate."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "A well-funded trust typically avoids the need for a Pourover Will entirely. However, we include it as a precautionary measure—a legal backstop to keep your trust at the center of your estate plan."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "The only decision you need to make for your Pourover Will is the selection of your Independent Executor. This is the person responsible for opening a Louisiana succession, if necessary, to transfer omitted assets into your Revocable Living Trust."
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {"flag":"isTrust","is":false},
+      "blocks": [
+        {"type":"heading","level":2,"text":"{step}. Executors"},
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "Your Executor is responsible for administering your estate—opening a Louisiana succession if necessary, paying debts and taxes, and distributing your assets according to your Will."
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "blocks": [
+        {"type":"heading","level":4,"className":"mt-4 border-bottom pb-2","text":"Executors in {client}'s Will"},
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "The Executor(s) are the person or people {client} wants to manage the distribution of {client}'s estate after having passed."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "{client} may select Co-Executors (more than one person) to serve at the same time. Decisions of Co-Executors would be made jointly by mutual consent."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": [
+            "This ",
+            {"text":"Pourover Will","showIf":{"flag":"isTrust"}},
+            {"text":"Will","showIf":{"flag":"isTrust","is":false}},
+            " provides for Independent Administration, which means {client}'s Executors will have the ability to act without pre-approval or permission of a Court."
+          ]
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "The initial Executor will serve first; you may select one initial Executor to serve alone, or two initial Co-Executors to serve at the same time."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "Please understand that a probate will not be required and you will not need the Pourover Will or to appoint an Executor if your Revocable Trust is properly funded, so these appointments are simply a safety measure.",
+          "showIf": {"flag":"isTrust"}
+        },
+        {
+          "type": "radio",
+          "key": "sole_executor_shortcut",
+          "field": "will_info.name_second_principal_as_executor",
+          "showIf": {"twoPerson":true},
+          "label": "Does {client} want to name {joined:spouse_info|Second Person} as their sole executor, if {joined:spouse_info|Second Person} survives them?",
+          "name": "soleExec_client",
+          "inline": true,
+          "default": "",
+          "options": [{"value":"Yes","label":"Yes","attr":null},{"value":"No","label":"No","attr":null}],
+          "onSet": [
+            {
+              "run": "soleExecutor",
+              "args": {"answer":"will_info.name_second_principal_as_executor","list":"will_info.initial_executors","other":"spouse"}
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "showIf": {"any":[{"twoPerson":false},{"field":"will_info.name_second_principal_as_executor","equals":"No"}]},
+          "blocks": [
+            {"type":"el","tag":"label","className":"form-label fw-bold","text":"Executors for {client}'s Will:"},
+            {
+              "type": "card",
+              "collapse": "exec-client",
+              "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+              "header": [
+                {"type":"el","tag":"span","text":"Select Executors Below"},
+                {"type":"el","tag":"span","text":"{toggle:exec-client}"}
+              ],
+              "blocks": [
+                {
+                  "type": "repeat",
+                  "field": "will_info.initial_executors",
+                  "default": [],
+                  "newItem": {"initial_executor":"","co_executor":""},
+                  "blocks": [
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "border rounded p-3 mb-3",
+                      "blocks": [
+                        {
+                          "type": "el",
+                          "tag": "div",
+                          "className": "d-flex justify-content-between align-items-center mb-2",
+                          "blocks": [
+                            {"type":"el","tag":"span","className":"fw-bold","text":"{ordinal} Initial Executor"},
+                            {
+                              "type": "button",
+                              "className": "btn btn-sm btn-link text-danger p-0",
+                              "text": "×",
+                              "action": {"remove":true}
+                            }
+                          ]
+                        },
+                        {
+                          "type": "el",
+                          "tag": "div",
+                          "className": "row",
+                          "blocks": [
+                            {
+                              "type": "select",
+                              "key": "initial_executor",
+                              "field": "@.initial_executor",
+                              "className": "col-md-6 mb-3",
+                              "label": "Select the person you want to serve as Initial Executor:",
+                              "placeholder": "Select Executor...",
+                              "options": [{"from":"executors","arg":"client"}],
+                              "unique": [
+                                "will_info.initial_executors.*.initial_executor",
+                                "will_info.initial_executors.*.co_executor",
+                                "will_info.successor_executors.*.successor_agent_to_serve",
+                                "will_info.successor_executors.*.second_successor_coagent_to_serve"
+                              ]
+                            },
+                            {
+                              "type": "select",
+                              "key": "co_executor",
+                              "field": "@.co_executor",
+                              "className": "col-md-6 mb-3",
+                              "label": "If you want to appoint a second person to serve at the same time as the Initial Agent, select them here:",
+                              "placeholder": "None",
+                              "options": [{"from":"executors","arg":"client"}],
+                              "unique": [
+                                "will_info.initial_executors.*.initial_executor",
+                                "will_info.initial_executors.*.co_executor",
+                                "will_info.successor_executors.*.successor_agent_to_serve",
+                                "will_info.successor_executors.*.second_successor_coagent_to_serve"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "className": "btn btn-outline-primary mb-2",
+                  "text": "+ Add Initial Executor",
+                  "action": {"add":"will_info.initial_executors"}
+                },
+                {"type":"error","field":"will_info.initial_executors","className":"text-danger small mb-2"},
+                {"type":"divider","className":"my-3"},
+                {
+                  "type": "text",
+                  "className": "text-muted",
+                  "text": "The successor Executors will serve if all of the initial Executors are unable to serve. These successor Executors will serve in the order they are entered. Successor Executors are not required, but are usually recommended."
+                },
+                {
+                  "type": "el",
+                  "tag": "label",
+                  "className": "form-label",
+                  "text": "Do you want to appoint successor Executors for {client}'s Will?"
+                },
+                {
+                  "type": "radio",
+                  "key": "has_successor_executors",
+                  "field": "will_info.has_successor_executors",
+                  "className": "mb-3",
+                  "name": "hasSuccessorExecutors_client",
+                  "inline": true,
+                  "group": false,
+                  "default": "",
+                  "options": [{"value":"Yes","label":"Yes","attr":null},{"value":"No","label":"No","attr":null}]
+                },
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "showIf": {"field":"will_info.has_successor_executors","equals":"Yes"},
+                  "blocks": [
+                    {
+                      "type": "repeat",
+                      "field": "will_info.successor_executors",
+                      "default": [],
+                      "newItem": {"successor_agent_to_serve":"","second_successor_coagent_to_serve":""},
+                      "blocks": [
+                        {
+                          "type": "el",
+                          "tag": "div",
+                          "className": "border rounded p-3 mb-3",
+                          "blocks": [
+                            {
+                              "type": "el",
+                              "tag": "div",
+                              "className": "d-flex justify-content-between align-items-center mb-2",
+                              "blocks": [
+                                {"type":"el","tag":"span","className":"fw-bold","text":"{ordinal} Successor Executor"},
+                                {
+                                  "type": "button",
+                                  "className": "btn btn-sm btn-link text-danger p-0",
+                                  "text": "×",
+                                  "action": {"remove":true}
+                                }
+                              ]
+                            },
+                            {
+                              "type": "el",
+                              "tag": "div",
+                              "className": "row",
+                              "blocks": [
+                                {
+                                  "type": "select",
+                                  "key": "successor_executor",
+                                  "field": "@.successor_agent_to_serve",
+                                  "className": "col-md-6 mb-3",
+                                  "label": "Select the person you want to serve:",
+                                  "placeholder": "Select Executor...",
+                                  "options": [{"from":"executors","arg":"client"}],
+                                  "unique": [
+                                    "will_info.initial_executors.*.initial_executor",
+                                    "will_info.initial_executors.*.co_executor",
+                                    "will_info.successor_executors.*.successor_agent_to_serve",
+                                    "will_info.successor_executors.*.second_successor_coagent_to_serve"
+                                  ]
+                                },
+                                {
+                                  "type": "select",
+                                  "key": "successor_co_executor",
+                                  "field": "@.second_successor_coagent_to_serve",
+                                  "className": "col-md-6 mb-3",
+                                  "label": "If you want to appoint a second person to serve as Successor Executor, select them here:",
+                                  "placeholder": "None",
+                                  "options": [{"from":"executors","arg":"client"}],
+                                  "unique": [
+                                    "will_info.initial_executors.*.initial_executor",
+                                    "will_info.initial_executors.*.co_executor",
+                                    "will_info.successor_executors.*.successor_agent_to_serve",
+                                    "will_info.successor_executors.*.second_successor_coagent_to_serve"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "button",
+                      "className": "btn btn-outline-primary",
+                      "text": "+ Add Successor Executor",
+                      "action": {"add":"will_info.successor_executors"}
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {"twoPerson":true},
+      "blocks": [
+        {
+          "type": "heading",
+          "level": 4,
+          "className": "mt-4 border-bottom pb-2",
+          "text": "Executors in {joined:spouse_info|Second Person}'s Will"
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "The Executor(s) are the person or people {joined:spouse_info|Second Person} wants to manage the distribution of {joined:spouse_info|Second Person}'s estate after having passed."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "{joined:spouse_info|Second Person} may select Co-Executors (more than one person) to serve at the same time. Decisions of Co-Executors would be made jointly by mutual consent."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": [
+            "This ",
+            {"text":"Pourover Will","showIf":{"flag":"isTrust"}},
+            {"text":"Will","showIf":{"flag":"isTrust","is":false}},
+            " provides for Independent Administration, which means {joined:spouse_info|Second Person}'s Executors will have the ability to act without pre-approval or permission of a Court."
+          ]
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "The initial Executor will serve first; you may select one initial Executor to serve alone, or two initial Co-Executors to serve at the same time."
+        },
+        {
+          "type": "text",
+          "className": "text-muted",
+          "text": "Please understand that a probate will not be required and you will not need the Pourover Will or to appoint an Executor if your Revocable Trust is properly funded, so these appointments are simply a safety measure.",
+          "showIf": {"flag":"isTrust"}
+        },
+        {
+          "type": "radio",
+          "key": "spouse_sole_executor_shortcut",
+          "field": "will_info.name_first_principal_as_executor",
+          "showIf": {"twoPerson":true},
+          "label": "Does {joined:spouse_info|Second Person} want to name {client} as their sole executor, if {client} survives them?",
+          "name": "soleExec_spouse",
+          "inline": true,
+          "default": "",
+          "options": [{"value":"Yes","label":"Yes","attr":null},{"value":"No","label":"No","attr":null}],
+          "onSet": [
+            {
+              "run": "soleExecutor",
+              "args": {"answer":"will_info.name_first_principal_as_executor","list":"will_info.spouse_initial_executors","other":"client"}
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "showIf": {"any":[{"twoPerson":false},{"field":"will_info.name_first_principal_as_executor","equals":"No"}]},
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "label",
+              "className": "form-label fw-bold",
+              "text": "Executors for {joined:spouse_info|Second Person}'s Will:"
+            },
+            {
+              "type": "card",
+              "collapse": "exec-spouse",
+              "headerClassName": "card-header bg-primary text-white d-flex justify-content-between align-items-center",
+              "header": [
+                {"type":"el","tag":"span","text":"Select Executors Below"},
+                {"type":"el","tag":"span","text":"{toggle:exec-spouse}"}
+              ],
+              "blocks": [
+                {
+                  "type": "repeat",
+                  "field": "will_info.spouse_initial_executors",
+                  "default": [],
+                  "newItem": {"initial_executor":"","co_executor":""},
+                  "blocks": [
+                    {
+                      "type": "el",
+                      "tag": "div",
+                      "className": "border rounded p-3 mb-3",
+                      "blocks": [
+                        {
+                          "type": "el",
+                          "tag": "div",
+                          "className": "d-flex justify-content-between align-items-center mb-2",
+                          "blocks": [
+                            {"type":"el","tag":"span","className":"fw-bold","text":"{ordinal} Initial Executor"},
+                            {
+                              "type": "button",
+                              "className": "btn btn-sm btn-link text-danger p-0",
+                              "text": "×",
+                              "action": {"remove":true}
+                            }
+                          ]
+                        },
+                        {
+                          "type": "el",
+                          "tag": "div",
+                          "className": "row",
+                          "blocks": [
+                            {
+                              "type": "select",
+                              "key": "spouse_initial_executor",
+                              "field": "@.initial_executor",
+                              "className": "col-md-6 mb-3",
+                              "label": "Select the person you want to serve as Initial Executor:",
+                              "placeholder": "Select Executor...",
+                              "options": [{"from":"executors","arg":"spouse"}],
+                              "unique": [
+                                "will_info.spouse_initial_executors.*.initial_executor",
+                                "will_info.spouse_initial_executors.*.co_executor",
+                                "will_info.spouse_successor_executors.*.successor_agent_to_serve",
+                                "will_info.spouse_successor_executors.*.second_successor_coagent_to_serve"
+                              ]
+                            },
+                            {
+                              "type": "select",
+                              "key": "spouse_co_executor",
+                              "field": "@.co_executor",
+                              "className": "col-md-6 mb-3",
+                              "label": "If you want to appoint a second person to serve at the same time as the Initial Agent, select them here:",
+                              "placeholder": "None",
+                              "options": [{"from":"executors","arg":"spouse"}],
+                              "unique": [
+                                "will_info.spouse_initial_executors.*.initial_executor",
+                                "will_info.spouse_initial_executors.*.co_executor",
+                                "will_info.spouse_successor_executors.*.successor_agent_to_serve",
+                                "will_info.spouse_successor_executors.*.second_successor_coagent_to_serve"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "className": "btn btn-outline-primary mb-2",
+                  "text": "+ Add Initial Executor",
+                  "action": {"add":"will_info.spouse_initial_executors"}
+                },
+                {"type":"error","field":"will_info.spouse_initial_executors","className":"text-danger small mb-2"},
+                {"type":"divider","className":"my-3"},
+                {
+                  "type": "text",
+                  "className": "text-muted",
+                  "text": "The successor Executors will serve if all of the initial Executors are unable to serve. These successor Executors will serve in the order they are entered. Successor Executors are not required, but are usually recommended."
+                },
+                {
+                  "type": "el",
+                  "tag": "label",
+                  "className": "form-label",
+                  "text": "Do you want to appoint successor Executors for {joined:spouse_info|Second Person}'s Will?"
+                },
+                {
+                  "type": "radio",
+                  "key": "spouse_has_successor_executors",
+                  "field": "will_info.spouse_has_successor_executors",
+                  "className": "mb-3",
+                  "name": "hasSuccessorExecutors_spouse",
+                  "inline": true,
+                  "group": false,
+                  "default": "",
+                  "options": [{"value":"Yes","label":"Yes","attr":null},{"value":"No","label":"No","attr":null}]
+                },
+                {
+                  "type": "el",
+                  "tag": "div",
+                  "showIf": {"field":"will_info.spouse_has_successor_executors","equals":"Yes"},
+                  "blocks": [
+                    {
+                      "type": "repeat",
+                      "field": "will_info.spouse_successor_executors",
+                      "default": [],
+                      "newItem": {"successor_agent_to_serve":"","second_successor_coagent_to_serve":""},
+                      "blocks": [
+                        {
+                          "type": "el",
+                          "tag": "div",
+                          "className": "border rounded p-3 mb-3",
+                          "blocks": [
+                            {
+                              "type": "el",
+                              "tag": "div",
+                              "className": "d-flex justify-content-between align-items-center mb-2",
+                              "blocks": [
+                                {"type":"el","tag":"span","className":"fw-bold","text":"{ordinal} Successor Executor"},
+                                {
+                                  "type": "button",
+                                  "className": "btn btn-sm btn-link text-danger p-0",
+                                  "text": "×",
+                                  "action": {"remove":true}
+                                }
+                              ]
+                            },
+                            {
+                              "type": "el",
+                              "tag": "div",
+                              "className": "row",
+                              "blocks": [
+                                {
+                                  "type": "select",
+                                  "key": "spouse_successor_executor",
+                                  "field": "@.successor_agent_to_serve",
+                                  "className": "col-md-6 mb-3",
+                                  "label": "Select the person you want to serve:",
+                                  "placeholder": "Select Executor...",
+                                  "options": [{"from":"executors","arg":"spouse"}],
+                                  "unique": [
+                                    "will_info.spouse_initial_executors.*.initial_executor",
+                                    "will_info.spouse_initial_executors.*.co_executor",
+                                    "will_info.spouse_successor_executors.*.successor_agent_to_serve",
+                                    "will_info.spouse_successor_executors.*.second_successor_coagent_to_serve"
+                                  ]
+                                },
+                                {
+                                  "type": "select",
+                                  "key": "spouse_successor_co_executor",
+                                  "field": "@.second_successor_coagent_to_serve",
+                                  "className": "col-md-6 mb-3",
+                                  "label": "If you want to appoint a second person to serve as Successor Executor, select them here:",
+                                  "placeholder": "None",
+                                  "options": [{"from":"executors","arg":"spouse"}],
+                                  "unique": [
+                                    "will_info.spouse_initial_executors.*.initial_executor",
+                                    "will_info.spouse_initial_executors.*.co_executor",
+                                    "will_info.spouse_successor_executors.*.successor_agent_to_serve",
+                                    "will_info.spouse_successor_executors.*.second_successor_coagent_to_serve"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "button",
+                      "className": "btn btn-outline-primary",
+                      "text": "+ Add Successor Executor",
+                      "action": {"add":"will_info.spouse_successor_executors"}
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

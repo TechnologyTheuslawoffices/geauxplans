@@ -108,7 +108,16 @@ export type Block =
   | (Base & { type: 'text'; text: Inline })
   | (Base & { type: 'divider' })
   | (Base & { type: 'group'; blocks: Block[] })
-  | (Base & { type: 'el'; tag: string; style?: Record<string, string>; id?: string; text?: Inline; blocks?: Block[] })
+  | (Base & {
+      type: 'el';
+      tag: string;
+      style?: Record<string, string>;
+      id?: string;
+      /** Other fixed HTML attributes (e.g. a read-only input's value, readOnly, disabled). */
+      attrs?: Record<string, unknown>;
+      text?: Inline;
+      blocks?: Block[];
+    })
   | (Base & { type: 'list'; style?: Record<string, string>; ordered?: boolean; items: (Inline | { text: Inline; showIf?: Cond })[] })
   | (Base & {
       type: 'card';
@@ -129,6 +138,13 @@ export type Block =
       /** The blank entry an "add" button appends. `{now}` becomes the time in ms. */
       newItem?: Record<string, unknown>;
       default?: unknown[];
+    })
+  | (Base & {
+      type: 'rows';
+      /** A named list of display rows (ROWS in sources.ts); the blocks are drawn once per row, `@.x` reading the row. */
+      from: string;
+      arg?: string;
+      blocks: Block[];
     })
   | (QuestionBase & {
       type: 'input';
@@ -213,6 +229,8 @@ export interface Scope {
   item?: any;
   index?: number;
   parent?: Scope;
+  /** A display row (a `rows` block): `@.x` reads the row itself, not the answers. */
+  row?: boolean;
 }
 
 export const TOP: Scope = { path: '' };
@@ -283,6 +301,7 @@ export function setAnswer(data: any, path: string, value: unknown): any {
 
 /** Read an answer in the page's environment (`ui.` reads screen state). */
 export function read(env: Env, field: string): any {
+  if (env.scope.row && (field === '@' || field.startsWith('@.'))) return getAnswer(env.scope.item, field.slice(2));
   const path = resolve(field, env.scope);
   if (path.startsWith('ui.')) return getAnswer(env.ctx.ui, path.slice(3));
   return getAnswer(env.ctx.data, path);
