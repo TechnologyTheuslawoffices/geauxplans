@@ -1,0 +1,618 @@
+{
+  "page": "personal_info",
+  "title": "Personal Information",
+  "checks": [
+    {
+      "error": "personal_info.first_name",
+      "when": {
+        "field": "personal_info.first_name",
+        "truthy": false
+      },
+      "message": "First name is required"
+    },
+    {
+      "error": "personal_info.surname",
+      "when": {
+        "field": "personal_info.surname",
+        "truthy": false
+      },
+      "message": "Last name is required"
+    },
+    {
+      "error": "personal_info.date_of_birth",
+      "when": {
+        "field": "personal_info.date_of_birth",
+        "truthy": false
+      },
+      "message": "Date of birth is required"
+    },
+    {
+      "error": "personal_info.gender",
+      "when": {
+        "field": "personal_info.gender",
+        "truthy": false
+      },
+      "message": "Gender is required"
+    },
+    {
+      "error": "personal_info.street_address",
+      "when": {
+        "field": "personal_info.street_address",
+        "truthy": false
+      },
+      "message": "Street address is required"
+    },
+    {
+      "error": "personal_info.city",
+      "when": {
+        "field": "personal_info.city",
+        "truthy": false
+      },
+      "message": "City is required"
+    },
+    {
+      "error": "personal_info.state",
+      "when": {
+        "field": "personal_info.state",
+        "truthy": false
+      },
+      "message": "State is required"
+    },
+    {
+      "error": "personal_info.zip",
+      "when": {
+        "field": "personal_info.zip",
+        "truthy": false
+      },
+      "message": "ZIP code is required"
+    },
+    {
+      "error": "personal_info.zip",
+      "when": {
+        "all": [
+          {
+            "field": "personal_info.zip",
+            "truthy": true
+          },
+          {
+            "not": {
+              "field": "personal_info.zip",
+              "matches": "^\\d{5}$"
+            }
+          }
+        ]
+      },
+      "message": "ZIP must be 5 digits"
+    },
+    {
+      "error": "personal_info.parish",
+      "when": {
+        "field": "personal_info.parish",
+        "truthy": false
+      },
+      "message": "Parish is required"
+    },
+    {
+      "error": "personal_info.phone_number",
+      "when": {
+        "field": "personal_info.phone_number",
+        "truthy": false
+      },
+      "message": "Phone number is required"
+    },
+    {
+      "error": "personal_info.last_4_ssn_digits",
+      "when": {
+        "field": "personal_info.last_4_ssn_digits",
+        "truthy": false
+      },
+      "message": "Last 4 SSN digits required"
+    },
+    {
+      "error": "personal_info.last_4_ssn_digits",
+      "when": {
+        "all": [
+          {
+            "field": "personal_info.last_4_ssn_digits",
+            "truthy": true
+          },
+          {
+            "not": {
+              "field": "personal_info.last_4_ssn_digits",
+              "matches": "^\\d{4}$"
+            }
+          }
+        ]
+      },
+      "message": "Must be exactly 4 digits"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        "{step}. ",
+        {
+          "text": "Personal Information for First Person",
+          "showIf": {
+            "flag": "twoPerson"
+          }
+        },
+        {
+          "text": "Personal Information",
+          "showIf": {
+            "flag": "twoPerson",
+            "is": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": [
+        {
+          "text": "Enter the personal information for both persons granting powers of attorney.",
+          "showIf": {
+            "flag": "isPOA2Person"
+          }
+        },
+        {
+          "text": "Enter the personal information about the persons creating this estate plan here.",
+          "showIf": {
+            "all": [
+              {
+                "flag": "isPOA2Person",
+                "is": false
+              },
+              {
+                "flag": "twoPerson"
+              }
+            ]
+          }
+        },
+        {
+          "text": "Enter your personal information below.",
+          "showIf": {
+            "flag": "twoPerson",
+            "is": false
+          }
+        }
+      ],
+      "className": "text-muted"
+    },
+    {
+      "type": "text",
+      "text": "Select if you and the second person creating this plan together are unmarried life partners. Otherwise, GeauxPlans will assume you are legally married.",
+      "className": "text-muted",
+      "showIf": {
+        "all": [
+          {
+            "flag": "twoPerson"
+          },
+          {
+            "flag": "isPOA",
+            "is": false
+          }
+        ]
+      }
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "First Principal",
+      "className": "mt-4 mb-3 text-primary",
+      "showIf": {
+        "flag": "isPOA2Person"
+      }
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row mb-3",
+      "blocks": [
+        {
+          "type": "input",
+          "field": "personal_info.first_name",
+          "label": "First Name",
+          "className": "col-md-3",
+          "default": "",
+          "required": true
+        },
+        {
+          "type": "input",
+          "field": "personal_info.middle_name",
+          "label": "Middle Name",
+          "className": "col-md-3",
+          "default": ""
+        },
+        {
+          "type": "input",
+          "field": "personal_info.surname",
+          "label": "Last Name",
+          "className": "col-md-3",
+          "default": "",
+          "required": true
+        },
+        {
+          "type": "select",
+          "field": "personal_info.suffix",
+          "label": "Suffix",
+          "className": "col-md-3",
+          "placeholder": "None",
+          "options": [
+            {
+              "from": "suffixes"
+            }
+          ],
+          "default": ""
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row mb-3",
+      "blocks": [
+        {
+          "type": "input",
+          "field": "personal_info.date_of_birth",
+          "label": "Date of Birth",
+          "className": "col-md-6",
+          "default": "",
+          "required": true,
+          "inputType": "date"
+        },
+        {
+          "type": "select",
+          "field": "personal_info.gender",
+          "label": "Gender",
+          "className": "col-md-6",
+          "placeholder": "Select...",
+          "options": [
+            {
+              "value": "Male",
+              "label": "Male"
+            },
+            {
+              "value": "Female",
+              "label": "Female"
+            }
+          ],
+          "default": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row mb-3",
+      "blocks": [
+        {
+          "type": "input",
+          "field": "personal_info.street_address",
+          "label": "Street Address",
+          "className": "col-md-6",
+          "default": "",
+          "required": true
+        },
+        {
+          "type": "input",
+          "field": "personal_info.street_address_2",
+          "label": "Street Address 2",
+          "className": "col-md-6",
+          "default": "",
+          "placeholder": "Apt, Suite, Unit, etc."
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row mb-3",
+      "blocks": [
+        {
+          "type": "input",
+          "field": "personal_info.city",
+          "label": "City",
+          "className": "col-md-3",
+          "default": "",
+          "required": true,
+          "autoComplete": "off",
+          "datalist": {
+            "id": "gp-la-cities",
+            "from": "laCities",
+            "arg": "personal_info.parish",
+            "showIf": {
+              "field": "personal_info.state",
+              "equals": "Louisiana"
+            }
+          },
+          "onSet": [
+            {
+              "run": "cityParish",
+              "args": {
+                "city": "personal_info.city",
+                "state": "personal_info.state",
+                "parish": "personal_info.parish"
+              }
+            }
+          ]
+        },
+        {
+          "type": "select",
+          "field": "personal_info.state",
+          "label": "State",
+          "className": "col-md-3",
+          "placeholder": "Select State...",
+          "options": [
+            {
+              "from": "usStates"
+            }
+          ],
+          "default": "Louisiana",
+          "required": true
+        },
+        {
+          "type": "input",
+          "field": "personal_info.zip",
+          "label": "ZIP Code",
+          "className": "col-md-3",
+          "default": "",
+          "required": true,
+          "maxLength": 5
+        },
+        {
+          "type": "county",
+          "field": "personal_info.parish",
+          "stateField": "personal_info.state",
+          "label": "{parishWord:personal_info.state}",
+          "required": true,
+          "className": "col-md-3",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row mb-3",
+      "blocks": [
+        {
+          "type": "input",
+          "field": "personal_info.phone_number",
+          "label": "Phone Number",
+          "className": "col-md-6",
+          "default": "",
+          "required": true,
+          "inputType": "tel",
+          "format": "phone",
+          "placeholder": "(504) 555-1234"
+        },
+        {
+          "type": "input",
+          "field": "personal_info.last_4_ssn_digits",
+          "label": "Last 4 Digits of SSN",
+          "className": "col-md-6",
+          "default": "",
+          "required": true,
+          "format": "digits",
+          "maxLength": 4,
+          "placeholder": "XXXX"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "flag": "isPOA2Person"
+      },
+      "blocks": [
+        {
+          "type": "divider",
+          "className": "my-4"
+        },
+        {
+          "type": "heading",
+          "level": 4,
+          "text": "Second Principal",
+          "className": "mb-3 text-primary"
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row mb-3",
+          "blocks": [
+            {
+              "type": "input",
+              "field": "spouse_info.first_name",
+              "label": "First Name",
+              "className": "col-md-3",
+              "default": "",
+              "required": true
+            },
+            {
+              "type": "input",
+              "field": "spouse_info.middle_name",
+              "label": "Middle Name",
+              "className": "col-md-3",
+              "default": ""
+            },
+            {
+              "type": "input",
+              "field": "spouse_info.surname",
+              "label": "Last Name",
+              "className": "col-md-3",
+              "default": "",
+              "required": true
+            },
+            {
+              "type": "select",
+              "field": "spouse_info.suffix",
+              "label": "Suffix",
+              "className": "col-md-3",
+              "placeholder": "None",
+              "options": [
+                {
+                  "from": "suffixes"
+                }
+              ],
+              "default": ""
+            }
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row mb-3",
+          "blocks": [
+            {
+              "type": "input",
+              "field": "spouse_info.date_of_birth",
+              "label": "Date of Birth",
+              "className": "col-md-6",
+              "default": "",
+              "required": true,
+              "inputType": "date"
+            },
+            {
+              "type": "select",
+              "field": "spouse_info.gender",
+              "label": "Gender",
+              "className": "col-md-6",
+              "placeholder": "Select...",
+              "options": [
+                {
+                  "value": "Male",
+                  "label": "Male"
+                },
+                {
+                  "value": "Female",
+                  "label": "Female"
+                }
+              ],
+              "default": "",
+              "required": true
+            }
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row mb-3",
+          "blocks": [
+            {
+              "type": "input",
+              "field": "spouse_info.phone_number",
+              "label": "Phone Number",
+              "className": "col-md-6",
+              "default": "",
+              "required": true,
+              "inputType": "tel",
+              "format": "phone",
+              "placeholder": "(504) 555-1234"
+            },
+            {
+              "type": "input",
+              "field": "spouse_info.last_4_ssn_digits",
+              "label": "Last 4 Digits of SSN",
+              "className": "col-md-6",
+              "default": "",
+              "required": true,
+              "format": "digits",
+              "maxLength": 4,
+              "placeholder": "XXXX"
+            }
+          ]
+        },
+        {
+          "type": "checkbox",
+          "field": "spouse_info.same_address_as_primary",
+          "id": "same_address_as_primary",
+          "text": "Same address as first principal",
+          "default": true
+        },
+        {
+          "type": "group",
+          "showIf": {
+            "field": "spouse_info.same_address_as_primary",
+            "truthy": false
+          },
+          "blocks": [
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "row mb-3",
+              "blocks": [
+                {
+                  "type": "input",
+                  "field": "spouse_info.street_address",
+                  "label": "Street Address",
+                  "className": "col-md-6",
+                  "default": "",
+                  "required": true
+                },
+                {
+                  "type": "input",
+                  "field": "spouse_info.street_address_2",
+                  "label": "Street Address 2",
+                  "className": "col-md-6",
+                  "default": "",
+                  "placeholder": "Apt, Suite, Unit, etc."
+                }
+              ]
+            },
+            {
+              "type": "el",
+              "tag": "div",
+              "className": "row mb-3",
+              "blocks": [
+                {
+                  "type": "input",
+                  "field": "spouse_info.city",
+                  "label": "City",
+                  "className": "col-md-3",
+                  "default": "",
+                  "required": true
+                },
+                {
+                  "type": "select",
+                  "field": "spouse_info.state",
+                  "label": "State",
+                  "className": "col-md-3",
+                  "placeholder": "Select State...",
+                  "options": [
+                    {
+                      "from": "usStates"
+                    }
+                  ],
+                  "default": "Louisiana",
+                  "required": true
+                },
+                {
+                  "type": "input",
+                  "field": "spouse_info.zip",
+                  "label": "ZIP Code",
+                  "className": "col-md-3",
+                  "default": "",
+                  "required": true,
+                  "maxLength": 5
+                },
+                {
+                  "type": "county",
+                  "field": "spouse_info.parish",
+                  "stateField": "spouse_info.state",
+                  "label": "{parishWord:spouse_info.state}",
+                  "required": true,
+                  "className": "col-md-3",
+                  "default": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

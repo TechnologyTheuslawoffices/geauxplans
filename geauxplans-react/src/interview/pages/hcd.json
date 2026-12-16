@@ -19,7 +19,7 @@
     { "type": "text", "className": "text-muted mb-3", "text": "For {client}, select whether to withdraw life support entirely or choose which support options to permit:" },
     {
       "type": "select",
-      "id": "client_life_support",
+      "key": "client_life_support",
       "field": "hcd.life_support_option",
       "fills": ["GeauxHCDClientNone", "GeauxClientHCDs"],
       "label": "Life Support Preference",
@@ -42,7 +42,7 @@
         },
         {
           "type": "checkboxes",
-          "id": "client_hcds",
+          "key": "client_hcds",
           "field": "hcd.client_hcds",
           "fills": ["GeauxClientHCDs"],
           "options": [
@@ -62,7 +62,7 @@
         { "type": "text", "className": "text-muted mb-3", "text": "For {spouse}, select whether to withdraw life support entirely or choose which support options to permit:" },
         {
           "type": "select",
-          "id": "spouse_life_support",
+          "key": "spouse_life_support",
           "field": "spouse_hcd.life_support_option",
           "fills": ["GeauxHCDSpouseNone", "GeauxSpouseHCDs"],
           "label": "Life Support Preference",
@@ -80,7 +80,7 @@
           "blocks": [
             {
               "type": "checkboxes",
-              "id": "spouse_hcds",
+              "key": "spouse_hcds",
               "field": "spouse_hcd.spouse_hcds",
               "fills": ["GeauxSpouseHCDs"],
               "options": [

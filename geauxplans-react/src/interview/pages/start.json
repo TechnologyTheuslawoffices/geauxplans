@@ -1,0 +1,184 @@
+{
+  "page": "start",
+  "title": "Estate Plan Document Selection",
+  "blocks": [
+    {
+      "type": "text",
+      "text": "*Estate Plan Document Selection*",
+      "className": "text-muted"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "{step}. {formTitle}"
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "flag": "isTrust"
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "text": "**Welcome to GeauxPlans**"
+        },
+        {
+          "type": "text",
+          "text": "You're about to take the first step in reviewing and securing your estate plan—great job."
+        },
+        {
+          "type": "text",
+          "text": "Your custom estate plan typically includes:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "A **Revocable Living Trust** to hold your assets and avoid probate",
+            "A **Pourover Will** as a back-up for anything not yet in your trust",
+            "A **Financial Power of Attorney** and **Medical Power of Attorney**",
+            "An **Advance Directive (Living Will)**",
+            "An **Act of Donation for your home** (if applicable)"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Throughout this process, we'll help you:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Identify key people (like trustees, executors, and agents)",
+            "Understand which assets should be titled in your trust",
+            "Know what not to transfer to your trust. As a general rule, most assets should be transferred to your trust to avoid probate. However, ownership of certain assets—**like retirement plans and other qualified or tax-deferred investments**—should remain outside your trust)."
+          ]
+        },
+        {
+          "type": "text",
+          "text": "***No need to remember it all right now.*** We'll guide you step-by-step and explain everything as you go"
+        },
+        {
+          "type": "text",
+          "text": "Ready to get started? Let's Geaux!"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "all": [
+          {
+            "flag": "isTrust",
+            "is": false
+          },
+          {
+            "flag": "isWill"
+          }
+        ]
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "text": "**Welcome to GeauxPlans**"
+        },
+        {
+          "type": "text",
+          "text": "You're about to take the first step in reviewing and securing your estate plan—great job."
+        },
+        {
+          "type": "text",
+          "text": [
+            "Your custom estate plan includes",
+            {
+              "text": ", for each of you",
+              "showIf": {
+                "flag": "isWill2Person"
+              }
+            },
+            ":"
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "A **Last Will and Testament**, written under Louisiana law, that says who receives your property and who settles your succession",
+            "A **Financial Power of Attorney** and **Medical Power of Attorney**",
+            "An **Advance Directive (Living Will)** and a **HIPAA Release**",
+            "**Signing instructions** for completing your documents before a notary and two witnesses"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Throughout this process, we'll help you:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Identify key people (like your executor, agents, and a tutor for any minor children)",
+            "Decide who receives your property, and whether a beneficiary's share is given outright or held in trust until a certain age",
+            "Understand Louisiana rules such as forced heirship, which may give some children a share of your estate"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "***No need to remember it all right now.*** We'll guide you step-by-step and explain everything as you go"
+        },
+        {
+          "type": "text",
+          "text": "Ready to get started? Let's Geaux!"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "all": [
+          {
+            "flag": "isTrust",
+            "is": false
+          },
+          {
+            "flag": "isWill",
+            "is": false
+          },
+          {
+            "flag": "isPOA2Person"
+          }
+        ]
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The Power of Attorney Supplement for Two People includes a set of the following legal documents for two people:"
+        },
+        {
+          "type": "text",
+          "text": "**(1) Financial Power of Attorney;** **(2) Medical Power of Attorney;** **(3) Advanced Healthcare Directive (a/k/a \"Living Will\");** and **(4) HIPAA Release.**"
+        },
+        {
+          "type": "text",
+          "text": "The Power of Attorney Supplement for Two People is well suited for married couples or life partners who wish to authorize legal or financial decisions for each other, as well as access protected health information, consent to medical procedures, or make care arrangements if they are unable to do so. Successor or alternative Agents may also be named. The persons granting powers of attorney (the \"Principals\") need not name each other as their first choice of Agent and, instead, may choose to name another person, whether a friend of family member, as their initial Agent."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "The Power of Attorney (POA) Supplement to your estate plan is well suited for families with a young adult child or student who is over the age of eighteen (18), or families with an aging parent, or any other person who needs to authorize someone to act for them legally. The Power of Attorney Supplement includes a Financial Power of Attorney, a Medical Power of Attorney, and an Advanced Healthcare Directive (a/k/a \"Living Will\") for one person. These documents would authorize someone to make legal or financial decisions for yourself, an adult child, an aging parent, or any other person, as well as access protected health information, consent to medical procedures, or make care arrangements if the person granting the power is unable to do so.",
+      "showIf": {
+        "all": [
+          {
+            "flag": "isTrust",
+            "is": false
+          },
+          {
+            "flag": "isWill",
+            "is": false
+          },
+          {
+            "flag": "isPOA2Person",
+            "is": false
+          }
+        ]
+      }
+    }
+  ]
+}

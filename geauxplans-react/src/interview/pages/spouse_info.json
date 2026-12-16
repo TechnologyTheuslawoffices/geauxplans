@@ -1,0 +1,253 @@
+{
+  "page": "spouse_info",
+  "title": "Personal Information for the Second Person",
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": [
+        "{step}. Personal Information for ",
+        {
+          "text": "Second Principal",
+          "showIf": {
+            "flag": "isPOA"
+          }
+        },
+        {
+          "text": "Second Person",
+          "showIf": {
+            "flag": "isPOA",
+            "is": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": [
+        {
+          "text": "Enter the personal information about the second person granting powers of attorney (e.g., an adult child, aging parent, or other person):",
+          "showIf": {
+            "flag": "isPOA"
+          }
+        },
+        {
+          "text": "Enter the personal information for the second person creating this estate plan here.",
+          "showIf": {
+            "flag": "isPOA",
+            "is": false
+          }
+        }
+      ],
+      "className": "text-muted"
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row mb-3",
+      "blocks": [
+        {
+          "type": "input",
+          "field": "spouse_info.first_name",
+          "label": "First Name",
+          "className": "col-md-3",
+          "default": "",
+          "required": true
+        },
+        {
+          "type": "input",
+          "field": "spouse_info.middle_name",
+          "label": "Middle Name",
+          "className": "col-md-3",
+          "default": ""
+        },
+        {
+          "type": "input",
+          "field": "spouse_info.surname",
+          "label": "Last Name",
+          "className": "col-md-3",
+          "default": "",
+          "required": true
+        },
+        {
+          "type": "select",
+          "field": "spouse_info.suffix",
+          "label": "Suffix",
+          "className": "col-md-3",
+          "placeholder": "None",
+          "options": [
+            {
+              "from": "suffixes"
+            }
+          ],
+          "default": ""
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row mb-3",
+      "blocks": [
+        {
+          "type": "input",
+          "field": "spouse_info.date_of_birth",
+          "label": "Date of Birth",
+          "className": "col-md-6",
+          "default": "",
+          "required": true,
+          "inputType": "date"
+        },
+        {
+          "type": "select",
+          "field": "spouse_info.gender",
+          "label": "Gender",
+          "className": "col-md-6",
+          "placeholder": "Select...",
+          "options": [
+            {
+              "value": "Male",
+              "label": "Male"
+            },
+            {
+              "value": "Female",
+              "label": "Female"
+            }
+          ],
+          "default": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "el",
+      "tag": "div",
+      "className": "row mb-3",
+      "blocks": [
+        {
+          "type": "input",
+          "field": "spouse_info.phone_number",
+          "label": "Phone Number",
+          "className": "col-md-6",
+          "default": "",
+          "required": true,
+          "inputType": "tel",
+          "format": "phone",
+          "placeholder": "(504) 555-1234"
+        },
+        {
+          "type": "input",
+          "field": "spouse_info.last_4_ssn_digits",
+          "label": "Last 4 Digits of SSN",
+          "className": "col-md-6",
+          "default": "",
+          "required": true,
+          "format": "digits",
+          "maxLength": 4,
+          "placeholder": "XXXX"
+        }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "field": "spouse_info.same_address_as_primary",
+      "id": "same_address_as_primary",
+      "text": [
+        "Check here if this person has the same address as ",
+        {
+          "text": "{name:personal_info|the first principal}",
+          "showIf": {
+            "flag": "isPOA"
+          }
+        },
+        {
+          "text": "{name:personal_info|the first person}",
+          "showIf": {
+            "flag": "isPOA",
+            "is": false
+          }
+        }
+      ],
+      "default": true
+    },
+    {
+      "type": "group",
+      "showIf": {
+        "field": "spouse_info.same_address_as_primary",
+        "truthy": false
+      },
+      "blocks": [
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row mb-3",
+          "blocks": [
+            {
+              "type": "input",
+              "field": "spouse_info.street_address",
+              "label": "Street Address",
+              "className": "col-md-6",
+              "default": "",
+              "required": true
+            },
+            {
+              "type": "input",
+              "field": "spouse_info.street_address_2",
+              "label": "Street Address 2",
+              "className": "col-md-6",
+              "default": "",
+              "placeholder": "Apt, Suite, Unit, etc."
+            }
+          ]
+        },
+        {
+          "type": "el",
+          "tag": "div",
+          "className": "row mb-3",
+          "blocks": [
+            {
+              "type": "input",
+              "field": "spouse_info.city",
+              "label": "City",
+              "className": "col-md-3",
+              "default": "",
+              "required": true
+            },
+            {
+              "type": "select",
+              "field": "spouse_info.state",
+              "label": "State",
+              "className": "col-md-3",
+              "placeholder": "Select State...",
+              "options": [
+                {
+                  "from": "usStates"
+                }
+              ],
+              "default": "Louisiana",
+              "required": true
+            },
+            {
+              "type": "input",
+              "field": "spouse_info.zip",
+              "label": "ZIP Code",
+              "className": "col-md-3",
+              "default": "",
+              "required": true,
+              "maxLength": 5
+            },
+            {
+              "type": "county",
+              "field": "spouse_info.parish",
+              "stateField": "spouse_info.state",
+              "label": "{parishWord:spouse_info.state}",
+              "required": true,
+              "className": "col-md-3",
+              "default": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

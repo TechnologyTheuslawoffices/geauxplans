@@ -1,0 +1,245 @@
+{
+  "page": "plan_contents",
+  "title": "Plan Contents",
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "{step}. Plan Contents"
+    },
+    {
+      "type": "text",
+      "text": {
+        "tag": "em",
+        "text": "**In the following steps you will enter information to create the following documents:**"
+      }
+    },
+    {
+      "type": "list",
+      "className": "mb-4",
+      "style": {
+        "listStyleType": "disc",
+        "paddingLeft": "2.5rem"
+      },
+      "items": [
+        {
+          "text": {
+            "tag": "em",
+            "text": "Revocable Living Trust"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Pourover Last Will and Testament"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Durable Financial Power of Attorney"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Advance Healthcare Directive (a/k/a Living Will)"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "HIPAA Release"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Act of Donation of Principal Residence"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Extract of Trust"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Certificate of Trust"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Trust Funding Guide"
+          },
+          "showIf": {
+            "flag": "isTrust"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Last Will and Testament"
+          },
+          "showIf": {
+            "any": [
+              {
+                "flag": "isWill"
+              },
+              {
+                "flag": "isMinorChild"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Will Attestation"
+          },
+          "showIf": {
+            "any": [
+              {
+                "flag": "isWill"
+              },
+              {
+                "flag": "isMinorChild"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Durable Financial Power of Attorney"
+          },
+          "showIf": {
+            "any": [
+              {
+                "flag": "isWill"
+              },
+              {
+                "flag": "isMinorChild"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Durable Medical Power of Attorney"
+          },
+          "showIf": {
+            "any": [
+              {
+                "flag": "isWill"
+              },
+              {
+                "flag": "isMinorChild"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Advance Healthcare Directive (a/k/a Living Will)"
+          },
+          "showIf": {
+            "any": [
+              {
+                "flag": "isWill"
+              },
+              {
+                "flag": "isMinorChild"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "HIPAA Release"
+          },
+          "showIf": {
+            "any": [
+              {
+                "flag": "isWill"
+              },
+              {
+                "flag": "isMinorChild"
+              }
+            ]
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Durable Financial Power of Attorney"
+          },
+          "showIf": {
+            "flag": "isPOA"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Durable Medical Power of Attorney"
+          },
+          "showIf": {
+            "flag": "isPOA"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "Advance Healthcare Directive (a/k/a Living Will)"
+          },
+          "showIf": {
+            "flag": "isPOA"
+          }
+        },
+        {
+          "text": {
+            "tag": "em",
+            "text": "HIPAA Release"
+          },
+          "showIf": {
+            "flag": "isPOA"
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "If you wish to add, remove, or edit personal information about any person to be included in your GeauxPlan, simply return to the previous steps. Your revisions will then be available in the following steps."
+    }
+  ]
+}

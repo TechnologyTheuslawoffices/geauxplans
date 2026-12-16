@@ -1,6 +1,6 @@
 import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import QuestionPage, { PageDef } from './QuestionPage';
+import type { PageDef } from './engine';
+import { ctxFor, drawLegacy, drawList } from './parity';
 import hcd from './pages/hcd.json';
 
 /**
@@ -144,16 +144,16 @@ describe('healthcare directive page from hcd.json', () => {
   for (const twoPerson of [false, true]) {
     for (const [name, data] of STATES) {
       it(`matches the hand-written page (${twoPerson ? 'two people' : 'one person'}, ${name})`, () => {
-        const legacy = renderToStaticMarkup(
+        const legacy = drawLegacy(
           <Legacy formData={data} isTwoPerson={twoPerson} step={9} principal="John Michael Smith" second="Mary" />
         );
-        const fromList = renderToStaticMarkup(
-          <QuestionPage
-            def={hcd as PageDef}
-            data={data}
-            context={{ step: 9, client: 'John Michael Smith', spouse: 'Mary', twoPerson }}
-            onChange={noop}
-          />
+        const people = {
+          personal_info: { first_name: 'John', middle_name: 'Michael', surname: 'Smith' },
+          spouse_info: { first_name: 'Mary' },
+        };
+        const fromList = drawList(
+          hcd as PageDef,
+          ctxFor({ ...data, ...people }, twoPerson ? 'willBasedEstatePlan2Person' : 'willBasedEstatePlan', { step: 9 })
         );
         expect(fromList).toBe(legacy);
       });
