@@ -12,7 +12,8 @@ import { LegacyPage, legacyErrors } from './legacy/LegacyPages';
  * answers must be the ones the interview always started with.
  */
 
-type Variant = [name: string, change: (d: any) => any];
+/** A name, a change to the answers, and optional screen state (`ui.*`). */
+type Variant = [name: string, change: (d: any) => any, ui?: { hasOtherParties?: string; collapsed?: Record<string, boolean> }];
 const set = (pairs: Record<string, unknown>) => (d: any) =>
   Object.entries(pairs).reduce((acc, [k, v]) => setAnswer(acc, k, v), d);
 
@@ -38,8 +39,8 @@ function datasets(page: string): Variant[] {
   const extra = [...COMMON, ...(BY_PAGE[page] || [])];
   return [
     ...base,
-    ...extra.map(([n, f]) => [`${n} (blank)`, (d: any) => f(d)] as Variant),
-    ...extra.map(([n, f]) => [`${n} (sample)`, () => f(TEST_PREFILL_DATA)] as Variant),
+    ...extra.map(([n, f, ui]) => [`${n} (blank)`, (d: any) => f(d), ui] as Variant),
+    ...extra.map(([n, f, ui]) => [`${n} (sample)`, () => f(TEST_PREFILL_DATA), ui] as Variant),
   ];
 }
 
@@ -55,23 +56,32 @@ for (const [page, def] of Object.entries(PAGES)) {
     for (const formType of Object.keys(FORM_TYPES)) {
       const plan = FORM_TYPES[formType];
       if (!plan.pages.includes(page)) continue;
-      for (const [name, make] of datasets(page)) {
+      for (const [name, make, uiState] of datasets(page)) {
         const data = make(initialFormData);
-        const props = { page, formData: data, formType, pages: plan.pages, formTitle: plan.title };
+        const ui = { hasOtherParties: '', collapsed: {}, ...uiState };
+        const props = {
+          page,
+          formData: data,
+          formType,
+          pages: plan.pages,
+          formTitle: plan.title,
+          hasOtherParties: ui.hasOtherParties,
+          collapsedAgentPanels: ui.collapsed,
+        };
         const errors = legacyErrors(props);
 
         it(`draws the same (${formType}, ${name})`, () => {
-          const ctx = ctxFor(data, formType, { step: step(formType, page), vars: { formTitle: plan.title } });
+          const ctx = ctxFor(data, formType, { step: step(formType, page), ui, vars: { formTitle: plan.title } });
           expect(drawList(def, ctx)).toBe(drawLegacy(<LegacyPage {...props} />));
         });
 
         it(`draws the same with its errors showing (${formType}, ${name})`, () => {
-          const ctx = ctxFor(data, formType, { step: step(formType, page), errors, vars: { formTitle: plan.title } });
+          const ctx = ctxFor(data, formType, { step: step(formType, page), errors, ui, vars: { formTitle: plan.title } });
           expect(drawList(def, ctx)).toBe(drawLegacy(<LegacyPage {...props} errors={errors} />));
         });
 
         it(`raises the same errors (${formType}, ${name})`, () => {
-          expect(runChecks(def, ctxFor(data, formType))).toEqual(errors);
+          expect(runChecks(def, ctxFor(data, formType, { ui }))).toEqual(errors);
         });
       }
     }
