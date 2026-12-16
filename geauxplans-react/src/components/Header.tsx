@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useIsStaff } from '../hooks/useIsStaff';
 
 const Header: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSticky, setIsSticky] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
+  const isStaff = useIsStaff();
   const { cart } = useCart();
 
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -185,6 +187,7 @@ const Header: React.FC = () => {
                         if ((e.target as HTMLElement).closest('a, button')) setAccountMenuOpen(false);
                       }}
                     >
+                      {isStaff && <li><Link to="/my-account/admin">Admin</Link></li>}
                       <li><Link to="/my-account">Dashboard</Link></li>
                       <li><Link to="/my-account/my-estate-planning">Estate Plan</Link></li>
                       <li><Link to="/my-account/edit-account">Edit Profile</Link></li>
@@ -261,6 +264,7 @@ const Header: React.FC = () => {
               )}
               {isAuthenticated ? (
                 <>
+                  {isStaff && <li><Link to="/my-account/admin" onClick={closeMobileMenu}>Admin</Link></li>}
                   <li><Link to="/my-account" onClick={closeMobileMenu}>Dashboard</Link></li>
                   <li><Link to="/my-account/my-estate-planning" onClick={closeMobileMenu}>Estate Plan</Link></li>
                   <li><Link to="/my-account/business-planning" onClick={closeMobileMenu}>My Companies</Link></li>

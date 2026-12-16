@@ -1,0 +1,41 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+
+/** Staff tools (shown only to TEMPLATE_ADMIN_EMAILS accounts; the server also guards each tool). */
+const TOOLS = [
+  {
+    to: '/admin/interview-designer',
+    icon: 'fa-pen-ruler',
+    title: 'Interview Designer',
+    text: 'Change the questions clients answer: wording, order, choices, which plans show which pages. Add questions from the catalog.',
+  },
+  {
+    to: '/admin/templates',
+    icon: 'fa-file-word',
+    title: 'Word templates',
+    text: 'Upload, check and make live the Word files documents are drafted from. Open a template for the AI drafter and law check.',
+  },
+];
+
+const AdminPanel: React.FC = () => (
+  <div>
+    <h2 className="mb-3">Admin</h2>
+    <div className="row g-3">
+      {TOOLS.map((t) => (
+        <div key={t.to} className="col-md-6">
+          <Link to={t.to} className="card h-100 text-decoration-none text-reset">
+            <div className="card-body">
+              <h5 className="card-title">
+                <i className={`fas ${t.icon} me-2`}></i>
+                {t.title}
+              </h5>
+              <p className="card-text text-muted mb-0">{t.text}</p>
+            </div>
+          </Link>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+export default AdminPanel;

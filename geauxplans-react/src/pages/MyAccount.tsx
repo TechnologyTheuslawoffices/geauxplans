@@ -8,6 +8,8 @@ import BusinessPlanning from './account/BusinessPlanning';
 import Orders from './account/Orders';
 import EditProfile from './account/EditProfile';
 import ScheduleAppointment from './account/ScheduleAppointment';
+import AdminPanel from './account/AdminPanel';
+import { useIsStaff } from '../hooks/useIsStaff';
 
 // The account sections. On desktop these are sidebar links to routed sub-pages;
 // on mobile each one is an accordion whose body renders the section inline, so a
@@ -25,6 +27,7 @@ interface AccountSection {
 // module scope (free of JSX) so the open-on-route effect can depend on it without
 // re-running every render.
 const SECTION_PATHS: { key: string; path: string }[] = [
+  { key: 'admin', path: '/my-account/admin' },
   { key: 'dashboard', path: '/my-account' },
   { key: 'estate', path: '/my-account/my-estate-planning' },
   { key: 'companies', path: '/my-account/business-planning' },
@@ -46,6 +49,7 @@ function matchSectionKey(pathname: string): string {
 
 const MyAccount: React.FC = () => {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const isStaff = useIsStaff();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -80,6 +84,8 @@ const MyAccount: React.FC = () => {
   };
 
   const sections: AccountSection[] = [
+    // Staff only (TEMPLATE_ADMIN_EMAILS): above everything else.
+    ...(isStaff ? [{ key: 'admin', label: 'Admin', icon: 'fa-screwdriver-wrench', path: '/my-account/admin', element: <AdminPanel /> }] : []),
     { key: 'dashboard', label: 'Dashboard', icon: 'fa-tachometer-alt', path: '/my-account', element: <Dashboard /> },
     { key: 'estate', label: 'Estate Plan', icon: 'fa-file-alt', path: '/my-account/my-estate-planning', element: <ViewPlans /> },
     { key: 'companies', label: 'My Companies', icon: 'fa-building', path: '/my-account/business-planning', element: <BusinessPlanning /> },
@@ -270,6 +276,7 @@ const MyAccount: React.FC = () => {
                 <Route path="orders" element={<Orders />} />
                 <Route path="edit-account" element={<EditProfile />} />
                 <Route path="interview" element={<ScheduleAppointment />} />
+                <Route path="admin" element={<AdminPanel />} />
                 {/*
                   WooCommerce registered a long tail of My Account endpoints
                   (customer-logout, get-start-interview, ...). The common ones
