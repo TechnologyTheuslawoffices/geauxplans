@@ -156,6 +156,11 @@ app.use('/api/interview-designer', interviewDesignerRoutes.designer);
 app.use('/api/interview', interviewDesignerRoutes.live);
 console.log('Loaded interview designer routes');
 
+// Louisiana law library (staff).
+const lawLibraryRoutes = require('../src/routes/lawLibrary');
+app.use('/api/law-library', lawLibraryRoutes);
+console.log('Loaded law library routes');
+
 // Scheduled jobs (Vercel Cron, CRON_SECRET). Supabase-only.
 const cronRoutes = require('../src/routes/cron');
 app.use('/api/cron', cronRoutes);

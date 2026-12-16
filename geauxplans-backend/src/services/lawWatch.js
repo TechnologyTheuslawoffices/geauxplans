@@ -24,6 +24,7 @@ const templates = require('./docTemplates');
 const docx = require('./docxModel');
 const ai = require('./lawDrafterAI');
 const interview = require('./interviewMap');
+const lawLibrary = require('./lawLibrary');
 
 const APPROVER_DOMAIN = '@theuslawoffices.com';
 const isApprover = (email) => typeof email === 'string' && email.toLowerCase().endsWith(APPROVER_DOMAIN);
@@ -125,10 +126,21 @@ async function fetchLawText(url, citation) {
   });
   if (!res.ok) throw err(`legis.la.gov answered ${res.status}.`, 502);
   const text = pageText(await res.text());
+  // A page with no law on it at all is the site failing (maintenance or a block
+  // page), not the wrong law: report it as unreachable and keep the link.
+  if (!/\bArt\.\s*\d|§\s*\d|\bRS\s*\d+:\d/.test(text)) throw err('legis.la.gov returned a page with no law on it (site down or blocking).', 503);
   const heading = headingPattern(citation);
   const at = heading ? text.search(heading) : -1;
   if (at < 0) throw err(`That page is not ${citation}.`, 404);
   return text.slice(at, at + 30000).split(/\nIf you experience any technical difficulties/i)[0].trim();
+}
+
+/** A library article in the same shape fetchLawText returns (heading, text, history). */
+function libraryText(a, citation) {
+  const cc = citation.match(/^C\.C\. art\. (.+)$/);
+  const rs = citation.match(/^R\.S\. (\d+):(.+)$/);
+  const head = cc ? `Art. ${cc[1]}. ${a.heading || ''}` : rs ? `RS ${rs[1]}:${rs[2]}\n§${rs[2]}. ${a.heading || ''}` : a.heading || '';
+  return [head, a.body, a.history].filter(Boolean).join('\n').trim();
 }
 
 async function loadSources() {
@@ -141,13 +153,27 @@ async function loadSources() {
 async function refreshSource(citation, row) {
   const update = { citation, updated_at: now() };
   try {
-    let url = row?.url;
-    if (!url) {
-      url = await ai.findLawUrl(citation);
-      if (!url) throw err('No legis.la.gov page found.', 404);
-      update.url = url;
+    // The law library (lawLibrary.js) is read first: it already holds the
+    // government text, checked and current, so no page fetch or AI search is needed.
+    let text = null;
+    try {
+      const [art] = await lawLibrary.getArticles([citation]);
+      if (art && Date.now() - new Date(art.fetched_at).getTime() < 3 * 24 * 3600 * 1000) {
+        text = libraryText(art, citation);
+        if (!row?.url_set_by) update.url = art.source_url;
+      }
+    } catch {
+      text = null;
     }
-    const text = await fetchLawText(url, citation);
+    if (!text) {
+      let url = row?.url;
+      if (!url) {
+        url = await ai.findLawUrl(citation);
+        if (!url) throw err('No legis.la.gov page found.', 404);
+        update.url = url;
+      }
+      text = await fetchLawText(url, citation);
+    }
     const hash = sha256(text.replace(/\s+/g, ' ').toLowerCase());
     Object.assign(update, { status: 'ok', error: null, fetched_at: update.updated_at });
     if (row?.text_hash && row.text_hash !== hash) {

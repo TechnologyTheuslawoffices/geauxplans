@@ -15,6 +15,12 @@ const TOOLS = [
     title: 'Word templates',
     text: 'Upload, check and make live the Word files documents are drafted from. Open a template for the AI drafter and law check.',
   },
+  {
+    to: '/admin/law-library',
+    icon: 'fa-scale-balanced',
+    title: 'Law library',
+    text: 'The Louisiana law the AI reads, taken daily from legis.la.gov. Search it, see what changed, crawl now.',
+  },
 ];
 
 const AdminPanel: React.FC = () => (

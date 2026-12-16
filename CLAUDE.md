@@ -246,6 +246,26 @@ accounts can "Approve and make live", which writes the accepted edits into a new
 version through the normal upload → check → release path. Proposals that change a
 paragraph's `{[...]}` fields are refused. Tables: `supabase-migrations/012_law_watch.sql`.
 
+### Law library (knowledge base)
+
+The Louisiana law the AI reads comes only from the Legislature's site,
+legis.la.gov, stored in GeauxPlans' own Supabase (`supabase-migrations/015_law_library.sql`,
+`services/lawLibrary.js`). A daily cron (`/api/cron/law-library`, 09:00 UTC, before the
+law check) crawls for ~4 minutes and resumes where it stopped: it starts from known
+article pages and staff-added contents pages, follows law links and probes neighbouring
+document ids, keeps only articles in `SCOPE` (Civil Code successions, donations/testaments,
+mandate; R.S. 9 Trust Code; R.S. 40:1151 et seq.), one record per article (heading, text,
+history note, last act, repealed flag), logs every change in `law_changes` and keeps the
+old text. `enrich()` adds a compact header per article (citation, scope, last amendment,
+defined terms it uses, what its cross-references cover). Retrieval is keyword-first:
+citations in a question are looked up exactly, the rest goes to Postgres full-text
+`search_law`; callers get compact hits and fetch full text (`getArticles`/`forAI`) only for
+the few they use. The law check reads the library first (no page fetch, no AI web search)
+and treats a page with no law on it as the site being down, not the wrong law. Staff page:
+`/admin/law-library` (search, changes, Crawl now, add starting pages; `/api/law-library`,
+TEMPLATE_ADMIN_EMAILS gate). If legis.la.gov is unreachable a run stops early without
+changing anything.
+
 ### Interview link
 
 `services/interviewMap.js` measures which interview question fills which catalog

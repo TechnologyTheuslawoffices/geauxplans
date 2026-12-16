@@ -22,6 +22,10 @@
   ],
   "crons": [
     {
+      "path": "/api/cron/law-library",
+      "schedule": "0 9 * * *"
+    },
+    {
       "path": "/api/cron/law-watch",
       "schedule": "0 11 * * *"
     }

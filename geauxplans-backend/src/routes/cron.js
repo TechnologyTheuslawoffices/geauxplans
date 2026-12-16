@@ -7,6 +7,7 @@
 
 const express = require('express');
 const lawWatch = require('../services/lawWatch');
+const lawLibrary = require('../services/lawLibrary');
 
 const router = express.Router();
 
@@ -28,6 +29,20 @@ router.get('/law-watch', async (req, res) => {
     res.json({ success: true, data: summary });
   } catch (err) {
     console.error('Law watch failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Daily, before the law check: refresh the law library from legis.la.gov
+// (services/lawLibrary.js). Each run crawls for a few minutes and carries on
+// where the last one stopped; the law check then reads the fresh text.
+router.get('/law-library', async (req, res) => {
+  try {
+    const summary = await lawLibrary.crawl({ budgetMs: 240000 });
+    console.log('Law library:', JSON.stringify(summary));
+    res.json({ success: true, data: summary });
+  } catch (err) {
+    console.error('Law library failed:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });

@@ -48,6 +48,7 @@ import Article from './pages/Article';
 import TemplateManager from './pages/admin/TemplateManager';
 import TemplateEditor from './pages/admin/TemplateEditor';
 import InterviewDesigner from './pages/admin/InterviewDesigner';
+import LawLibrary from './pages/admin/LawLibrary';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
@@ -185,6 +186,7 @@ function App() {
               <Route path="/admin/templates" element={<TemplateManager />} />
               <Route path="/admin/template-editor/:name" element={<TemplateEditor />} />
               <Route path="/admin/interview-designer" element={<InterviewDesigner />} />
+              <Route path="/admin/law-library" element={<LawLibrary />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AppLayout>

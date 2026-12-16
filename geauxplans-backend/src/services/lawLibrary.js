@@ -1,0 +1,546 @@
+/**
+ * Louisiana law library (supabase-migrations/015_law_library.sql).
+ *
+ * The one place GeauxPlans' AI gets Louisiana law from. A scheduled crawl reads
+ * the Legislature's own site (legis.la.gov) and stores each Civil Code article /
+ * Revised Statutes section in SCOPE as one record — split by the law's own
+ * structure, never by length — with its heading, text, amendment history, the
+ * defined terms it uses and what its cross-references cover. Every change to the
+ * government text is logged and the old text kept.
+ *
+ * Retrieval is keyword-first and cheap: a citation in the question is looked up
+ * directly; otherwise Postgres full-text search (search_law). Callers get compact
+ * hits (header + snippet) and fetch the full article only for the few they use.
+ *
+ * Discovery needs no knowledge of the site's menus: it starts from article pages
+ * we already know (the law check's sources, earlier crawls) and any table-of-
+ * contents pages staff add, follows their law links, and probes neighbouring
+ * document ids (articles in a chapter sit next to each other). Every page is
+ * parsed and checked; only articles in SCOPE are kept.
+ */
+
+const crypto = require('crypto');
+const { supabase } = require('../config/supabase');
+
+const SITE = 'https://legis.la.gov';
+const UA = 'GeauxPlans law library (+https://geauxplans.com)';
+
+/** What the library keeps. Ranges are inclusive; R.S. ranges are within one title. */
+const SCOPE = [
+  { code: 'CC', from: 870, to: 1466, name: 'Civil Code — Successions' },
+  { code: 'CC', from: 1467, to: 1723, name: 'Civil Code — Donations (incl. testaments)' },
+  { code: 'CC', from: 2985, to: 3032, name: 'Civil Code — Mandate (powers of attorney)' },
+  { code: 'RS', title: '9', from: 1721, to: 2252, name: 'R.S. Title 9 — Louisiana Trust Code' },
+  { code: 'RS', title: '40', from: 1151, to: 1151.99, name: 'R.S. Title 40 — Advance directives (Natural Death Act)' },
+];
+
+// ─── Small helpers ──────────────────────────────────────────────────────────
+
+const now = () => new Date().toISOString();
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function need() {
+  if (!supabase) {
+    const e = new Error('The law library needs the database.');
+    e.status = 503;
+    throw e;
+  }
+}
+
+const cite = (code, number, title) => (code === 'CC' ? `C.C. art. ${number}` : `R.S. ${title}:${number}`);
+const sortKey = (code, number, title) => {
+  const [whole, frac = '0'] = String(number).split('.');
+  return `${code}|${String(title || '').padStart(3, '0')}|${whole.padStart(10, '0')}.${frac.padStart(4, '0')}`;
+};
+
+/** "C.C. art. 1577" -> {code, number}; "R.S. 9:1725" -> {code, title, number}. */
+function parseCitation(c) {
+  let m = String(c).match(/^C\.C\. art\. (\d+(?:\.\d+)?)$/);
+  if (m) return { code: 'CC', number: m[1] };
+  m = String(c).match(/^R\.S\. (\d+):(\d+(?:\.\d+)?)$/);
+  if (m) return { code: 'RS', title: m[1], number: m[2] };
+  return null;
+}
+
+function inScope(code, number, title) {
+  const n = parseFloat(number);
+  return SCOPE.some((s) => s.code === code && (code !== 'RS' || s.title === String(title)) && n >= s.from && n <= s.to);
+}
+
+function scopeName(code, number, title) {
+  const n = parseFloat(number);
+  return SCOPE.find((s) => s.code === code && (code !== 'RS' || s.title === String(title)) && n >= s.from && n <= s.to)?.name || '';
+}
+
+/**
+ * Citations mentioned in free text: "art. 1577", "C.C. 1577", "Civil Code article 1577",
+ * "R.S. 9:1725", "9:1725", "La. R.S. 40:1151.2".
+ */
+function citationsIn(text) {
+  const out = new Set();
+  const s = String(text || '');
+  for (const m of s.matchAll(/\b(?:La\.?\s*)?R\.?\s*S\.?\s*(\d+)\s*:\s*(\d+(?:\.\d+)?)|\b(\d{1,2})\s*:\s*(\d{3,4}(?:\.\d+)?)\b/gi)) {
+    out.add(cite('RS', m[2] || m[4], m[1] || m[3]));
+  }
+  for (const m of s.matchAll(/\b(?:C\.?\s*C\.?|Civil\s+Code)?\s*(?:art(?:icle)?s?\.?)\s*(\d{1,4}(?:\.\d+)?)\b/gi)) out.add(cite('CC', m[1]));
+  for (const m of s.matchAll(/\b(?:La\.?\s*)?C\.\s*C\.\s*(\d{1,4}(?:\.\d+)?)\b/gi)) out.add(cite('CC', m[1]));
+  return [...out];
+}
+
+// ─── Fetching and reading pages ─────────────────────────────────────────────
+
+const decodeHtml = (s) =>
+  s
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&sect;/g, '§')
+    .replace(/&amp;/g, '&');
+
+function pageText(html) {
+  return decodeHtml(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|tr|li|h\d|span)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+  )
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s*\n\s*/g, '\n')
+    .trim();
+}
+
+class SiteError extends Error {}
+
+async function get(url) {
+  let res;
+  try {
+    res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20000), redirect: 'follow' });
+  } catch (e) {
+    throw new SiteError(`legis.la.gov unreachable (${e.cause?.code || e.name || e.message})`);
+  }
+  if (res.status >= 500 || res.status === 403 || res.status === 429) throw new SiteError(`legis.la.gov answered ${res.status}`);
+  if (!res.ok) return null;
+  return res.text();
+}
+
+const articleUrl = (id) => `${SITE}/legis/Law.aspx?d=${id}`;
+const printUrl = (id) => `${SITE}/legis/LawPrint.aspx?d=${id}`;
+const docIdOf = (url) => (String(url).match(/[?&]d=(\d+)/i) || [])[1] || null;
+
+/** Law-page links and table-of-contents links on a page (same site only). */
+function linksIn(html, base) {
+  const articles = new Set();
+  const tocs = new Set();
+  for (const m of html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
+    let href = decodeHtml(m[1]);
+    try {
+      href = new URL(href, base).toString();
+    } catch {
+      continue;
+    }
+    if (!/^https?:\/\/(www\.)?legis\.la\.gov\//i.test(href)) continue;
+    const id = /\/Law(?:Print)?\.aspx\?d=(\d+)/i.test(href) ? docIdOf(href) : null;
+    if (id) articles.add(id);
+    else if (/folder=|Laws?_?Toc|LawsContents|LawSearchList/i.test(href)) tocs.add(href);
+  }
+  return { articles: [...articles], tocs: [...tocs] };
+}
+
+const HISTORY_START = /^(Acts\s+\d{4}|Amended by|Added by|Enacted by|Redesignated|Repealed by|Source:|Formerly)/im;
+
+/**
+ * Read one law page. Returns null when the page holds no law (a block or error page).
+ * `hint` is the code ('CC' | 'RS') expected when the page doesn't label itself.
+ */
+function parseLaw(html, hint) {
+  const text = pageText(html).split(/\nIf you experience any technical difficulties/i)[0];
+  // R.S.: "RS 9:1725" label and a "§1725. Definitions" heading.
+  const rsLabel = text.match(/\bRS\s*(\d+)\s*:\s*(\d+(?:\.\d+)?)\b/);
+  const sect = text.match(/^§\s*(\d+(?:\.\d+)?)\.\s*(.*)$/m);
+  // Civil Code: "CC 1577" label (other codes: CCP, CHC, CE...) and an "Art. 1577. Heading" line.
+  const codeLabel = text.match(/\b(CCRP|CCP|CHC|CE|CC|CONST)\s+(\d+(?:\.\d+)?)\b/);
+  const art = text.match(/^Art\.\s*(\d+(?:\.\d+)?)\.\s*(.*)$/m);
+
+  let code;
+  let title = null;
+  let number;
+  let heading;
+  let start;
+  if (rsLabel && (sect || !art)) {
+    code = 'RS';
+    title = rsLabel[1];
+    number = rsLabel[2];
+    heading = sect && sect[1] === number ? sect[2] : sect ? sect[2] : '';
+    start = sect ? sect.index + sect[0].length : rsLabel.index + rsLabel[0].length;
+  } else if (art) {
+    const label = codeLabel?.[1];
+    if (label && label !== 'CC') return { otherCode: label };
+    if (!label && hint && hint !== 'CC') return { otherCode: 'unlabeled' };
+    code = 'CC';
+    number = art[1];
+    heading = art[2];
+    start = art.index + art[0].length;
+  } else {
+    return null;
+  }
+  let rest = text.slice(start).trim();
+  let history = '';
+  const h = rest.match(HISTORY_START);
+  if (h) {
+    history = rest.slice(h.index).trim();
+    rest = rest.slice(0, h.index).trim();
+  }
+  heading = (heading || '').trim();
+  const repealed = /^\[?\s*repealed/i.test(heading) || /^\[?\s*repealed/i.test(rest);
+  const acts = [...history.matchAll(/Acts\s+(\d{4})(?:,\s*[^,]*?Ex\.\s*Sess\.)?,\s*No\.\s*(\d+)/gi)].map((m) => ({ y: +m[1], n: +m[2], t: m[0] }));
+  acts.sort((a, b) => a.y - b.y || a.n - b.n);
+  return {
+    code,
+    title,
+    number,
+    heading,
+    body: rest,
+    history,
+    lastAct: acts.length ? acts[acts.length - 1].t.replace(/\s+/g, ' ') : null,
+    status: repealed ? 'repealed' : 'current',
+  };
+}
+
+/** Citations a law's text refers to (other articles of its code, R.S. sections). */
+function crossRefs(code, title, body, self) {
+  const out = new Set();
+  for (const m of body.matchAll(/\bR\.\s*S\.\s*(\d+)\s*:\s*(\d+(?:\.\d+)?)/g)) out.add(cite('RS', m[2], m[1]));
+  for (const m of body.matchAll(/\bCivil Code Articles?\s+((?:\d+(?:\.\d+)?(?:\s*(?:,|and|or|through)\s*)?)+)/gi)) {
+    for (const n of m[1].match(/\d+(?:\.\d+)?/g) || []) out.add(cite('CC', n));
+  }
+  if (code === 'CC') {
+    for (const m of body.matchAll(/\bArticles?\s+((?:\d+(?:\.\d+)?(?:\s*(?:,|and|or|through)\s*)?)+)/g)) {
+      for (const n of m[1].match(/\d+(?:\.\d+)?/g) || []) out.add(cite('CC', n));
+    }
+  } else {
+    for (const m of body.matchAll(/\bSections?\s+((?:\d+(?:\.\d+)?(?:\s*(?:,|and|or|through)\s*)?)+)\s+of this (?:Title|Chapter|Part|Code)/gi)) {
+      for (const n of m[1].match(/\d+(?:\.\d+)?/g) || []) out.add(cite('RS', n, title));
+    }
+  }
+  out.delete(self);
+  return [...out].slice(0, 15);
+}
+
+/** Terms a definitions article defines: "Term" means ... */
+function definitionsIn(body, source) {
+  const out = [];
+  for (const m of body.matchAll(/["“]([^"”]{2,60})["”]\s+(?:means|shall mean|includes|has the meaning|is)\s+([^\n]{5,400}?[.;])(?=\s|$)/g)) {
+    out.push({ term: m[1].trim(), definition: m[2].trim().slice(0, 300), source });
+  }
+  return out;
+}
+
+// ─── Crawl state ────────────────────────────────────────────────────────────
+
+async function getState(key, fallback) {
+  const { data } = await supabase.from('law_crawl').select('value').eq('key', key).maybeSingle();
+  return data ? data.value : fallback;
+}
+async function setState(key, value) {
+  const { error } = await supabase.from('law_crawl').upsert({ key, value, updated_at: now() });
+  if (error) throw error;
+}
+
+// ─── Storing articles ───────────────────────────────────────────────────────
+
+const hashOf = (p) => sha([p.heading, p.body, p.history].map((s) => String(s || '').replace(/\s+/g, ' ').trim()).join('\n'));
+
+async function store(parsed, docId) {
+  const citation = cite(parsed.code, parsed.number, parsed.title);
+  const { data: old } = await supabase.from('law_articles').select('citation, text_hash, status, body, history').eq('citation', citation).maybeSingle();
+  const hash = hashOf(parsed);
+  const row = {
+    citation,
+    code: parsed.code,
+    title_no: parsed.title,
+    number: parsed.number,
+    sort_key: sortKey(parsed.code, parsed.number, parsed.title),
+    doc_id: docId,
+    source_url: articleUrl(docId),
+    heading: parsed.heading,
+    breadcrumb: scopeName(parsed.code, parsed.number, parsed.title),
+    body: parsed.body,
+    history: parsed.history || null,
+    last_act: parsed.lastAct,
+    status: parsed.status,
+    cross_refs: crossRefs(parsed.code, parsed.title, parsed.body, citation),
+    text_hash: hash,
+    fetched_at: now(),
+  };
+  let kind = null;
+  if (!old) kind = 'new';
+  else if (old.text_hash !== hash) {
+    kind = parsed.status === 'repealed' && old.status !== 'repealed' ? 'repealed' : old.status === 'repealed' && parsed.status !== 'repealed' ? 'restored' : 'changed';
+    Object.assign(row, { previous_body: old.body, previous_history: old.history, changed_at: now() });
+  }
+  const { error } = await supabase.from('law_articles').upsert(row);
+  if (error) throw error;
+  if (kind) {
+    await supabase.from('law_changes').insert({ citation, kind, old_hash: old?.text_hash || null, new_hash: hash, last_act: parsed.lastAct });
+  }
+  return { citation, kind };
+}
+
+// ─── The crawl ──────────────────────────────────────────────────────────────
+
+/** Where a cycle starts: known article pages, staff-added contents pages. */
+async function seeds() {
+  const items = [];
+  const { data: arts } = await supabase.from('law_articles').select('doc_id, code').order('fetched_at', { ascending: true });
+  for (const a of arts || []) if (a.doc_id) items.push({ id: a.doc_id, hint: a.code });
+  const { data: sources } = await supabase.from('law_sources').select('citation, url');
+  for (const s of sources || []) {
+    const id = docIdOf(s.url || '');
+    const c = parseCitation(s.citation);
+    if (id && c) items.push({ id, hint: c.code });
+  }
+  for (const r of await getState('roots', [])) items.push({ toc: r.url, hint: r.code });
+  return items;
+}
+
+/**
+ * Crawl for up to `budgetMs`, then save where it stopped; the next run carries on.
+ * Stops early (keeping its place) when legis.la.gov is unreachable.
+ */
+async function crawl({ budgetMs = 150000, concurrency = 4, politeMs = 150 } = {}) {
+  need();
+  const started = Date.now();
+  let queue = await getState('queue', []);
+  let seen = new Set(await getState('seen', []));
+  const probes = await getState('probes', {});
+  if (!queue.length) {
+    queue = await seeds();
+    seen = new Set();
+  }
+  const definitions = await getState('definitions', {});
+  const summary = { fetched: 0, stored: 0, new: 0, changed: 0, repealed: 0, skipped: 0, errors: 0, siteDown: false, startedAt: now() };
+  let failures = 0;
+
+  const key = (it) => (it.toc ? `toc:${it.toc}` : `d:${it.id}`);
+  const push = (it) => {
+    if (!seen.has(key(it))) queue.push(it);
+  };
+
+  const visit = async (it) => {
+    if (it.toc) {
+      const html = await get(it.toc);
+      if (!html) return;
+      const { articles, tocs } = linksIn(html, it.toc);
+      articles.forEach((id) => push({ id, hint: it.hint }));
+      tocs.forEach((t) => push({ toc: t, hint: it.hint }));
+      summary.fetched++;
+      return;
+    }
+    const html = await get(printUrl(it.id));
+    summary.fetched++;
+    if (!html) return;
+    const parsed = parseLaw(html, it.hint);
+    if (!parsed) {
+      // No law on a law page: a block/error page. Treat as the site failing.
+      throw new SiteError('legis.la.gov returned a page with no law on it');
+    }
+    if (parsed.otherCode || !inScope(parsed.code, parsed.number, parsed.title)) {
+      summary.skipped++;
+      return;
+    }
+    const { citation, kind } = await store(parsed, it.id);
+    summary.stored++;
+    if (kind) summary[kind === 'restored' ? 'changed' : kind]++;
+    if (/definition/i.test(parsed.heading)) {
+      const scopeKey = parsed.code === 'RS' ? `RS ${parsed.title}` : 'CC';
+      const defs = definitionsIn(parsed.body, citation);
+      if (defs.length) definitions[scopeKey] = [...(definitions[scopeKey] || []).filter((d) => d.source !== citation), ...defs];
+    }
+    // Neighbouring documents are usually the neighbouring articles.
+    const n = Number(it.id);
+    for (const d of [1, 2, -1, -2]) {
+      const next = String(n + d);
+      if (!probes[next]) push({ id: next, hint: parsed.code });
+    }
+  };
+
+  while (queue.length && Date.now() - started < budgetMs) {
+    const batch = [];
+    while (batch.length < concurrency && queue.length) {
+      const it = queue.shift();
+      if (seen.has(key(it))) continue;
+      seen.add(key(it));
+      if (it.id) probes[it.id] = 1;
+      batch.push(it);
+    }
+    const results = await Promise.allSettled(batch.map(visit));
+    for (const r of results) {
+      if (r.status === 'rejected') {
+        summary.errors++;
+        if (r.reason instanceof SiteError) failures++;
+        else console.error('law library:', r.reason?.message || r.reason);
+      } else failures = 0;
+    }
+    if (failures >= 6) {
+      summary.siteDown = true;
+      // Put the batch back so nothing is skipped.
+      batch.forEach((it) => {
+        seen.delete(key(it));
+        queue.unshift(it);
+      });
+      break;
+    }
+    await sleep(politeMs);
+  }
+
+  summary.finishedAt = now();
+  summary.queued = queue.length;
+  summary.cycleDone = queue.length === 0;
+  await setState('queue', queue);
+  await setState('seen', [...seen]);
+  // Probes are forgotten at the end of each cycle so new articles are found next time.
+  await setState('probes', summary.cycleDone ? {} : probes);
+  await setState('definitions', definitions);
+  if (summary.cycleDone || summary.stored) await enrich();
+  await setState('last_run', summary);
+  return summary;
+}
+
+/** Fill each article's defined terms, cross-reference notes and header. */
+async function enrich() {
+  const definitions = await getState('definitions', {});
+  const { data: all } = await supabase.from('law_articles').select('citation, code, title_no, heading, body, history, last_act, status, breadcrumb, cross_refs, defined_terms, header');
+  const headings = new Map((all || []).map((a) => [a.citation, a.heading]));
+  const updates = [];
+  for (const a of all || []) {
+    const dict = definitions[a.code === 'RS' ? `RS ${a.title_no}` : 'CC'] || [];
+    const lower = (a.body || '').toLowerCase();
+    const terms = dict
+      .filter((d) => d.source !== a.citation && d.term.length >= 4 && new RegExp(`\\b${d.term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower))
+      .slice(0, 6);
+    const refs = (a.cross_refs || []).map((c) => (headings.get(c) ? `${c} (${headings.get(c)})` : c)).slice(0, 6);
+    const header = [
+      `${a.citation} — ${a.heading || ''}${a.status === 'repealed' ? ' [REPEALED]' : ''}`,
+      [a.breadcrumb, a.last_act ? `Last amended: ${a.last_act}` : null, 'Source: legis.la.gov'].filter(Boolean).join(' | '),
+      terms.length ? `Defined terms: ${terms.map((t) => `"${t.term}" = ${t.definition.slice(0, 140)} (${t.source})`).join('; ')}` : null,
+      refs.length ? `Refers to: ${refs.join('; ')}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    if (header !== a.header || JSON.stringify(terms) !== JSON.stringify(a.defined_terms)) updates.push({ citation: a.citation, header, defined_terms: terms });
+  }
+  for (const u of updates) {
+    await supabase.from('law_articles').update({ header: u.header, defined_terms: u.defined_terms }).eq('citation', u.citation);
+  }
+  return updates.length;
+}
+
+// ─── Retrieval ──────────────────────────────────────────────────────────────
+
+const compact = (a, snippet) => ({
+  citation: a.citation,
+  heading: a.heading,
+  status: a.status,
+  header: a.header || `${a.citation} — ${a.heading || ''}`,
+  snippet: snippet ?? String(a.body || '').slice(0, 280),
+});
+
+/**
+ * Keyword-first search. Citations in the question are looked up exactly and
+ * come first; the remaining words go to full-text search. Compact results.
+ */
+async function search(q, limit = 8) {
+  need();
+  const cites = citationsIn(q);
+  const exact = [];
+  if (cites.length) {
+    const { data } = await supabase.from('law_articles').select('citation, heading, status, header, body').in('citation', cites);
+    exact.push(...(data || []).map((a) => compact(a)));
+  }
+  const words = String(q || '')
+    .replace(/\b(?:La\.?\s*)?R\.?\s*S\.?\s*\d+\s*:\s*\d+(?:\.\d+)?|\b(?:C\.?\s*C\.?|Civil Code)?\s*art(?:icle)?s?\.?\s*\d+(?:\.\d+)?/gi, ' ')
+    .trim();
+  let text = [];
+  if (words.length > 2 && exact.length < limit) {
+    const { data, error } = await supabase.rpc('search_law', { q: words, lim: limit });
+    if (error) throw error;
+    text = (data || []).filter((r) => !exact.some((e) => e.citation === r.citation)).map((r) => compact(r, r.snippet));
+  }
+  return [...exact, ...text].slice(0, limit);
+}
+
+/** Full articles (parent context) for the few citations a caller will use. */
+async function getArticles(citations) {
+  need();
+  if (!citations.length) return [];
+  const { data, error } = await supabase
+    .from('law_articles')
+    .select('citation, heading, header, body, history, status, source_url, fetched_at, changed_at, last_act')
+    .in('citation', citations);
+  if (error) throw error;
+  return data || [];
+}
+
+/** One article as the AI should read it: header, text, history, source. */
+function forAI(a) {
+  return [a.header || a.citation, '', a.body, a.history ? `\nHistory: ${a.history}` : '', `Source: ${a.source_url} (fetched ${String(a.fetched_at).slice(0, 10)})`]
+    .filter((x) => x !== '')
+    .join('\n');
+}
+
+async function status() {
+  need();
+  const [{ count: total }, { count: repealed }, lastRun, roots, { data: changes }] = await Promise.all([
+    supabase.from('law_articles').select('citation', { count: 'exact', head: true }),
+    supabase.from('law_articles').select('citation', { count: 'exact', head: true }).eq('status', 'repealed'),
+    getState('last_run', null),
+    getState('roots', []),
+    supabase.from('law_changes').select('citation, kind, last_act, detected_at').neq('kind', 'new').order('detected_at', { ascending: false }).limit(25),
+  ]);
+  const queue = await getState('queue', []);
+  const byScope = [];
+  for (const s of SCOPE) {
+    let q = supabase.from('law_articles').select('citation', { count: 'exact', head: true }).eq('code', s.code).eq('breadcrumb', s.name);
+    const { count } = await q;
+    byScope.push({ name: s.name, count: count || 0 });
+  }
+  return { total: total || 0, repealed: repealed || 0, byScope, lastRun, queued: queue.length, roots, recentChanges: changes || [] };
+}
+
+async function addRoot(url, code, email) {
+  need();
+  if (!/^https?:\/\/(www\.)?legis\.la\.gov\//i.test(url || '')) {
+    const e = new Error('Paste a legis.la.gov link.');
+    e.status = 400;
+    throw e;
+  }
+  const roots = await getState('roots', []);
+  if (!roots.some((r) => r.url === url)) roots.push({ url, code: code === 'RS' ? 'RS' : 'CC', addedBy: email, at: now() });
+  await setState('roots', roots);
+  // Visit it on the next run.
+  const queue = await getState('queue', []);
+  const id = /\/Law(?:Print)?\.aspx\?d=\d+/i.test(url) ? docIdOf(url) : null;
+  queue.unshift(id ? { id, hint: code } : { toc: url, hint: code });
+  await setState('queue', queue);
+  return roots;
+}
+
+module.exports = {
+  SCOPE,
+  crawl,
+  enrich,
+  search,
+  getArticles,
+  forAI,
+  status,
+  addRoot,
+  citationsIn,
+  _internal: { parseLaw, linksIn, crossRefs, definitionsIn, inScope, parseCitation, pageText, SiteError, get, printUrl },
+};
