@@ -41,6 +41,7 @@
 .idz-page:hover { background: #f1f5f9; }
 .idz-page.is-active { background: #1e3a5f; color: #fff; }
 .idz-page.is-active small { color: #cbd5e1; }
+.idz-page.is-off:not(.is-active) { opacity: 0.45; }
 .idz-center { display: flex; flex-direction: column; min-width: 0; }
 .idz-toolbar {
   display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 8px 12px; background: #fff; border-bottom: 1px solid #e2e8f0;

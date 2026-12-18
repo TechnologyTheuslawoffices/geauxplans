@@ -986,6 +986,10 @@ const InterviewDesigner: React.FC = () => {
   const pageKeys = Object.keys(content.pages);
   const planList = Object.entries(content.interview.plans);
   const pagesUsing = (key: string) => planList.filter(([, p]) => p.pages.includes(key)).length;
+  // The preview always uses a plan that shows the open page: the chosen one if it does,
+  // otherwise the first plan that does.
+  const showsPage = (plan: string, key: string) => !!content.interview.plans[plan]?.pages.includes(key);
+  const previewPlan = showsPage(formType, pageKey) ? formType : planList.find(([k]) => showsPage(k, pageKey))?.[0] || formType;
 
   return (
     <div className="idz-root">
@@ -1053,7 +1057,8 @@ const InterviewDesigner: React.FC = () => {
               <button
                 key={k}
                 type="button"
-                className={`idz-page ${k === pageKey ? 'is-active' : ''}`}
+                className={`idz-page ${k === pageKey ? 'is-active' : ''} ${showsPage(previewPlan, k) ? '' : 'is-off'}`}
+                title={showsPage(previewPlan, k) ? undefined : `${content.interview.plans[previewPlan]?.title || previewPlan} doesn’t show this page — the preview switches to a plan that does.`}
                 onClick={() => {
                   setPageKey(k);
                   setSelected(null);
@@ -1157,10 +1162,11 @@ const InterviewDesigner: React.FC = () => {
               {view !== 'rows' && page && (
                 <div className="idz-preview-wrap">
                   <div className="idz-preview-bar">
-                    <select className="form-select form-select-sm" value={formType} onChange={(e) => setFormType(e.target.value)}>
+                    <select className="form-select form-select-sm" value={previewPlan} onChange={(e) => setFormType(e.target.value)}>
                       {planList.map(([k, p]) => (
-                        <option key={k} value={k}>
+                        <option key={k} value={k} disabled={!showsPage(k, pageKey)}>
                           {p.title}
+                          {showsPage(k, pageKey) ? '' : ' — doesn’t show this page'}
                         </option>
                       ))}
                     </select>
@@ -1168,8 +1174,8 @@ const InterviewDesigner: React.FC = () => {
                       <input type="checkbox" checked={sample} onChange={(e) => setSample(e.target.checked)} /> Sample answers
                     </label>
                   </div>
-                  {!content.interview.plans[formType]?.pages.includes(pageKey) && <div className="idz-warn">This plan doesn&rsquo;t show this page.</div>}
-                  <Preview content={content} pageKey={pageKey} formType={formType} sample={sample} highlight={selected} />
+                  {!showsPage(previewPlan, pageKey) && <div className="idz-warn">No plan shows this page yet. Add it to a plan on the PLANS tab.</div>}
+                  <Preview content={content} pageKey={pageKey} formType={previewPlan} sample={sample} highlight={selected} />
                 </div>
               )}
             </div>
