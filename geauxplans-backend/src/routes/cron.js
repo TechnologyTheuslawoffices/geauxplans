@@ -9,6 +9,7 @@ const express = require('express');
 const lawWatch = require('../services/lawWatch');
 const lawLibrary = require('../services/lawLibrary');
 const templateIndex = require('../services/templateIndex');
+const drip = require('../services/drip/engine');
 
 const router = express.Router();
 
@@ -47,6 +48,18 @@ router.get('/law-library', async (req, res) => {
     res.json({ success: true, data: { ...summary, templateIndex: index } });
   } catch (err) {
     console.error('Law library failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Every 15 minutes: send the nurture emails that are due (services/drip/engine.js).
+router.get('/drip', async (req, res) => {
+  try {
+    const summary = await drip.runDue({ budgetMs: 50000 });
+    if (summary.due) console.log('Drip:', JSON.stringify(summary));
+    res.json({ success: true, data: summary });
+  } catch (err) {
+    console.error('Drip run failed:', err.message);
     res.status(500).json({ success: false, error: err.message });
   }
 });

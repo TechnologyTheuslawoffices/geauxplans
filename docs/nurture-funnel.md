@@ -2,7 +2,7 @@
 
 **Funnel:** Ad → free Starter Kit → nurture emails → Fill Now (free to start, locked preview) → 10% discount → purchase
 
-This is the full nurture plan, written to be ported into the GeauxCounsel drip engine. It is engine-agnostic: **events** (what GeauxPlans emits), **sequences** (what the engine sends and when), and **email copy**. Keap tag ids are listed only as a legacy mapping, since GeauxPlans currently sends these signals to Keap.
+This is the full nurture plan: **events** (what GeauxPlans emits), **sequences** (what the engine sends and when), and **email copy**. It runs in GeauxPlans' own drip engine (`geauxplans-backend/src/services/drip/`, staff page `/admin/email-drips`). Keap tag ids are listed as a legacy mapping; GeauxPlans still sends these signals to Keap too.
 
 ---
 
@@ -436,31 +436,46 @@ For importing straight into the engine. Delays are ISO 8601 durations.
 
 ---
 
-## 7. Porting checklist
+## 7. Built in GeauxPlans
 
-**GeauxPlans side (emitting events):**
-- [x] Drip-engine client: `services/dripEvents.js` (`emitDripEvent(event, payload)`). It only logs until `DRIP_ENGINE_URL` is set.
-- [ ] Call it from the same three places Keap is called today:
-  - `routes/leads.js` → `lead.*` and `fill_now.started`
-  - `routes/stripe.js` `handleSuccessfulPayment` → `purchase.completed`
-  - `routes/submissions-supabase.js` `syncSubmissionToKeap` → `interview.completed`, `documents.ready`
-- [x] Handle Stripe `customer.subscription.deleted` → `subscription.cancelled` (done; `services/dripEvents.js` posts to `DRIP_ENGINE_URL`, with optional `DRIP_ENGINE_TOKEN`).
-- [ ] Route the other events through `emitDripEvent` the same way.
-- [ ] Make the calls best-effort, like the Keap ones: a drip-engine outage must never fail a signup or an order.
-- [ ] Decide whether to keep sending to Keap during the switch-over, or remove `services/keap.js`.
+The engine lives in the backend:
 
-**GeauxCounsel side (drip engine):**
-- [ ] Contact upsert keyed on email.
-- [ ] Sequences A, B and C from section 6, with the stop rules.
-- [ ] Templates from section 5, with the footer and unsubscribe link.
-- [ ] Central-time send windows.
+| Piece | File |
+|---|---|
+| Tables (contacts, events, enrollments, sends) | `supabase-migrations/018_drip_engine.sql` |
+| Sequences (section 3/6) | `src/services/drip/sequences.js` |
+| Email copy (section 5) and HTML/text rendering | `src/services/drip/templates.js` |
+| Start/stop rules, sending, skip-if-late, unsubscribe | `src/services/drip/engine.js` |
+| Resend sender | `src/services/drip/mailer.js` |
+| Events in | `services/dripEvents.js` ← `routes/leads.js`, `routes/stripe.js`, `routes/submissions-supabase.js` |
+| Cron, every 15 min | `vercel.json` → `GET /api/cron/drip` |
+| Staff page / API | `/admin/email-drips` → `/api/drip` (TEMPLATE_ADMIN_EMAILS) |
+| Unsubscribe | `/unsubscribe?t=` page, and one-click `POST /api/drip/unsubscribe?t=` (List-Unsubscribe header) |
 
-**Before launch:**
-- [ ] Attorney review of the ⚖️ lines.
+**Rules beyond the spec:**
+- Someone who already bought an estate plan is never put into Sequence A or B.
+- A step more than 48 hours late is skipped, never sent late (so turning sending on after a pause doesn't send a backlog).
+- A timeout, rate limit or Resend outage retries on the next run; a rejected address is logged as failed and the sequence moves on.
+- Each step is claimed in `drip_sends` before it is sent, so overlapping runs never send it twice.
+
+**Env (backend):**
+```
+DRIP_SENDING=            # off (default) | test (staff addresses only) | on
+RESEND_API_KEY=
+DRIP_FROM=               # "GeauxPlans <hello@geauxplans.com>", domain verified in Resend
+DRIP_REPLY_TO=           # optional
+DRIP_MAILING_ADDRESS=    # postal address for the footer; nothing sends without it
+DRIP_PUBLIC_API_URL=     # optional, default https://geauxplans-backend.vercel.app/api
+DRIP_SITE_URL=           # optional, default https://geauxplans.com
+```
+
+**Before turning sending on:**
+- [ ] Run `018_drip_engine.sql` in Supabase.
+- [ ] Resend account, geauxplans.com domain verified (SPF/DKIM), env set.
+- [ ] Attorney review of the ⚖️ emails (A2, A3, A5; marked "Attorney check" on the staff page).
 - [ ] Mailing address for the footer.
-- [ ] Test each sequence end to end with a test email address.
-
----
+- [ ] `DRIP_SENDING=test`, run through each sequence with a staff address.
+- [ ] Pause the matching Keap campaigns (tags 2086, 2088, 885) so people don't get both.
 
 ## 8. Notes
 

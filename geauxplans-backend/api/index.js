@@ -161,6 +161,11 @@ const lawLibraryRoutes = require('../src/routes/lawLibrary');
 app.use('/api/law-library', lawLibraryRoutes);
 console.log('Loaded law library routes');
 
+// Nurture emails: staff page API + public unsubscribe (services/drip).
+const dripRoutes = require('../src/routes/drip');
+app.use('/api/drip', dripRoutes);
+console.log('Loaded drip routes');
+
 // Scheduled jobs (Vercel Cron, CRON_SECRET). Supabase-only.
 const cronRoutes = require('../src/routes/cron');
 app.use('/api/cron', cronRoutes);

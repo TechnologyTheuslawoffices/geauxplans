@@ -21,6 +21,12 @@ const TOOLS = [
     title: 'Law library',
     text: 'The Louisiana law the AI reads, taken daily from legis.la.gov. Search it, see what changed, crawl now.',
   },
+  {
+    to: '/admin/email-drips',
+    icon: 'fa-envelope-open-text',
+    title: 'Nurture emails',
+    text: 'The email sequences for Starter Kit leads, plan starters and Legal Edge members. See what went out, preview and test each email, look up a person.',
+  },
 ];
 
 const AdminPanel: React.FC = () => (

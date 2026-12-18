@@ -212,6 +212,10 @@ JWT_SECRET=<jwt-secret>
 TEMPLATE_ADMIN_EMAILS=   # staff allowed into /admin/templates, comma-separated
 ANTHROPIC_API_KEY=       # AI drafter (and the AI attorney/assistant)
 CRON_SECRET=             # Vercel Cron auth for /api/cron/*
+DRIP_SENDING=            # nurture emails: off (default) | test | on
+RESEND_API_KEY=          # nurture email sender
+DRIP_FROM=               # "GeauxPlans <hello@geauxplans.com>"
+DRIP_MAILING_ADDRESS=    # footer postal address (required to send)
 ```
 
 ### Word template manager
@@ -342,6 +346,21 @@ tab turns a catalog property into a question whose answer is stored at
 live" serves that version from `GET /api/interview/live`, which the client form
 loads before it starts (`interview/live.ts`); "Use built-in lists" goes back to the
 JSON shipped with the app.
+
+### Nurture emails (drip engine)
+
+GeauxPlans sends its own nurture emails (`docs/nurture-funnel.md`). Leads, Stripe
+and submissions call `emitDripEvent` (`services/dripEvents.js`) →
+`services/drip/engine.js` records the event, starts/stops sequences
+(`drip/sequences.js`), and sends any step that is due now; a Vercel cron
+(`GET /api/cron/drip`, every 15 min) sends the rest, 8 am–8 pm Central where the
+step asks for it. Copy is in `drip/templates.js`; sending is Resend
+(`drip/mailer.js`). `DRIP_SENDING` = off (default) | test (TEMPLATE_ADMIN_EMAILS
+only) | on; also needs `RESEND_API_KEY`, `DRIP_FROM`, `DRIP_MAILING_ADDRESS`.
+Late steps (>48 h) are skipped, never sent late. Tables:
+`supabase-migrations/018_drip_engine.sql`. Staff page `/admin/email-drips`
+(`/api/drip`); public `/unsubscribe?t=` page + one-click unsubscribe header.
+Keap still receives the same signals in parallel.
 
 ### Submission → Document Generation Flow
 

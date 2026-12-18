@@ -49,6 +49,8 @@ import TemplateManager from './pages/admin/TemplateManager';
 import TemplateEditor from './pages/admin/TemplateEditor';
 import InterviewDesigner from './pages/admin/InterviewDesigner';
 import LawLibrary from './pages/admin/LawLibrary';
+import EmailDrips from './pages/admin/EmailDrips';
+import Unsubscribe from './pages/Unsubscribe';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
@@ -180,6 +182,7 @@ function App() {
               <Route path="/starter-kit/thank-you" element={<StarterKitThankYou />} />
               <Route path="/starter-kit/guide" element={<StarterKitGuide />} />
               <Route path="/legal-edge-plan-contract" element={<LegalEdgePlanContract />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route path="/estate-planning-articles/:slug" element={<Article />} />
               <Route path="/business-planning-articles/:slug" element={<Article />} />
               {/* Staff only; the page shows NotFound to everyone else. */}
@@ -187,6 +190,7 @@ function App() {
               <Route path="/admin/template-editor/:name" element={<TemplateEditor />} />
               <Route path="/admin/interview-designer" element={<InterviewDesigner />} />
               <Route path="/admin/law-library" element={<LawLibrary />} />
+              <Route path="/admin/email-drips" element={<EmailDrips />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AppLayout>

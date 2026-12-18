@@ -147,6 +147,9 @@ app.use('/api/interview', interviewDesignerRoutes.live);
 const lawLibraryRoutes = require('./routes/lawLibrary');
 app.use('/api/law-library', lawLibraryRoutes);
 // Scheduled jobs (Vercel Cron, CRON_SECRET). Supabase-only.
+const dripRoutes = require('./routes/drip');
+app.use('/api/drip', dripRoutes);
+
 const cronRoutes = require('./routes/cron');
 app.use('/api/cron', cronRoutes);
 

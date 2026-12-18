@@ -15,6 +15,7 @@ const { getDropStatus, dropDiscountCents } = require('../services/drops');
 const { SECOND_PERSON_UPGRADE } = require('../config/constants');
 const upsell = require('../services/upsell');
 const { emitDripEvent } = require('../services/dripEvents');
+const { ESTATE_PRODUCTS } = require('../services/drip/sequences');
 
 const router = express.Router();
 
@@ -584,6 +585,7 @@ async function handleSubscriptionCancelled(subscription) {
       email: email.trim().toLowerCase(),
       productId,
       stripeSubscriptionId: subscription.id,
+      dedupeKey: `subscription.cancelled:${subscription.id}:${productId}`,
     });
   }
 }
@@ -923,6 +925,20 @@ async function handleSuccessfulPayment(session) {
           console.error(`Keap purchase sync threw for order ${orderNumber} (${target}):`, err);
         }
       }
+
+      // Drip engine: stops the nurture emails, starts the Legal Edge review.
+      // Keyed on the Stripe session so a webhook redelivery is a no-op.
+      const products = resolved.map((r) => (r.business ? { sku: r.sku } : { productId: r.productId, variant: r.formType }));
+      await emitDripEvent('purchase.completed', {
+        email: customerEmail,
+        firstName: customerData.firstName,
+        lastName: customerData.lastName,
+        phone: customerData.phone,
+        orderNumber,
+        products,
+        estate: products.some((p) => ESTATE_PRODUCTS.includes(p.productId)),
+        dedupeKey: `purchase:${session.id}`,
+      });
     }
   } catch (error) {
     console.error('Error creating order from payment:', error);

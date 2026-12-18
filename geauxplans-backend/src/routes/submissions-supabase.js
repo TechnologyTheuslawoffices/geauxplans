@@ -9,6 +9,7 @@ const archiver = require('archiver');
 const { supabase } = require('../config/supabase');
 const { canEditForm, getFormAccessStatus, getDaysRemaining } = require('../helpers/accessControl');
 const { keapService, submissionTags, configuredTagIds } = require('../services/keap');
+const { emitDripEvent } = require('../services/dripEvents');
 const { checkGenerationPreconditions } = require('../services/docPreconditions');
 const { convertDocxToPdf, pdfName } = require('../services/pdfConvert');
 const { BUSINESS_FORM_TYPES } = require('../config/constants');
@@ -505,6 +506,16 @@ async function generateDocumentsWithProgress(submission) {
  * @returns {Promise<{status: 'synced'|'failed'|'skipped', contactId: number|null, error: string|null}>}
  */
 async function syncSubmissionToKeap(submissionId, formData, formType, documentsGenerated) {
+  // Drip engine milestone, once per submission (the dedupe key absorbs resaves).
+  const dripEvent = documentsGenerated ? 'documents.ready' : 'interview.completed';
+  await emitDripEvent(dripEvent, {
+    email: formData?.personal_info?.email,
+    firstName: formData?.personal_info?.first_name,
+    submissionId,
+    formType,
+    dedupeKey: `${dripEvent}:${submissionId}`,
+  });
+
   if (!keapService.isConfigured()) {
     return { status: 'skipped', contactId: null, error: null };
   }

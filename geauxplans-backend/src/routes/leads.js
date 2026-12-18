@@ -19,6 +19,7 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { supabase } = require('../config/supabase');
 const { keapService, LEAD_SOURCE_TAGS, FILL_NOW_PLAN_TAGS } = require('../services/keap');
+const { emitDripEvent } = require('../services/dripEvents');
 
 const router = express.Router();
 
@@ -33,6 +34,21 @@ const SOURCES = [
   'lead_magnet_la_will_preview',
   'fill_now_started',
 ];
+
+/**
+ * Drip-engine event per lead source (docs/nurture-funnel.md). The contact form
+ * is left out on purpose: it must never land in a sales sequence.
+ */
+const DRIP_EVENTS = {
+  lead_magnet_la_starter_kit: 'lead.starter_kit',
+  fill_now_started: 'fill_now.started',
+  lead_magnet_la_llc_filing: 'lead.llc_filing',
+  lead_magnet_la_will_preview: 'lead.will_preview',
+  lead_magnet_ep_made_simple: 'lead.ep_made_simple',
+  lead_magnet_top_10_mistakes: 'lead.top_10_mistakes',
+  webinar_rsvp: 'lead.webinar',
+  webinar_registration: 'lead.webinar',
+};
 
 /** Human-readable opt-in reason recorded on the Keap contact. */
 /**
@@ -165,6 +181,11 @@ router.post(
         })
         .eq('id', leadId);
       if (error) console.error('Lead Keap-status update failed:', error);
+    }
+
+    // Nurture emails. Best-effort; never fails the request.
+    if (DRIP_EVENTS[source]) {
+      await emitDripEvent(DRIP_EVENTS[source], { email, name, source, details });
     }
 
     if (!leadId && keapStatus !== 'synced') {
